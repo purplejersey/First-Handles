@@ -4,14 +4,20 @@
 // rest angle (the bone's angle in the art, same convention as segAngle).
 
 export const PIECES = {
+  pitL: { w: 4.736, h: 8.288, x: -20.72, y: -46.472, rest: 0.0 },
+  trimL: { w: 17.316, h: 25.456, x: -20.72, y: -68.672, rest: 0.0 },
+  pitR: { w: 5.92, h: 10.804, x: 15.984, y: -48.988, rest: 0.0 },
+  trimR: { w: 18.056, h: 25.9, x: 4.292, y: -69.116, rest: 0.0 },
   torso: { w: 51.06, h: 62.16, x: -25.012, y: -69.412, rest: 0.0 },
   hips: { w: 74.74, h: 26.048, x: -37.148, y: -18.056, rest: 0.0 },
   head: { w: 36.852, h: 62.012, x: -19.388, y: -47.212, rest: 0.0 },
   hair: { w: 36.852, h: 25.752, x: -19.388, y: -47.212, rest: 0.0 },
+  upperLfront: { w: 27.084, h: 39.072, x: -23.532, y: -7.992, rest: 35.44 },
   upperL: { w: 34.484, h: 39.072, x: -23.532, y: -7.992, rest: 35.44 },
   foreL: { w: 20.276, h: 24.42, x: -14.652, y: -4.736, rest: 34.59 },
   handL: { w: 17.612, h: 26.048, x: -13.912, y: -3.108, rest: 34.59 },
   thumbL: { w: 9.176, h: 10.064, x: -4.144, y: -3.996, rest: 34.59 },
+  upperRfront: { w: 24.864, h: 39.22, x: -1.48, y: -7.844, rest: -34.77 },
   upperR: { w: 34.188, h: 39.22, x: -10.804, y: -7.844, rest: -34.77 },
   foreR: { w: 20.72, h: 23.976, x: -5.772, y: -4.588, rest: -33.92 },
   handR: { w: 19.98, h: 27.528, x: -3.996, y: -3.552, rest: -33.92 },
@@ -36,4 +42,4 @@ export const ART_BODY = {
 export const THUMB = { pivot: [2.072, 5.772], tip: [6.216, 10.508] };
 
 // Recolor: the art's own fabric tones (mean luminance) under each mask, per piece.
-export const RECOLOR_REFS = {"torso": {"jersey": 33.19, "trim": 218.68}, "hips": {"jersey": 36.56, "trim": 224.12}, "thighL": {"jersey": 36.43, "trim": 218.98}, "thighR": {"jersey": 35.18, "trim": 217.22}, "footL": {"jersey": 41.5, "trim": 216}, "footR": {"jersey": 41.5, "trim": 216}};
+export const RECOLOR_REFS = {"trimL": {"jersey": 33.58, "trim": 224.65}, "trimR": {"jersey": 37.98, "trim": 225.86}, "torso": {"jersey": 33.2, "trim": 218.68}, "hips": {"jersey": 36.56, "trim": 224.12}, "thighL": {"jersey": 36.43, "trim": 218.98}, "thighR": {"jersey": 35.18, "trim": 217.22}, "footL": {"jersey": 41.5, "trim": 216}, "footR": {"jersey": 41.5, "trim": 216}};

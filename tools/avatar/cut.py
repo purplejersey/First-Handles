@@ -172,6 +172,7 @@ torso_a = alpha * jersey_vis * (1 - ramp(yy - HEM, -1, 3))
 # the chest skin in the V fades in from the top, so its edge never shows a line
 # across the neck when the head and body move a little apart
 torso_a = np.where(chest_v & ~jersey_px, torso_a * ramp(yy, 330, 372), torso_a)
+PITS = {}
 for side in ("L", "R"):
     sx, sy = J["sh" + side]
     d = np.hypot(xx - sx, yy - sy)
@@ -183,9 +184,22 @@ for side in ("L", "R"):
     # only the dark purple/black inside of the armhole, not the arm's brown outline
     pit = fig & (mx < 95) & (B >= R - 8) & (xx >= ax0) & (xx < ax1) & (yy > 470) & (yy < 540)
     pit = ndi.binary_closing(pit, iterations=2) & fig & (B >= R - 20)
-    torso_a = np.maximum(torso_a, alpha * pit)
+    # (Nov 29) the dark inside of the armhole is its own piece, drawn UNDER the
+    # upper arm: at rest it shows exactly as painted, and when the arm swings in
+    # front of the body the arm covers it, like a real armhole.
+    PITS[side] = alpha * pit
 torso_cols = rgb.copy()
 TORSO_COVER = torso_a > 0.5
+for side_ in ("L", "R"):
+    save("pit" + side_, rgb, PITS[side_], J["pelvis"])
+    # (Nov 29) the upper part of the armhole trim, drawn again ON TOP of the arm
+    # when it reaches across the body, so the arm still comes out of the armhole.
+    # Below TRIM_LOW it fades out: there the arm passes in front of the jersey.
+    sx_, sy_ = J["sh" + side_]
+    near_sh = np.hypot(xx - sx_, yy - sy_) < 120
+    trim_px = ndi.binary_dilation(neon, iterations=2) & torso_vis & near_sh & ~headzone
+    TRIM_LOW = (436, 506)
+    save("trim" + side_, rgb, alpha * trim_px * (1 - ramp(yy, *TRIM_LOW)), J["pelvis"], recolor=True)
 TORSO_COVER_PIT = fig & (mx < 95) & (B >= R - 8) & (yy > 470) & (yy < 540) & (((xx >= 340) & (xx < 392)) | ((xx >= 612) & (xx < 664)))
 save("torso", torso_cols, torso_a, J["pelvis"], recolor=True, smooth=4)
 
@@ -283,7 +297,13 @@ def arm(side):
     tip_zone = (yy < sh[1] - 50) & (ndi.distance_transform_edt(~jersey_px) < 16)
     up_ext &= ~((yy < sh[1] - 50) & ~fig) & ~tip_zone   # nothing pokes above the shoulder line
     cols = fill_hidden(up_vis, up_ext)
+    # the hidden extension never paints over the armhole's dark inside (that piece
+    # now lies under the arm and must stay visible at rest)
+    up_ext &= ~ndi.binary_dilation(TORSO_COVER_PIT, iterations=2)
     up_a = (alpha * up_vis + (up_ext & ~up_vis)) * np.where(tf > 0, ramp(-tf, -24, -6), 1)
+    # front copy (drawn over the jersey when the arm reaches across): the real
+    # painted arm only, no hidden filler
+    save("upper" + side + "front", rgb, alpha * up_vis * np.where(tf > 0, ramp(-tf, -24, -6), 1), sh, seg_angle(sh, el), smooth=4)
 
     save("upper" + side, cols, up_a, sh, seg_angle(sh, el), smooth=4)
     # forearm: feathered top over the elbow, ends a little past the wrist

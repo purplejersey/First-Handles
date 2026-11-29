@@ -26,15 +26,16 @@ function hermite(a, b, va, vb, t, d) {
 // ---- tunables (rig units, degrees, fractions of one bounce) ----
 export const IN_OUT = {
   cycle: 1.1,                 // seconds per loop (two bounces), slower than Pounds for learning
-  outX: -42, inX: -2,         // ball center at the outside and inside catches
+  outX: -42, inX: 4,          // ball center at the outside and inside catches (Nov 29: crosses further in)
   bottomX: -10,               // where each bounce lands: the bottom of the V, between his feet
   crest: 190, start: 194,     // ball center at the catch / where the push starts after the give
   low: 249,                   // ball center on the floor (ball bottom at the bounce line)
   release: 0.16, floor: 0.34, rebound: 0.375, catch: 0.78,
   catchVelocity: -100,        // ball still rising when the hand meets it
-  elbowOut: { out: 0.45, in: 0.8 },  // elbow swing (0.35 = the rig's usual): more when reaching across
+  elbowOut: { out: 0.45, in: 0.8 },
+  frontFrom: -30, frontSpan: 14,   // bicep goes in front of the jersey as the wrist passes inside the shoulder (x -22)  // elbow swing (0.35 = the rig's usual): more when reaching across
   // hand angle (deg, absolute) at each pose; the painted wrist bend comes with the drawing
-  angle: { B: 14, C: 2, D: -10, E: -38 },
+  angle: { B: 14, C: 2, D: -10, E: -26 },   // E: wrist curved down a little at the innermost point
   // when the hand switches drawings, as a fraction of each bounce's flight
   rollIn: [0.22, 0.45, 0.68],   // B->C, C->D, D->E on the way in
   rollOut: [0.32, 0.55, 0.78],  // E->D, D->C, C->B on the way out
@@ -55,17 +56,18 @@ function ballY(u) {
   return hermite(crest, start, cv, 120, (u - rc) / (1 - rc), 1 - rc);
 }
 
-// ball x through one bounce from `a` to `b`: a small push while touching,
-// the bottom of the V halfway, and a little give past the catch spot
+// ball x through one bounce from `a` to `b` (Nov 29: a fluid V). Each side of
+// the V is a straight line from the bounce spot (bottomX, low) up to its catch
+// spot (a or b, crest), and the ball's x simply follows its height along that
+// line: straight legs, a crisp bounce at the bottom, and a smooth turn at the
+// top where the ball reverses in the hand (it rises a touch above the catch
+// spot, so it runs a touch past it on the same line).
+function legX(y, top) {
+  return T.bottomX + (top - T.bottomX) * (T.low - y) / (T.low - T.crest);
+}
 function ballX(u, a, b) {
-  const { release, floor, rebound, catch: rc } = T;
-  const mid = T.bottomX, d = b - a;
-  const pushed = a + 0.06 * d;
-  if (u < release) return mix(a, pushed, smooth(u / release));
-  if (u < floor) return mix(pushed, mid, (u - release) / (floor - release));
-  if (u < rebound) return mid;
-  if (u < rc) return mix(mid, b, (u - rebound) / (rc - rebound));
-  return b + 0.04 * d * Math.sin(Math.PI * (u - rc) / (1 - rc));
+  const y = ballY(u);
+  return u < (T.floor + T.rebound) / 2 ? legX(y, a) : legX(y, b);
 }
 
 // wrist position that puts this hand's ball spot on the ball
@@ -143,7 +145,10 @@ export const inOutMotion = {
         ...samplePosture("low", 0.8 * react),
         hair: 0, cloth: 0,
         arms: {
-          L: { wrist: b.wrist, handAngle: b.handAngle, handPose: b.pose, elbowOut: mix(T.elbowOut.out, T.elbowOut.in, smooth((b.x - T.outX) / (T.inX - T.outX))) },
+          L: { wrist: b.wrist, handAngle: b.handAngle, handPose: b.pose,
+            // the bicep comes in front of the jersey as the arm reaches across
+            armFront: smooth((b.wrist.x - T.frontFrom) / T.frontSpan),
+            elbowOut: mix(T.elbowOut.out, T.elbowOut.in, smooth((b.x - T.outX) / (T.inX - T.outX))) },
           R: { upper: -27 + 1.4 * react, fore: -3 - 2 * react, hand: 2 },
         },
       },

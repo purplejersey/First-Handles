@@ -64,6 +64,31 @@ function upperArmMarkup(side) {
   </g>`;
 }
 
+// Front copy of the upper arm (Nov 29). The arm is drawn under the jersey so the
+// shoulder blends into the armhole. When the arm reaches across his body (In-and-
+// Outs) the bicep and armpit must pass in FRONT of the jersey instead: this copy
+// of the part below the shoulder cap is drawn above the jersey, fading in just
+// below the armhole (ARM_FRONT_FADE) so the shoulder blend never changes. The
+// motion sets how much it shows (arm.armFront, 0..1).
+const ARM_FRONT_FADE = [SHOULDER_CAP - 1, SHOULDER_CAP + 1];   // solid right below the cap; the trim overlay covers the seam
+function upperArmFrontMarkup(side) {
+  const art = piece(PIECES["upper" + side + "front"] ? "upper" + side + "front" : "upper" + side);
+  const [f0, f1] = ARM_FRONT_FADE;
+  return `<g data-j="upperFront${side}" style="opacity:0">
+    <defs>
+      <linearGradient id="arm-front-g-${side}" gradientUnits="userSpaceOnUse" x1="0" y1="${f0}" x2="0" y2="${f1}">
+        <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity="1"/>
+      </linearGradient>
+      <mask id="arm-front-m-${side}" maskUnits="userSpaceOnUse" x="-40" y="-40" width="80" height="100">
+        <rect x="-40" y="-40" width="80" height="100" fill="url(#arm-front-g-${side})"/>
+      </mask>
+    </defs>
+    <g data-j="upperFrontStretch${side}"><g mask="url(#arm-front-m-${side})">
+      <svg x="-40" y="${SHOULDER_CAP}" width="80" height="42" viewBox="-40 ${SHOULDER_CAP} 80 42" overflow="hidden">${art}</svg>
+    </g></g>
+  </g>`;
+}
+
 // The dribbling hand carries its thumb as a separate joint (pivot at its base),
 // both in the art's own hand frame, so the thumb can fold onto the ball.
 function dribbleHand(side) {
@@ -120,13 +145,14 @@ export function avatarMarkup({ number = "", dribbleSide = "L", slot = "", blendA
   const upper = (side) => blendArm && side === dribbleSide ? upperArmMarkup(side) : j("upper" + side);
   return `
     <g class="av">
-      ${j("head")}${j("hair")}${blendArm ? elbowCap(dribbleSide) : ""}
+      ${j("head")}${j("hair")}${PIECES.pitL ? j("pitL") + j("pitR") : ""}${blendArm ? elbowCap(dribbleSide) : ""}
       ${upper("L")}${upper("R")}
       ${j("thighL")}${j("thighR")}
       ${j("shinL")}${j("shinR")}
       ${j("footL")}${j("footR")}
       ${PIECES.hips ? j("hips") : ""}
       <g data-j="torso">${piece("torso")}${numberMarkup(number)}</g>
+      ${blendArm ? upperArmFrontMarkup(dribbleSide) : ""}${blendArm && PIECES["trim" + dribbleSide] ? `<g data-j="trimFront${dribbleSide}" style="opacity:0"><g data-j="trim${dribbleSide}">${piece("trim" + dribbleSide)}</g></g>` : ""}
       ${j("fore" + free)}${j("hand" + free)}
       ${slot}
       ${j("fore" + dribbleSide)}<g data-j="hand${dribbleSide}">${handPoses ? handPoseMarkup(dribbleSide) : dribbleHand(dribbleSide)}</g>
@@ -210,6 +236,8 @@ export function poseAvatar(refs, pose) {
   });
 
   set("torso", `translate(0,${r2(hipY)}) rotate(${r2(lean)}) scale(1,${r2(ts * 1000) / 1000})`);
+  // the armholes' dark insides move with the jersey (drawn under the arms)
+  for (const k of ["pitL", "pitR"]) set(k, `translate(0,${r2(hipY)}) rotate(${r2(lean)}) scale(1,${r2(ts * 1000) / 1000})`);
   // The shorts' waist doesn't lean: only the jersey (upper body) leans and
   // hinges, and it hangs over the waist like real clothes. The waist is placed
   // after the legs (below), fitted to where both shorts legs are.
@@ -328,6 +356,16 @@ export function poseAvatar(refs, pose) {
       const stretch = (upperLength - SHOULDER_CAP) / (B.upperArm - SHOULDER_CAP);
       set(`upper${s}`, shoulderPose);
       set(`upperStretch${s}`, `translate(0,${SHOULDER_CAP}) scale(1,${stretch.toFixed(3)}) translate(0,${-SHOULDER_CAP})`);
+      if (refs[`upperFront${s}`]) {
+        const front = Math.min(Math.max(a.armFront ?? 0, 0), 1);
+        set(`upperFront${s}`, shoulderPose);
+        set(`upperFrontStretch${s}`, `translate(0,${SHOULDER_CAP}) scale(1,${stretch.toFixed(3)}) translate(0,${-SHOULDER_CAP})`);
+        refs[`upperFront${s}`].style.opacity = front.toFixed(3);
+        if (refs[`trimFront${s}`]) {
+          set(`trimFront${s}`, `translate(0,${r2(hipY)}) rotate(${r2(lean)}) scale(1,${r2(ts * 1000) / 1000})`);
+          refs[`trimFront${s}`].style.opacity = front.toFixed(3);
+        }
+      }
     } else {
       set(`upper${s}`, `${shoulderPose} scale(1,${r2(upperLength / B.upperArm)})`);
     }

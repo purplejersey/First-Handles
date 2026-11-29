@@ -45,7 +45,7 @@ BALL = {
     "B": (21.0, 17.0),     # push in: ball on the palm side (toward his middle)
     "C": (3.0, 30.0),      # rolling over: fingers drape over the top-front
     "D": (0.0, 30.0),      # on top
-    "E": (-7.0, 19.0),    # thumb down, palm out: ball on the outside of the hand
+    "E": (-11.0, 15.0),   # Nov 29: hand more on the ball's inner side    # thumb down, palm out: ball on the outside of the hand
 }
 PICK = {"B": (1, False), "C": (2, False), "D": (0, False), "E": (3, True)}
 
