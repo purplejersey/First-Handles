@@ -18,7 +18,7 @@ if (!q.get("court")) document.body.classList.add("flat");      // ?court=1 keeps
 if (q.get("jersey")) document.documentElement.style.setProperty("--jersey", "#" + q.get("jersey"));
 if (q.get("trim")) document.documentElement.style.setProperty("--jersey-trim", "#" + q.get("trim"));
 const stage = document.querySelector("#stage");
-stage.innerHTML = drillAnimation({ drill: q.get("drill"), hand: q.get("hand") || "left", number: "23", closeFrame: true });
+stage.innerHTML = drillAnimation({ drill: q.get("drill"), hand: q.get("hand") || "left", number: "23", closeFrame: !q.get("wide") });   // ?wide=1 = the full court view
 const c = mountDrillAnimation(stage);
 c.setPhase("paused");
 window.renderAt = (p, n = 0) => c._renderAt(p, n);
