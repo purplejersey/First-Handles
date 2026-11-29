@@ -1,0 +1,31 @@
+<!doctype html>
+<!-- QA harness: renders one drill frame on a flat background (no court, glow or
+     shadows) so the checker can measure see-through spots, halos and rough edges.
+     URL: harness.html?drill=float&hand=left&bg=ff00ff -->
+<html><head><meta charset="utf-8"><link rel="icon" href="data:,"><style>
+  html, body { margin: 0; }
+  #stage { width: 1200px; height: 900px; }
+  #stage .anim, #stage .anim__svg { width: 100%; height: 100%; }
+  .flat .anim__scene, .flat .anim__shadow, .flat .anim__spot, .anim__rm-arrow, .flat #stage svg > rect { display: none; }
+</style></head><body><div id="stage"></div>
+<script type="module">
+import { drillAnimation, mountDrillAnimation } from "../../js/components/drillAnimation.js";
+import { motionFor } from "../../js/components/motions.js";
+const q = new URLSearchParams(location.search);
+document.body.style.background = "#" + (q.get("bg") || "ff00ff");
+if (!q.get("court")) document.body.classList.add("flat");      // ?court=1 keeps the real look
+// ?jersey=C8102E&trim=F2F2F2 tries other team colors
+if (q.get("jersey")) document.documentElement.style.setProperty("--jersey", "#" + q.get("jersey"));
+if (q.get("trim")) document.documentElement.style.setProperty("--jersey-trim", "#" + q.get("trim"));
+const stage = document.querySelector("#stage");
+stage.innerHTML = drillAnimation({ drill: q.get("drill"), hand: q.get("hand") || "left", number: "23", closeFrame: true });
+const c = mountDrillAnimation(stage);
+c.setPhase("paused");
+window.renderAt = (p, n = 0) => c._renderAt(p, n);
+window.cycle = motionFor(q.get("drill")).cycle;
+window.setBg = (hex) => { document.body.style.background = "#" + hex; };
+// wait for every image (pieces, recolored data URLs, ball sprite) before reporting ready
+const settle = () => Promise.all([...document.images, ...stage.querySelectorAll("image")].map((im) =>
+  new Promise((ok) => { const i = new Image(); i.onload = i.onerror = ok; i.src = im.getAttribute("href") || im.src; })));
+setTimeout(() => settle().then(() => { window.ready = true; }), 400);
+</script></body></html>

@@ -150,14 +150,25 @@ headzone = poly_mask(head_poly)
 tj = ndi.binary_closing(jersey_px & poly_mask(torso_poly), iterations=4)
 chest_v = poly_mask([(445, 326), (580, 326), (514, 474)])
 torso_vis = fig & (ndi.binary_fill_holes(tj | chest_v) | chest_v) & ~(headzone & ~jersey_px)
-# the shorts hems hang below 905 in the middle: take the shorts' purple/neon there too
-shorts_low = fig & ndi.binary_closing(jersey_px, iterations=3) & (yy >= 880) & (yy < 990) & (xx > 300) & (xx < 720)
-torso_vis |= shorts_low
+# Plan A (Nov 28): the shorts' leg openings belong to the thighs (see leg()), so
+# the legs can never slide out from under them. The torso keeps the jersey and
+# the shorts down to just past the crotch (y ~815), fading out by SHORTS_FADE so
+# the top of each shorts leg tucks under it.
+SHORTS_TOP, SHORTS_FADE = (812, 852)
+torso_vis &= yy < SHORTS_FADE            # (arms and legs still use this to stay off the clothes)
+# The jersey hangs over the shorts. It leans and hinges with the upper body, so
+# it gets its own piece ("torso", cut at the hem curve), and the shorts' waist is
+# a separate "hips" piece that only moves with the pelvis. The hem is a real
+# edge in the art, so any small offset reads as cloth, never as a broken stripe.
+def hem_y(x):
+    return 747 - 32 * np.clip((x - 505) / 160, -1.15, 1.15) ** 2
+HEM = hem_y(xx)
+jersey_vis = torso_vis & (yy < HEM + 2)
 # Shoulders: the torso carries the dark inside of each armhole but none of the
 # shoulder skin. The torso is drawn above
 # the upper arms, so the seam where an arm rotates is always covered by the
 # original art and never opens a sliver.
-torso_a = alpha * torso_vis
+torso_a = alpha * jersey_vis * (1 - ramp(yy - HEM, -1, 3))
 # the chest skin in the V fades in from the top, so its edge never shows a line
 # across the neck when the head and body move a little apart
 torso_a = np.where(chest_v & ~jersey_px, torso_a * ramp(yy, 330, 372), torso_a)
@@ -177,6 +188,22 @@ torso_cols = rgb.copy()
 TORSO_COVER = torso_a > 0.5
 TORSO_COVER_PIT = fig & (mx < 95) & (B >= R - 8) & (yy > 470) & (yy < 540) & (((xx >= 340) & (xx < 392)) | ((xx >= 612) & (xx < 664)))
 save("torso", torso_cols, torso_a, J["pelvis"], recolor=True, smooth=4)
+
+# ---------- hips: the shorts' waist, from under the jersey hem to the crotch ----------
+shorts_vis = torso_vis & (yy >= HEM - 1)
+# Under the hem (hidden by the jersey) the shorts continue up ~40 px, painted
+# column by column from the shorts just below the hem, and kept a little inside
+# the outline so a leaning jersey never uncovers their corners.
+depth_t = ndi.distance_transform_edt(torso_vis)
+under = torso_vis & (yy < HEM - 1) & (yy >= HEM - 40) & (depth_t > 7)
+hip_cols = rgb.copy()
+ys_, xs_ = np.where(under)
+# mirror the real shorts fabric (folds and all) up across the hem, so if the
+# jersey lifts a little it shows more waistband, not a smear
+src_y = np.clip(np.round(2 * hem_y(xs_.astype(np.float32)) + 6 - ys_).astype(int), 0, H - 1)
+hip_cols[ys_, xs_] = rgb[src_y, xs_]
+hips_a = np.maximum(alpha * shorts_vis, under.astype(np.float32)) * (1 - ramp(yy, SHORTS_TOP, SHORTS_FADE))
+save("hips", hip_cols, hips_a, J["pelvis"], recolor=True, smooth=2)
 
 # ---------- head (+ neck that reaches under the collar) ----------
 head_vis = fig & headzone & ~jersey_near
@@ -207,7 +234,10 @@ a = np.maximum(alpha * head_vis, np.where(neck_ext, np.clip(side * 1.6, 0, 1), 0
 # hair: the top of the head as its own piece (for a tiny trailing bounce),
 # cross-faded with the head through the bangs so a small offset never shows a seam
 hair_t = 1 - ramp(yy, 150, 205)
-save("head", cols, a * (1 - hair_t), J["neck"])
+# The head stays fully solid under the bangs (Plan A, Nov 28). Cross-fading both
+# pieces left a see-through band across the forehead; now the hair simply lies
+# on top of the head's own copy of the same pixels.
+save("head", cols, a, J["neck"])
 save("hair", cols, a * hair_t, J["neck"])
 
 # ---------- arms ----------
@@ -320,11 +350,29 @@ def leg(side):
     tt, offt, Lt = proj(hip, kn)
     ts, offs, Ls = proj(kn, an)
     th_vis = region & (ts < 30)
-    th_ext = (offt < 62) & (tt > -10) & (tt < Lt * 0.75)           # up under the shorts
-    cols = fill_hidden(th_vis, th_ext)
-    save("thigh" + side, cols, alpha * th_vis + (th_ext & ~th_vis), hip, seg_angle(hip, kn))
+    # Plan A (Nov 28): this side's shorts leg (fabric, trim, the dark inside of the
+    # hem) is part of the thigh piece, straight from the art. No painted-in skin:
+    # the thigh's hidden top is simply the shorts over it.
+    half = (xx < CX) if side == "L" else (xx >= CX)
+    tube = fig & half & (yy >= 760) & (yy < 1000) & ~region & ~shoe_zone
+    tube &= (xx > 225) & (xx < 790)                                 # not the hands
+    tube = component(tube | th_vis, kn) & ~th_vis
+    # near its top the shorts leg stays a little inside the outline, so turning
+    # the leg never lets its top corner poke out past the torso's shorts
+    depth = ndi.distance_transform_edt(fig)
+    # (only above SHORTS_TOP, where the torso's shorts are still fully solid; in
+    # the fade the shorts leg is full width so the two always add up to solid)
+    tube &= (yy >= SHORTS_TOP) | (depth > 10 * np.clip((SHORTS_TOP - yy) / 50, 0, 1))
+    piece_a = np.maximum(alpha * th_vis, alpha * tube)
+    save("thigh" + side, rgb, piece_a, hip, seg_angle(hip, kn), recolor=True, smooth=2)
     sh_vis = region & (tt > Lt - 34)
-    sh_ext = (offs < 30) & (ts > Ls - 30) & (ts < Ls + 40)          # sock down into the shoe
+    # sock down into the shoe, but only as wide as the sock itself (a little
+    # narrower), so no white corner pokes out beside the shoe's collar
+    ux, uy = (an[0] - kn[0]) / Ls, (an[1] - kn[1]) / Ls
+    soff = -(xx - kn[0]) * uy + (yy - kn[1]) * ux                    # signed offset from the bone
+    sock_band = region & sock & (ts > Ls - 45) & (ts < Ls - 10)
+    lo, hi = np.percentile(soff[sock_band], 3), np.percentile(soff[sock_band], 97)
+    sh_ext = (soff > lo + 5) & (soff < hi - 5) & (ts > Ls - 30) & (ts < Ls + 40)
     cols = fill_hidden(sh_vis, sh_ext)
     a = (alpha * sh_vis + (sh_ext & ~sh_vis)) * ramp(ts, -26, 2)
     save("shin" + side, cols, a, kn, seg_angle(kn, an))
