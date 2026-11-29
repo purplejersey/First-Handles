@@ -75,6 +75,21 @@ function dribbleHand(side) {
     </g>`;
 }
 
+// Elbow cap (Nov 28): a small rounded joint under the upper arm and forearm,
+// shaded with the painting's own elbow skin tones. When the arm bends a lot (the
+// float's high catch) the two pieces meet like tubes and leave a dent on the
+// outside of the elbow; the cap fills it so the elbow reads round. It grows
+// with the bend (poseAvatar) and is hidden when the arm is nearly straight.
+const ELBOW = { cx: 0, cy: 1.6, rx: 5.2, ry: 4.6 };
+function elbowCap(side) {
+  return `<g data-j="elbow${side}">
+    <defs><radialGradient id="elbow-shade-${side}" cx="0.45" cy="0.4" r="0.6">
+      <stop offset="0" stop-color="#f9ab84"/><stop offset="0.7" stop-color="#f1a07a"/><stop offset="1" stop-color="#e2906b"/>
+    </radialGradient></defs>
+    <ellipse cx="${ELBOW.cx}" cy="${ELBOW.cy}" rx="${ELBOW.rx}" ry="${ELBOW.ry}" fill="url(#elbow-shade-${side})"/>
+  </g>`;
+}
+
 function numberMarkup(number) {
   // Same block digits as the player card; centered on the chest so the mirror-view
   // counter-flip (setNumberFlip) keeps it readable.
@@ -95,7 +110,7 @@ export function avatarMarkup({ number = "", dribbleSide = "L", slot = "", blendA
   const upper = (side) => blendArm && side === dribbleSide ? upperArmMarkup(side) : j("upper" + side);
   return `
     <g class="av">
-      ${j("head")}${j("hair")}${blendArm ? `<ellipse data-j="elbow${dribbleSide}" cx="-1.2" cy="1.1" rx="3.6" ry="3" fill="#dc9878"/>` : ""}
+      ${j("head")}${j("hair")}${blendArm ? elbowCap(dribbleSide) : ""}
       ${upper("L")}${upper("R")}
       ${j("thighL")}${j("thighR")}
       ${j("shinL")}${j("shinR")}
@@ -277,7 +292,12 @@ export function poseAvatar(refs, pose) {
     const upperLength = Math.hypot(ex - sx, ey - sy);
     const shoulderPose = `translate(${r2(sx)},${r2(sy)}) rotate(${r2(upperAng)})`;
     // Underpaint the joint where the feathered edges of the two arm pieces meet.
-    refs[`elbow${s}`]?.setAttribute("transform", `translate(${r2(ex)},${r2(ey)}) rotate(${r2(upperAng)}) scale(${-sign},1)`);
+    if (refs[`elbow${s}`]) {
+      // grow the cap only as the elbow bends (0 below ~25 deg, full by ~70 deg)
+      const bend = Math.abs(((foreAng - upperAng + 540) % 360) - 180);
+      const t = Math.min(Math.max((bend - 25) / 45, 0), 1), k = r2(t * t * (3 - 2 * t));
+      refs[`elbow${s}`].setAttribute("transform", `translate(${r2(ex)},${r2(ey)}) rotate(${r2(upperAng)}) scale(${-sign * k},${k})`);
+    }
     if (refs[`upperStretch${s}`]) {
       const stretch = (upperLength - SHOULDER_CAP) / (B.upperArm - SHOULDER_CAP);
       set(`upper${s}`, shoulderPose);
