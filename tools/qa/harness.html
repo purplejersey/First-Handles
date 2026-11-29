@@ -15,8 +15,9 @@ const q = new URLSearchParams(location.search);
 document.body.style.background = "#" + (q.get("bg") || "ff00ff");
 if (!q.get("court")) document.body.classList.add("flat");      // ?court=1 keeps the real look
 // ?jersey=C8102E&trim=F2F2F2 tries other team colors
-if (q.get("jersey")) document.documentElement.style.setProperty("--jersey", "#" + q.get("jersey"));
-if (q.get("trim")) document.documentElement.style.setProperty("--jersey-trim", "#" + q.get("trim"));
+// (defaults = the app's default team, purple + gold, so clips match the game)
+document.documentElement.style.setProperty("--jersey", "#" + (q.get("jersey") || "4B2E83"));
+document.documentElement.style.setProperty("--jersey-trim", "#" + (q.get("trim") || "FDB927"));
 const stage = document.querySelector("#stage");
 stage.innerHTML = drillAnimation({ drill: q.get("drill"), hand: q.get("hand") || "left", number: "23", closeFrame: !q.get("wide") });   // ?wide=1 = the full court view
 const c = mountDrillAnimation(stage);
