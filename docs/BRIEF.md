@@ -23,6 +23,7 @@ The living record of decisions for the dribbling game. Read this at the start of
 - **Polish workflow:** contact sheet (phases 0, 0.2, 0.4, 0.44, 0.6, 0.9, both hands) plus close-ups; a magenta background at 6× zoom shows joint seams; give Jon a change list, the sheet, and real-speed and quarter-speed recordings. `tools/test/screens.py` screenshots every screen at phone and laptop sizes. Test scripts must set `sessionStorage firstHandles.titleSeen = "1"` to skip the title screen. Tools are in `tools/test/` (see `tools/README.md`).
 
 ## Current status
+- **Nov 28 back with Claude: animation rebuild.** Jon brought the project back from ChatGPT/Codex after the animation work got stuck in loops (mesh warping, lumps, artifacts). The live Levels 1–3 stay up while we work, but their animation is **not approved**. Jon's goal and plans are in "Animation rebuild plan (Nov 28)" below. The first real test is Level 4, **In-and-Outs** (one-hand front V; replaces "Push-Pulls" in the course plan). Nothing goes live without tests and Jon's OK.
 - **Nov 26 Levels 2–3 release approved:** Jon approved pushing the local Pound + Float build to GitHub Pages. The release includes all six Floats sets, all six Pound + Float sets and Developer mode access to playable sets. The sets alternate left/right at 15, 20, and 30 seconds per hand. Completing Floats opens 3-1, and completing the combo level opens the Level 4 placeholder. Pound + Float uses the course plan's coaching and star challenges, and starts and freezes with the ball in hand.
 - **Nov 26 Level 3 map verification:** Browser played the full 3-1 timer with Developer mode off, saved three stars through reload and opened the right-hand 3-2 via Next step. Progress checks covered all six locks, best stars and the Level 4 gate. The drill fit 360×600, 390×664, 430×740, 568×320 and 844×390 without scrolling. Console clean. Real-device playtest remains open.
 - **Nov 26 Level 3 Animation Lab:** `dev/pound-float-preview.html` repeats two .4 s Pounds and one .76 s Float on the selected hand (1.56 s total). A reusable combo sampler joins the approved motions at maximum floor compression and blends free-hand/body recovery over 55 ms on either side. Catches retain fingertip contact. The combo uses the Float elbow guide throughout and keeps the approved low stance and art. The lab has beat highlighting, both hands, 1×/½×, pause, scrub and frame stepping. Jon reviewed the lab before the map was wired.
@@ -51,6 +52,46 @@ The living record of decisions for the dribbling game. Read this at the start of
 - **Handed off to Codex (Nov 25).**
 - **Waiting on Jon:** a device check of the live app (new look on tablet/phone/laptop, title screen tap, both music tracks, dribble at real speed). Optional later: painted art from his AI tool (prompts under "Art to replace later").
 - **Next after F:** build Level 2's content + animation (new motion in `motions.js`), then the later levels in order. The APK step (PWA + package) is small and can happen any time Jon wants it.
+
+## Animation rebuild plan (Nov 28)
+
+### Jon's goal (his words, simplified)
+- A smooth, good-looking 2D animation of his son that a kid can copy. No choppiness, sliding pieces, warping, lumps, bubbles or jagged edges.
+- The face is his son's (current art). The body is a swappable base so other kids' faces can go on later. Team colors and accessories must be easy to add later.
+- Free tools, or tools Jon already pays for. Nothing new to buy.
+- 2D first. Copying high-end game techniques (2K, Fortnite, Unreal) is parked, not scrapped. Their actual assets are off-limits (copyrighted); their *techniques* are fair game.
+- Claude works mostly on its own, runs its own zoomed-in checks, and asks Jon only for quick thumbs up/down. If an approach stops making progress, call it early instead of looping.
+
+### Audit of the live puppet (Nov 28, magenta background, 2× zoom)
+1. **Thigh tops are fake.** The hidden part of each thigh was filled with flat, boxy skin with hard straight edges and a leftover brown line where the shorts hem was. When the knees bend, those boxy tops and torn corners poke out beside the shorts hem.
+2. **Shorts are glued to the torso.** The shorts move with the torso (and get squashed by the forward-lean `hinge` scale) while the thighs swing underneath, so the legs slide past the shorts. Dark inner-hem flaps painted on the torso piece float under the hem.
+3. **See-through forehead.** The hair piece's soft edge doesn't overlap solid skin, so the background (court) shows through a band across the forehead. White specks (old background) ring the hair outline.
+4. **Ragged cuts** at the sock bottoms and some piece edges; light fringe on the socks.
+5. Root cause: the puppet was cut from one flat painting that was never drawn for rigging. Better motion math can't fix that; the art pieces have to be rebuilt. Mesh warping to hide gaps is what made the lumps and bubbles in the ChatGPT attempts.
+
+### Tools checked (Nov 28)
+- **Spine:** paid ($69 Essential with no meshes/IK; $379 Professional). Out.
+- **Rive:** the editor is free, but free exports play a Rive splash screen; removing it is $9/month. Out unless Jon chooses to pay later.
+- **DragonBones:** free but no longer maintained. **Rigby2D:** free/open source, Spine-compatible, very new (~90 GitHub stars). Fallback editors only.
+- **Mixamo (Adobe, free):** mocap animations usable royalty-free inside a game (raw files can't be redistributed). Useful for Plan C.
+- **Blender (free):** for Plan C. Not available in this cloud workspace; would run on Jon's PC.
+- Already here: Python image tools (OpenCV, scikit-image, Pillow), headless Chrome + Playwright, ffmpeg.
+
+### Plan A (main): rebuild the puppet the way 2D game studios do, in our own rig
+No new tool; keeps what works (motions, combos, recolor, jersey number, title/card).
+1. **Automated QC first** (`tools/qa/`): render every move, both hands, many phases, on magenta at high zoom; flag see-through holes inside the body, light/dark fringe at edges, ragged edges, pieces drifting apart at joints, and shorts/leg separation. A contact sheet + pass/fail report per change, so Jon doesn't do joint checks.
+2. **Clothing follows the limbs:** each shorts leg opening becomes part of its thigh piece; the torso keeps only the waistband. The crotch overlap is hidden under the waistband.
+3. **Rig-ready pieces:** fully painted thigh tops, rounded joint ends that overlap (shoulder, elbow, knee), clean anti-aliased edges with no fringe, forehead skin under the hair. Source: re-cut from `art/source/stance.png` with a better cutter; missing areas are painted from matching skin/fabric rather than flat fills. Jon's AI image tool fills anything the original art can't (prompts written by Claude).
+4. **Hand angle set:** a few drawn hand positions (palm down, turned in, turned out, wrist cocked) that swap as the wrist turns. Needed for In-and-Outs; a flat hand can't twist.
+5. **Swappable kit:** face kit = head + hair + skin tone; body base shared; accessory slots pinned to joints (headband, wristbands, sleeves).
+6. **Level 4 In-and-Outs:** new motion with hand swaps, reviewed in a dev lab at 1× and ½×.
+- **Quit rule:** if the QC report still shows the same class of flaw after two fix rounds, or Jon gives two thumbs-down on the wrist, stop and move to Plan B or C instead of looping.
+
+### Plan B (backup): same rebuilt pieces in a free skeletal editor
+Only if rigid pieces can't make elbows/knees read cleanly even with good art. Import the layered pieces into Rigby2D (or DragonBones) and use small, tightly weighted meshes at elbows/knees only. Web runtime replaces our SVG rig. Costs: a new runtime, recolor/accessories re-plumbed, and a young tool (Rigby2D) or an unmaintained one (DragonBones).
+
+### Plan C (backup-backup, parked): 3D body rendered as 2D frames
+The legal version of "how 2K does it": a free 3D kid body (e.g. MakeHuman) with Mixamo dribbling mocap, rendered in Blender with a painted/toon look into sprite frames; the son's 2D face kit composited live on top; jersey colors from a mask pass; accessories as 3D items. Best joints, wrists and extra camera angles. Costs: Blender on Jon's PC, matching the painted style, bigger files, several days of setup. Revisit for rear/three-quarter views or if Plans A and B stall.
 
 ## Course plan (Chunk F proposal, Nov 25; NOT yet approved)
 
