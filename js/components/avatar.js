@@ -17,6 +17,7 @@
 // box's 0–300 space (floor at y = 258). The caller positions it with a transform.
 
 import { PIECES, ART_BODY, THUMB, RECOLOR_REFS } from "./puppetRig.js";
+import { HAND_POSES } from "./handPoses.js";
 import { recolorImage, teamColors } from "./recolor.js";
 import { jerseyNumberSVG } from "./jerseyNumber.js";
 
@@ -90,6 +91,15 @@ function elbowCap(side) {
   </g>`;
 }
 
+// Swappable dribbling hands (In-and-Outs, Nov 28). "A" is the painted hand; the
+// others come from HAND_POSES (wrist at 0,0, fingers toward +y, rest angle 0) and
+// swap in place at the wrist when a motion asks for them (arm.handPose).
+function handPoseMarkup(side) {
+  const img = (name, p) => `<image href="${ASSET("hand" + name)}" x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" preserveAspectRatio="none"/>`;
+  return `<g data-pose="A">${dribbleHand(side)}</g>` + Object.entries(HAND_POSES)
+    .map(([name, p]) => `<g data-pose="${name}" style="display:none">${img(name, p)}</g>`).join("");
+}
+
 function numberMarkup(number) {
   // Same block digits as the player card; centered on the chest so the mirror-view
   // counter-flip (setNumberFlip) keeps it readable.
@@ -104,7 +114,7 @@ const NUM = { x: 1.5, y: -34 };   // chest center, relative to the pelvis
  *            (the ball goes here so the dribbling hand sits on top of it).
  * opts.blendArm: preserve the shoulder cap and underpaint the elbow on high catches.
  */
-export function avatarMarkup({ number = "", dribbleSide = "L", slot = "", blendArm = false } = {}) {
+export function avatarMarkup({ number = "", dribbleSide = "L", slot = "", blendArm = false, handPoses = false } = {}) {
   const j = (key) => `<g data-j="${key}">${piece(key)}</g>`;
   const free = dribbleSide === "L" ? "R" : "L";
   const upper = (side) => blendArm && side === dribbleSide ? upperArmMarkup(side) : j("upper" + side);
@@ -119,7 +129,7 @@ export function avatarMarkup({ number = "", dribbleSide = "L", slot = "", blendA
       <g data-j="torso">${piece("torso")}${numberMarkup(number)}</g>
       ${j("fore" + free)}${j("hand" + free)}
       ${slot}
-      ${j("fore" + dribbleSide)}<g data-j="hand${dribbleSide}">${dribbleHand(dribbleSide)}</g>
+      ${j("fore" + dribbleSide)}<g data-j="hand${dribbleSide}">${handPoses ? handPoseMarkup(dribbleSide) : dribbleHand(dribbleSide)}</g>
     </g>`;
 }
 
@@ -143,6 +153,10 @@ export function rigRefs(svgRoot) {
   const refs = {};
   svgRoot.querySelectorAll("[data-j]").forEach((el) => { refs[el.dataset.j] = el; });
   refs.num = svgRoot.querySelector(".av-num");
+  for (const s of ["L", "R"]) {
+    const poses = refs[`hand${s}`]?.querySelectorAll(":scope > [data-pose]");
+    if (poses?.length) refs[`poses${s}`] = { els: Object.fromEntries([...poses].map((g) => [g.dataset.pose, g])), shown: "A" };
+  }
   return refs;
 }
 
@@ -253,7 +267,19 @@ export function poseAvatar(refs, pose) {
     const h = a.hand ?? 0;
     const dir = (deg) => ({ x: -Math.sin(deg / DEG), y: Math.cos(deg / DEG) });
     let ex, ey, wx, wy, foreAng;
-    if (a.target && a.armGuide) {
+    if (a.wrist) {
+      // The motion places the wrist (and the hand angle) directly, e.g. a
+      // swappable hand holding the ball; the elbow is solved the usual way.
+      wx = a.wrist.x; wy = a.wrist.y;
+      const L1 = B.reachUpper, L2 = B.reachFore;
+      const sol = solveTwoBone(sx, sy, wx, wy, L1, L2, s === "L" ? 1 : -1);
+      const k = L1 / (L1 + L2);
+      const mx = sx + (wx - sx) * k, my = sy + (wy - sy) * k;
+      const fs = a.elbowOut ?? FORESHORTEN;        // how far the elbow swings out to the side
+      ex = mx + (sol.elbow.x - mx) * fs;
+      ey = my + (sol.elbow.y - my) * fs;
+      foreAng = segAngle(wx - ex, wy - ey);
+    } else if (a.target && a.armGuide) {
       // Guide the elbow below the shoulder during a high receive. With the
       // hand angle set by the motion, solve the wrist directly from the fingers.
       const guide = a.armGuide;
@@ -306,7 +332,16 @@ export function poseAvatar(refs, pose) {
       set(`upper${s}`, `${shoulderPose} scale(1,${r2(upperLength / B.upperArm)})`);
     }
     set(`fore${s}`, `translate(${r2(ex)},${r2(ey)}) rotate(${r2(foreAng)}) scale(1,${r2(Math.hypot(wx - ex, wy - ey) / B.forearm)})`);
-    const handAng = a.armGuide?.handAngle ?? foreAng + h;
+    const handAng = a.handAngle ?? a.armGuide?.handAngle ?? foreAng + h;
+    const poses = refs[`poses${s}`];
+    if (poses) {
+      const want = a.handPose && poses.els[a.handPose] ? a.handPose : "A";
+      if (want !== poses.shown) {
+        poses.els[poses.shown].style.display = "none";
+        poses.els[want].style.display = "";
+        poses.shown = want;
+      }
+    }
     set(`hand${s}`, `translate(${r2(wx)},${r2(wy)}) rotate(${r2(handAng)})`);
     if (refs[`thumb${s}`]) set(`thumb${s}`, `translate(${THUMB.pivot[0]},${THUMB.pivot[1]}) rotate(${r2(thumbAngle(a, wx, wy, handAng - PIECES["hand" + s].rest))})`);
   }

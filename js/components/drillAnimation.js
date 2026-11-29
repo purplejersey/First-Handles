@@ -99,7 +99,7 @@ export function drillAnimation({ drill, hand, view = "mirror", number = "", look
         <ellipse class="anim__spot" cx="0" cy="0" rx="22" ry="4.2" fill="url(#anim-shadow)" opacity="0.3"
           transform="translate(${spotX},${(motion.ballFloor ?? motion.floor) + 1})"/>
         <g class="anim__rig" transform="translate(${W / 2},0)${flipped ? " scale(-1,1)" : ""}">
-          ${avatarMarkup({ look, number, dribbleSide: "L", slot: ballMarkup(motion.ballRadius), blendArm: motion.blendArm })}
+          ${avatarMarkup({ look, number, dribbleSide: "L", slot: ballMarkup(motion.ballRadius), blendArm: motion.blendArm, handPoses: motion.handPoses })}
         </g>
         <g class="anim__rm-arrow" style="display:none">
           <path d="M${rmArrowX},180 L${rmArrowX},236 M${rmArrowX - 9},190 L${rmArrowX},178 L${rmArrowX + 9},190 M${rmArrowX - 9},226 L${rmArrowX},238 L${rmArrowX + 9},226"
@@ -155,7 +155,10 @@ export function mountDrillAnimation(stageEl) {
     // Contact shadow: grows and darkens as the ball nears the floor.
     const near = s.near ?? s.touch;
     const k = 0.5 + 0.5 * near + 0.1 * s.touch;
-    spot.setAttribute("transform", `${spotBase} scale(${r2(k)},${r2(k)})`);
+    // the floor shadow follows the ball sideways (moves like the V dribble travel)
+    const shift = x - motion.ballX;
+    const base = shift ? `translate(${r2(flipped ? -shift : shift)},0) ${spotBase}` : spotBase;
+    spot.setAttribute("transform", `${base} scale(${r2(k)},${r2(k)})`);
     spot.setAttribute("opacity", r2(0.2 + 0.7 * near * near + 0.1 * s.touch));
   }
 

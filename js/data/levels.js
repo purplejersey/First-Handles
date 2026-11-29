@@ -39,7 +39,18 @@ export const LEVELS = [
       { id: "3-6", hand: "right", seconds: 30, drill: "pound-float" },
     ],
   },
-  { id: 4, title: "Level 4", steps: [] },
+  {
+    id: 4,
+    title: "In-and-Outs",
+    steps: [
+      { id: "4-1", hand: "left",  seconds: 15, drill: "in-out" },
+      { id: "4-2", hand: "right", seconds: 15, drill: "in-out" },
+      { id: "4-3", hand: "left",  seconds: 20, drill: "in-out" },
+      { id: "4-4", hand: "right", seconds: 20, drill: "in-out" },
+      { id: "4-5", hand: "left",  seconds: 30, drill: "in-out" },
+      { id: "4-6", hand: "right", seconds: 30, drill: "in-out" },
+    ],
+  },
   { id: 5, title: "Level 5", steps: [] },
 ];
 
@@ -50,6 +61,7 @@ export const DRILLS = {
   "one-hand-dribble": { view: "mirror" },
   float: { view: "mirror" },
   "pound-float": { view: "mirror" },
+  "in-out": { view: "mirror" },
 };
 
 // Coaching content per drill (Chunk B, from Coach Dags + standard coaching cues).
@@ -59,6 +71,18 @@ export const DRILLS = {
 //        finish the time (always unlocks the next step). Stars stack: 3 stars means
 //        the 2-star challenge too. Best per step is saved and never goes down.
 export const DRILL_TIPS = {
+  // Level 4 (Nov 28): one-hand front V. Tips filled in by Claude; Jon can change.
+  "in-out": {
+    key: [
+      "Push it in across your body",
+      "Roll your hand over: thumb down, palm out",
+      "Push it back out, stay low",
+    ],
+    stars: {
+      2: "Eyes up the whole time",
+      3: "Eyes up + stay low the whole time",
+    },
+  },
   "pound-float": {
     key: [
       "Pound, pound, float: keep the beat",

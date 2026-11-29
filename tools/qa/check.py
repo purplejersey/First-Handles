@@ -60,8 +60,8 @@ def analyze(cm, cg, dbg=None):
     big_gap = np.zeros_like(clear)
     if cn:
         csz = ndi.sum(clear, clab, range(1, cn + 1))
-        small = np.isin(clab, 1 + np.where(csz < 900)[0])
-        big_gap = np.isin(clab, 1 + np.where(csz >= 900)[0])
+        small = np.isin(clab, 1 + np.where(csz < 200)[0])          # pinholes/specks
+        big_gap = np.isin(clab, 1 + np.where(csz >= 200)[0])       # real gaps (arm vs. body)
     # big clear areas are real background enclosed by limbs (arm + torso + leg):
     # their soft outlines are normal edges, not holes
     holes = (partial & ~ndi.binary_dilation(big_gap, iterations=6)) | small
