@@ -33,6 +33,7 @@ export const IN_OUT = {
   release: 0.16, floor: 0.34, rebound: 0.375, catch: 0.78,
   catchVelocity: -100,        // ball still rising when the hand meets it
   elbowOut: { out: 0.45, in: 0.8 },
+  upperRange: [0, 50],       // upper arm angle limits (deg, + = elbow out); painted at 35 (Nov 30)
   frontFrom: -30, frontSpan: 14,   // bicep goes in front of the jersey as the wrist passes inside the shoulder (x -22)  // elbow swing (0.35 = the rig's usual): more when reaching across
   // hand angle (deg, absolute) at each pose; the painted wrist bend comes with the drawing
   angle: { B: 14, C: 2, D: -10, E: -26 },   // E: wrist curved down a little at the innermost point
@@ -148,6 +149,7 @@ export const inOutMotion = {
           L: { wrist: b.wrist, handAngle: b.handAngle, handPose: b.pose,
             // the bicep comes in front of the jersey as the arm reaches across
             armFront: smooth((b.wrist.x - T.frontFrom) / T.frontSpan),
+            upperRange: T.upperRange,
             elbowOut: mix(T.elbowOut.out, T.elbowOut.in, smooth((b.x - T.outX) / (T.inX - T.outX))) },
           R: { upper: -27 + 1.4 * react, fore: -3 - 2 * react, hand: 2 },
         },

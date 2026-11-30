@@ -192,14 +192,6 @@ torso_cols = rgb.copy()
 TORSO_COVER = torso_a > 0.5
 for side_ in ("L", "R"):
     save("pit" + side_, rgb, PITS[side_], J["pelvis"])
-    # (Nov 29) the upper part of the armhole trim, drawn again ON TOP of the arm
-    # when it reaches across the body, so the arm still comes out of the armhole.
-    # Below TRIM_LOW it fades out: there the shoulder and arm pass in front of the jersey.
-    sx_, sy_ = J["sh" + side_]
-    near_sh = np.hypot(xx - sx_, yy - sy_) < 120
-    trim_px = ndi.binary_dilation(neon, iterations=2) & torso_vis & near_sh & ~headzone
-    TRIM_LOW = (392, 428)          # (Nov 30) only the strap over the shoulder stays on top
-    save("trim" + side_, rgb, alpha * trim_px * (1 - ramp(yy, *TRIM_LOW)), J["pelvis"], recolor=True)
 TORSO_COVER_PIT = fig & (mx < 95) & (B >= R - 8) & (yy > 470) & (yy < 540) & (((xx >= 340) & (xx < 392)) | ((xx >= 612) & (xx < 664)))
 save("torso", torso_cols, torso_a, J["pelvis"], recolor=True, smooth=4)
 

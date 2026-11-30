@@ -72,14 +72,26 @@ function upperArmMarkup(side) {
 // hidden filler), which stop just below the strap, in the same two parts as the
 // arm under the jersey (shoulder cap + the part that shortens), so they line up
 // exactly. The motion sets how much it shows (arm.armFront, 0..1).
+// (Nov 30) The copy is cut off above the strap line (a soft edge in body space,
+// placed every frame from the jersey), so the strap and the top of the shoulder
+// stay under the jersey as painted and only the bicep below comes in front.
+const ARM_FRONT_LINE = [-58.4, -55.8];      // strap line: fade from/to, rig units above the pelvis (art y 405-423)
 function upperArmFrontMarkup(side) {
   const art = piece(PIECES["upper" + side + "front"] ? "upper" + side + "front" : "upper" + side);
-  return `<g data-j="upperFront${side}" style="opacity:0">
+  return `<defs>
+      <linearGradient id="arm-front-g-${side}" data-j="armFrontGrad${side}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity="1"/>
+      </linearGradient>
+      <mask id="arm-front-m-${side}" maskUnits="userSpaceOnUse" x="-200" y="0" width="400" height="300">
+        <rect x="-200" y="0" width="400" height="300" fill="url(#arm-front-g-${side})"/>
+      </mask>
+    </defs>
+    <g mask="url(#arm-front-m-${side})"><g data-j="upperFront${side}" style="opacity:0">
     <g data-j="upperFrontStretch${side}">
       <svg x="-40" y="${SHOULDER_CAP}" width="80" height="42" viewBox="-40 ${SHOULDER_CAP} 80 42" overflow="hidden">${art}</svg>
     </g>
     <svg x="-40" y="-40" width="80" height="${40 + SHOULDER_CAP + .35}" viewBox="-40 -40 80 ${40 + SHOULDER_CAP + .35}" overflow="hidden">${art}</svg>
-  </g>`;
+  </g></g>`;
 }
 
 // The dribbling hand carries its thumb as a separate joint (pivot at its base),
@@ -145,7 +157,7 @@ export function avatarMarkup({ number = "", dribbleSide = "L", slot = "", blendA
       ${j("footL")}${j("footR")}
       ${PIECES.hips ? j("hips") : ""}
       <g data-j="torso">${piece("torso")}${numberMarkup(number)}</g>
-      ${blendArm ? upperArmFrontMarkup(dribbleSide) : ""}${blendArm && PIECES["trim" + dribbleSide] ? `<g data-j="trimFront${dribbleSide}" style="opacity:0"><g data-j="trim${dribbleSide}">${piece("trim" + dribbleSide)}</g></g>` : ""}
+      ${blendArm ? upperArmFrontMarkup(dribbleSide) : ""}
       ${j("fore" + free)}${j("hand" + free)}
       ${slot}
       ${j("fore" + dribbleSide)}<g data-j="hand${dribbleSide}">${handPoses ? handPoseMarkup(dribbleSide) : dribbleHand(dribbleSide)}</g>
@@ -299,6 +311,20 @@ export function poseAvatar(refs, pose) {
       const fs = a.elbowOut ?? FORESHORTEN;        // how far the elbow swings out to the side
       ex = mx + (sol.elbow.x - mx) * fs;
       ey = my + (sol.elbow.y - my) * fs;
+      if (a.upperRange) {
+        // (Nov 30) keep the upper arm near its painted angle: reaching across, a
+        // kid's elbow stays out by his side and the forearm does the crossing.
+        // Turning the upper arm far from how it was painted tips the shoulder up.
+        const [lo, hi] = a.upperRange;                   // degrees, for the screen-left arm
+        const ua = segAngle(ex - sx, ey - sy) * -sign;   // + = elbow out to the side
+        // soft limits: the arm eases into them instead of stopping dead
+        const W = 6, sp = (v) => W * Math.log1p(Math.exp(v / W));
+        const cl = hi - sp(hi - (lo + sp(ua - lo)));
+        if (Math.abs(cl - ua) > 0.01) {
+          const len = Math.hypot(ex - sx, ey - sy), r = (cl * -sign) / DEG;
+          ex = sx - Math.sin(r) * len; ey = sy + Math.cos(r) * len;
+        }
+      }
       foreAng = segAngle(wx - ex, wy - ey);
     } else if (a.target && a.armGuide) {
       // Guide the elbow below the shoulder during a high receive. With the
@@ -354,9 +380,10 @@ export function poseAvatar(refs, pose) {
         set(`upperFront${s}`, shoulderPose);
         set(`upperFrontStretch${s}`, `translate(0,${SHOULDER_CAP}) scale(1,${stretch.toFixed(3)}) translate(0,${-SHOULDER_CAP})`);
         refs[`upperFront${s}`].style.opacity = front.toFixed(3);
-        if (refs[`trimFront${s}`]) {
-          set(`trimFront${s}`, `translate(0,${r2(hipY)}) rotate(${r2(lean)}) scale(1,${r2(ts * 1000) / 1000})`);
-          refs[`trimFront${s}`].style.opacity = front.toFixed(3);
+        const g = refs[`armFrontGrad${s}`];
+        if (g) {
+          const y0 = onTorso(sign * B.shoulderX, ARM_FRONT_LINE[0]).y, y1 = onTorso(sign * B.shoulderX, ARM_FRONT_LINE[1]).y;
+          g.setAttribute("y1", r2(y0)); g.setAttribute("y2", r2(y1));
         }
       }
     } else {

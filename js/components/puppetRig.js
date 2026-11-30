@@ -5,9 +5,7 @@
 
 export const PIECES = {
   pitL: { w: 4.736, h: 8.288, x: -20.72, y: -46.472, rest: 0.0 },
-  trimL: { w: 16.872, h: 13.912, x: -20.276, y: -68.672, rest: 0.0 },
   pitR: { w: 5.92, h: 10.804, x: 15.984, y: -48.988, rest: 0.0 },
-  trimR: { w: 16.428, h: 14.356, x: 5.92, y: -69.116, rest: 0.0 },
   torso: { w: 51.06, h: 62.16, x: -25.012, y: -69.412, rest: 0.0 },
   hips: { w: 74.74, h: 26.048, x: -37.148, y: -18.056, rest: 0.0 },
   head: { w: 36.852, h: 62.012, x: -19.388, y: -47.212, rest: 0.0 },
@@ -42,4 +40,4 @@ export const ART_BODY = {
 export const THUMB = { pivot: [2.072, 5.772], tip: [6.216, 10.508] };
 
 // Recolor: the art's own fabric tones (mean luminance) under each mask, per piece.
-export const RECOLOR_REFS = {"trimL": {"jersey": 35.37, "trim": 224.69}, "trimR": {"jersey": 40.33, "trim": 226.33}, "torso": {"jersey": 33.2, "trim": 218.68}, "hips": {"jersey": 36.56, "trim": 224.12}, "thighL": {"jersey": 36.43, "trim": 218.98}, "thighR": {"jersey": 35.18, "trim": 217.22}, "footL": {"jersey": 41.5, "trim": 216}, "footR": {"jersey": 41.5, "trim": 216}};
+export const RECOLOR_REFS = {"torso": {"jersey": 33.2, "trim": 218.68}, "hips": {"jersey": 36.56, "trim": 224.12}, "thighL": {"jersey": 36.43, "trim": 218.98}, "thighR": {"jersey": 35.18, "trim": 217.22}, "footL": {"jersey": 41.5, "trim": 216}, "footR": {"jersey": 41.5, "trim": 216}};
