@@ -64,28 +64,21 @@ function upperArmMarkup(side) {
   </g>`;
 }
 
-// Front copy of the upper arm (Nov 29). The arm is drawn under the jersey so the
-// shoulder blends into the armhole. When the arm reaches across his body (In-and-
-// Outs) the bicep and armpit must pass in FRONT of the jersey instead: this copy
-// of the part below the shoulder cap is drawn above the jersey, fading in just
-// below the armhole (ARM_FRONT_FADE) so the shoulder blend never changes. The
-// motion sets how much it shows (arm.armFront, 0..1).
-const ARM_FRONT_FADE = [SHOULDER_CAP - 1, SHOULDER_CAP + 1];   // solid right below the cap; the trim overlay covers the seam
+// Front copy of the upper arm (Nov 29, revised Nov 30). The arm is drawn under
+// the jersey so the shoulder blends into the armhole. When the arm reaches across
+// his body (In-and-Outs) the shoulder, bicep and armpit come out in FRONT of the
+// jersey's edge instead, and only the strap over the top of the shoulder stays on
+// top (the trim overlay). This copy holds only the arm's real painted pixels (no
+// hidden filler), which stop just below the strap, in the same two parts as the
+// arm under the jersey (shoulder cap + the part that shortens), so they line up
+// exactly. The motion sets how much it shows (arm.armFront, 0..1).
 function upperArmFrontMarkup(side) {
   const art = piece(PIECES["upper" + side + "front"] ? "upper" + side + "front" : "upper" + side);
-  const [f0, f1] = ARM_FRONT_FADE;
   return `<g data-j="upperFront${side}" style="opacity:0">
-    <defs>
-      <linearGradient id="arm-front-g-${side}" gradientUnits="userSpaceOnUse" x1="0" y1="${f0}" x2="0" y2="${f1}">
-        <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity="1"/>
-      </linearGradient>
-      <mask id="arm-front-m-${side}" maskUnits="userSpaceOnUse" x="-40" y="-40" width="80" height="100">
-        <rect x="-40" y="-40" width="80" height="100" fill="url(#arm-front-g-${side})"/>
-      </mask>
-    </defs>
-    <g data-j="upperFrontStretch${side}"><g mask="url(#arm-front-m-${side})">
+    <g data-j="upperFrontStretch${side}">
       <svg x="-40" y="${SHOULDER_CAP}" width="80" height="42" viewBox="-40 ${SHOULDER_CAP} 80 42" overflow="hidden">${art}</svg>
-    </g></g>
+    </g>
+    <svg x="-40" y="-40" width="80" height="${40 + SHOULDER_CAP + .35}" viewBox="-40 -40 80 ${40 + SHOULDER_CAP + .35}" overflow="hidden">${art}</svg>
   </g>`;
 }
 

@@ -194,11 +194,11 @@ for side_ in ("L", "R"):
     save("pit" + side_, rgb, PITS[side_], J["pelvis"])
     # (Nov 29) the upper part of the armhole trim, drawn again ON TOP of the arm
     # when it reaches across the body, so the arm still comes out of the armhole.
-    # Below TRIM_LOW it fades out: there the arm passes in front of the jersey.
+    # Below TRIM_LOW it fades out: there the shoulder and arm pass in front of the jersey.
     sx_, sy_ = J["sh" + side_]
     near_sh = np.hypot(xx - sx_, yy - sy_) < 120
     trim_px = ndi.binary_dilation(neon, iterations=2) & torso_vis & near_sh & ~headzone
-    TRIM_LOW = (436, 506)
+    TRIM_LOW = (392, 428)          # (Nov 30) only the strap over the shoulder stays on top
     save("trim" + side_, rgb, alpha * trim_px * (1 - ramp(yy, *TRIM_LOW)), J["pelvis"], recolor=True)
 TORSO_COVER_PIT = fig & (mx < 95) & (B >= R - 8) & (yy > 470) & (yy < 540) & (((xx >= 340) & (xx < 392)) | ((xx >= 612) & (xx < 664)))
 save("torso", torso_cols, torso_a, J["pelvis"], recolor=True, smooth=4)
@@ -303,7 +303,15 @@ def arm(side):
     up_a = (alpha * up_vis + (up_ext & ~up_vis)) * np.where(tf > 0, ramp(-tf, -24, -6), 1)
     # front copy (drawn over the jersey when the arm reaches across): the real
     # painted arm only, no hidden filler
-    save("upper" + side + "front", rgb, alpha * up_vis * np.where(tf > 0, ramp(-tf, -24, -6), 1), sh, seg_angle(sh, el), smooth=4)
+    # (Nov 30) its inner edge used to hide under the armhole trim and is cut along
+    # the trim's shape; round it off so it reads as a clean shoulder/bicep contour
+    yyd, xxd = np.ogrid[-6:7, -6:7]
+    disk6 = (xxd * xxd + yyd * yyd) <= 36
+    front_m = ndi.binary_opening(np.pad(up_vis, 8), structure=disk6)[8:-8, 8:-8]
+    front_m = ndi.binary_closing(np.pad(front_m, 8), structure=disk6)[8:-8, 8:-8] & (up_vis | ndi.binary_dilation(up_vis, iterations=2))
+    front_a = np.minimum(ndi.gaussian_filter(front_m.astype(np.float32), 1.0) * 1.15, 1) * np.maximum(alpha, front_m * 0.98)
+    front_cols = fill_hidden(up_vis, front_m)
+    save("upper" + side + "front", front_cols, front_a * np.where(tf > 0, ramp(-tf, -24, -6), 1), sh, seg_angle(sh, el), smooth=4)
 
     save("upper" + side, cols, up_a, sh, seg_angle(sh, el), smooth=4)
     # forearm: feathered top over the elbow, ends a little past the wrist
