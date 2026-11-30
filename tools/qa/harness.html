@@ -11,6 +11,9 @@
 <script type="module">
 import { drillAnimation, mountDrillAnimation } from "../../js/components/drillAnimation.js";
 import { motionFor } from "../../js/components/motions.js";
+import { PIECES } from "../../js/components/puppetRig.js";
+let HAND_POSES = {};
+try { ({ HAND_POSES } = await import("../../js/components/handPoses.js")); } catch { /* older versions have no hand set */ }
 const q = new URLSearchParams(location.search);
 document.body.style.background = "#" + (q.get("bg") || "ff00ff");
 if (!q.get("court")) document.body.classList.add("flat");      // ?court=1 keeps the real look
@@ -24,6 +27,61 @@ const c = mountDrillAnimation(stage);
 c.setPhase("paused");
 window.renderAt = (p, n = 0) => c._renderAt(p, n);
 window.cycle = motionFor(q.get("drill")).cycle;
+
+// ---- rig measurements for the checker (Nov 30) ----
+// rig(p): render phase p and report how far pieces are pushed from how they were
+// painted. Transforms are read from the rig itself (unflipped rig space).
+const motion = motionFor(q.get("drill"));
+const num = (re, str, i = 1) => { const m = str && str.match(re); return m ? parseFloat(m[i]) : null; };
+const tf = (k) => stage.querySelector(`[data-j="${k}"]`)?.getAttribute("transform") || "";
+window.rig = (p) => {
+  c._renderAt(p, 0);
+  const s = motion.sample(p);
+  const up = tf("upperL"), st = tf("upperStretchL");
+  const upperAngle = num(/rotate\(([-\d.]+)\)/, up);
+  const out = {
+    shoulderTwist: upperAngle == null ? 0 : Math.abs(upperAngle - PIECES.upperL.rest),
+    upperStretch: st ? num(/scale\(1,([-\d.]+)\)/, st) : (num(/scale\(1,([-\d.]+)\)/, up) ?? 1),
+    forearmStretch: num(/scale\(1,([-\d.]+)\)/, tf("foreL")) ?? 1,
+    thighSquash: Math.min(num(/scale\(1,([-\d.]+)\)/, tf("thighL")) ?? 1, num(/scale\(1,([-\d.]+)\)/, tf("thighR")) ?? 1),
+    handOffBall: 0,
+  };
+  // a swappable hand holding the ball: its ball spot must sit on the ball
+  const a = s.pose?.arms?.L;
+  if (s.contact && a?.wrist && a.handPose && HAND_POSES[a.handPose]) {
+    const [ox, oy] = HAND_POSES[a.handPose].ball, r = a.handAngle * Math.PI / 180;
+    const hx = a.wrist.x + ox * Math.cos(r) - oy * Math.sin(r), hy = a.wrist.y + ox * Math.sin(r) + oy * Math.cos(r);
+    out.handOffBall = Math.hypot(hx - s.ball.x, hy - s.ball.y);
+  }
+  return out;
+};
+// pathCheck(): the ball's path over one loop. A kink is a sudden change of
+// direction while the ball is moving fast and not touching the floor.
+window.pathCheck = (n = 2000) => {
+  const P = [];
+  for (let i = 0; i <= n + 1; i++) { const s = motion.sample(i / n); P.push({ x: s.ball.x, y: s.ball.y, touch: s.touch || 0 }); }
+  const v = []; for (let i = 0; i <= n; i++) v.push([P[i + 1].x - P[i].x, P[i + 1].y - P[i].y]);
+  const sp = v.map(([x, y]) => Math.hypot(x, y)), vmax = Math.max(...sp);
+  let worst = 0, at = 0;
+  for (let i = 1; i < n; i++) {
+    if (P[i].touch > 0 || P[i - 1].touch > 0 || P[i + 1].touch > 0) continue;       // bounces are meant to be sharp
+    if (sp[i] < 0.25 * vmax || sp[i - 1] < 0.25 * vmax) continue;                    // slow turns in the hand are fine
+    const d = Math.abs(Math.atan2(v[i][0] * v[i - 1][1] - v[i][1] * v[i - 1][0], v[i][0] * v[i - 1][0] + v[i][1] * v[i - 1][1])) * 180 / Math.PI;
+    if (d > worst) { worst = d; at = i / n; }
+  }
+  return { worstTurnDeg: worst, at };
+};
+
+// joints(p): page coordinates (CSS px) of the dribbling side's joints and hips/knees,
+// so the review can crop close-ups at the right spots automatically
+window.joints = (p) => {
+  c._renderAt(p, 0);
+  const at = (k) => {
+    const el = stage.querySelector(`[data-j="${k}"]`); if (!el) return null;
+    const m = el.getScreenCTM(); return m ? [m.e, m.f] : null;
+  };
+  return { shoulder: at("upperL"), elbow: at("foreL"), wrist: at("handL"), hip: at("thighL"), knee: at("shinL") };
+};
 window.setBg = (hex) => { document.body.style.background = "#" + hex; };
 // wait for every image (pieces, recolored data URLs, ball sprite) before reporting ready
 const settle = () => Promise.all([...document.images, ...stage.querySelectorAll("image")].map((im) =>

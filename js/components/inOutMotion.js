@@ -141,6 +141,7 @@ export const inOutMotion = {
     return {
       ball: { x: b.x, y: b.y, sx: 1 + 0.075 * touch, sy: 1 - 0.12 * touch, spin: 2 * p },
       touch,
+      contact: b.touching,       // hand on the ball (the checker tests the grip)
       near: clamp((b.y - T.crest) / (T.low - T.crest)),
       pose: {
         ...samplePosture("low", 0.8 * react),

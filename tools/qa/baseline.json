@@ -1,0 +1,30 @@
+{
+ "one-hand-dribble": {
+  "holes_avg": 1130.5,
+  "fake_max": 263,
+  "halo_max": 36,
+  "rough_max": 186,
+  "note": "Nov 30 accepted state. Known leftovers: armpit dark spot, sock/shoe notches, hair strands, thumb-to-ball sliver (see-through); In-and-Outs shoulder corner filler shows as a small bump while crossing (Jon: 'not that bad'); Pounds armhole skin strip at the catch."
+ },
+ "float": {
+  "holes_avg": 1067.9,
+  "fake_max": 152,
+  "halo_max": 37,
+  "rough_max": 154,
+  "note": "Nov 30 accepted state. Known leftovers: armpit dark spot, sock/shoe notches, hair strands, thumb-to-ball sliver (see-through); In-and-Outs shoulder corner filler shows as a small bump while crossing (Jon: 'not that bad'); Pounds armhole skin strip at the catch."
+ },
+ "pound-float": {
+  "holes_avg": 1048.0,
+  "fake_max": 180,
+  "halo_max": 36,
+  "rough_max": 151,
+  "note": "Nov 30 accepted state. Known leftovers: armpit dark spot, sock/shoe notches, hair strands, thumb-to-ball sliver (see-through); In-and-Outs shoulder corner filler shows as a small bump while crossing (Jon: 'not that bad'); Pounds armhole skin strip at the catch."
+ },
+ "in-out": {
+  "holes_avg": 996.5,
+  "fake_max": 471,
+  "halo_max": 50,
+  "rough_max": 181,
+  "note": "Nov 30 accepted state. Known leftovers: armpit dark spot, sock/shoe notches, hair strands, thumb-to-ball sliver (see-through); In-and-Outs shoulder corner filler shows as a small bump while crossing (Jon: 'not that bad'); Pounds armhole skin strip at the catch."
+ }
+}

@@ -99,6 +99,19 @@ Only if rigid pieces can't make elbows/knees read cleanly even with good art. Im
 ### Plan C (backup-backup, parked): 3D body rendered as 2D frames
 The legal version of "how 2K does it": a free 3D kid body (e.g. MakeHuman) with Mixamo dribbling mocap, rendered in Blender with a painted/toon look into sprite frames; the son's 2D face kit composited live on top; jersey colors from a mask pass; accessories as 3D items. Best joints, wrists and extra camera angles. Costs: Blender on Jon's PC, matching the painted style, bigger files, several days of setup. Revisit for rear/three-quarter views or if Plans A and B stall.
 
+## Animation rules learned (Nov 28-30, Jon asked to remember these)
+Hard-won findings from the puppet rebuild. Follow them for every new move; the checker (`tools/qa/`) tests the measurable ones automatically.
+1. **The art has to be rig-ready; motion math can't hide bad pieces.** A piece cut from one flat painting shows whatever was hidden behind it when it turns. Fix the pieces (real painted pixels, overlaps, layered clothes), never warp the art to cover gaps (that made the lumps and bubbles).
+2. **Clothes follow the limb they're on.** Shorts legs live on the thighs; the jersey is its own leaning piece hanging over a level waist piece fitted to both legs each frame. Seams go where the clothes really have an edge (the jersey hem), so a small offset reads as cloth.
+3. **Keep pieces near the angle they were painted at.** Foreshorten instead of turning: thighs only squash vertically (`THIGH_TURN = 0`); the upper arm stays within soft limits (`arm.upperRange`) and the forearm does the reaching. Turning a piece far from its painted angle tips its cut edges into view (the popped shoulder: upper arm swung to -28° vs. 35° painted).
+4. **Joints need a rounded cap underneath**, sized to stay inside the limb and grown with the bend (elbow cap). Big caps read as a ball.
+5. **Layering is per pose, not fixed.** When a limb crosses in front of the body, bring a copy of only its real painted pixels forward (no hidden filler), cut off along the clothing edge that really stays on top (the strap line), not a vertical fade (fades ghost the jersey through the arm).
+6. **Swappable drawings for twisting parts.** A flat hand can't rotate its wrist; use a few drawn hand angles that swap at the wrist (`HAND_POSES`). Generate them in ChatGPT from the painted reference; mirror a wrong-handed drawing rather than regenerating.
+7. **Paths: let one variable drive the other.** The V dribble's x follows its height along straight legs, so there are no kinks; contact bounces stay sharp, turns in the hand stay smooth.
+8. **Check like this every time (now automatic):** magenta + green renders (see-through), zoomed joint crops (shoulder, elbow, wrist, hips, knees) at the worst frames, both hands at 1× and ½×, alternate team colors, rig limits (shoulder twist, stretch, hand on ball), path smoothness, and hidden filler exposure. Run `python3 tools/qa/review.py <drill>` and read the report before showing Jon.
+9. **Fades between layers ghost; switching a piece on/off leaves bites.** If a fix needs either, the real fix is usually in the art (repaint the area as part of the body piece that really owns it).
+10. **Stop after a few failed variants of the same idea** (Nov 30: five ways of handling the shoulder corner each traded a bump for a bite or ghost). Revert to the version Jon accepted, log what was tried and the next real idea, and move on.
+
 ## Course plan (Chunk F proposal, Nov 25; NOT yet approved)
 
 ### Research basis
@@ -165,6 +178,9 @@ Jon wants to install First Handles as an APK on his Android phone/tablet. Plan (
 - Play Store publishing is possible later (one-time $25 developer account) but isn't needed for sideloading.
 
 ## Fixes & tweaks queue
+- **Shoulder corner bump while crossing (In-and-Outs, known, Jon: "not that bad"):** the arm's hidden filler in the corner where the shoulder meets the strap shows as a small bump as the arm crosses in (checker: hidden filler up to ~470 px/frame, recorded in the baseline). Tried Nov 30 and rejected: trimming it (bite), fading it (ghost), switching it off (bite), a dome around the pivot (bite), moving it with the torso (bite). Next real idea: repaint that corner as anatomy (top of the shoulder running under the strap) in the torso art, so the arm doesn't own it.
+- **Wrist seam on the new hands (In-and-Outs):** a faint line where the ChatGPT hand's forearm stub meets the painted forearm (review pack joints.png, frames ~0.46-0.58). Soften/extend the stub fade or tone-match the stub.
+- **Pale bump under the elbow at ~0.46 (In-and-Outs):** check the elbow cap size/position for this pose.
 - **Dev Skip button overlaps the "Copy with your right hand" label** on laptop/landscape right-hand drills (developer mode only).
 - **Shorts hem inner edge (Nov 28):** with non-default team colors a hairline of the original neon shows along the inside bottom edge of the shorts hems (recolor mask misses the outermost trim pixels). Widen the trim mask there.
 - **Fingertip specks + wrist shard (Nov 28):** pale specks between the dribbling fingertips and a small shard at the wrist; fix comes with the hand-angle set.
@@ -230,6 +246,8 @@ Front view, full body, ~60% of box height. 0.5 s cycle on one clock. Push 0–0.
 Art: `art/source/stance.png`, `art/source/portrait.png`. Cutting: `tools/avatar/cut.py` (defringe, pieces incl. hair + dribbling thumb, hidden fills, shoulder skin on arms, armhole on torso, despike, neck fitted). Renderer `avatar.js`, ball `tools/avatar/ball2.py`, recolor `recolor.js`, card `playerCard.js`. New art means re-measuring joints, thumb pivot, armhole boxes, chest number box and the portrait number spot. New poses (e.g. the staggered stance for Between the Legs) may need new pieces or joint ranges.
 
 ## Where things live in the repo
+- **Review pack (Nov 30):** `python3 tools/qa/review.py <drill>` → `/tmp/review_<drill>/` with `report.txt` (verdict), `keys.png`, `joints.png` (auto-located shoulder/elbow/wrist/hip/knee close-ups at the worst frames), `colors.png` (3 team schemes), `check/sheet.png`, `clip.mp4`. Starts the local server if needed.
+- **Checker (Nov 30 additions):** `tools/qa/check.py` now also tests rig limits per frame (`RIG`: shoulder twist ≤ 38°, forearm stretch ≤ 1.9, upper-arm stretch 0.5-1.25, thigh squash ≥ 0.6, swappable hand ≤ 1 unit off the ball; read via `rig()` in `harness.html`), ball path kinks (`pathCheck()`, ≤ 5° sudden turn in the air), and hidden filler showing (debug pieces from `QA_DEBUG_DIR=../qa/debug_assets python3 cut.py …`, filler painted pure green). Art checks compare against `tools/qa/baseline.json` (known leftovers Jon accepted; fails only on regressions). Record a new baseline only after Jon accepts a change: `check.py OUT --write-baseline --note "why"`. `QA_URL=…` points it at another checkout (used to prove it catches old bugs: shorts-sliding live version, kinked V draft 1, popped shoulder).
 - `tools/qa/`: the automatic zoomed-in checker (Plan A). Serve the repo root on 8765, run `python3 tools/qa/check.py OUT_DIR` → PASS/FAIL, `report.json`, `sheet.png` of the worst frames (red see-through, yellow halo, blue rough edge, green fake fill). `harness.html?drill=…&hand=…&court=1` renders one drill frame for clips.
 - Puppet pieces now include `hips` (shorts waist) and thigh pieces that carry the shorts legs; `thighL_mask`/`thighR_mask`/`hips_mask` recolor them.
 - `AGENTS.md`: agent rules. `docs/BRIEF.md`: this file.

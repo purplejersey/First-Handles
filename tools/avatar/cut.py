@@ -118,7 +118,10 @@ def despike(a, r):
     opened = ndi.grey_opening(np.pad(a, r + 2), footprint=disk)[r + 2:-(r + 2), r + 2:-(r + 2)]
     return np.minimum(a, ndi.gaussian_filter(opened, 0.6))
 
-def save(name, colors, a, pivot, rest=0.0, recolor=False, smooth=0):
+import os
+DEBUG_DIR = os.environ.get("QA_DEBUG_DIR")   # (Nov 30) also write checker copies with hidden filler in pure green
+
+def save(name, colors, a, pivot, rest=0.0, recolor=False, smooth=0, fill=None):
     a = np.clip(a, 0, 1)
     if smooth:
         a = despike(a, smooth)
@@ -130,6 +133,15 @@ def save(name, colors, a, pivot, rest=0.0, recolor=False, smooth=0):
     w, h = round(im.width * DOWN), round(im.height * DOWN)
     im = im.resize((w, h), Image.LANCZOS)
     im.save(f"{OUT}/{name}.webp", "WEBP", quality=88, method=6)
+    if DEBUG_DIR:
+        # painted-in pixels that must stay hidden under another piece (not the
+        # deliberate visible blends, e.g. skin beside the strap) in pure green,
+        # so tools/qa/check.py can see if any of them ever show
+        dc = colors.copy()
+        if fill is not None:
+            dc[fill & (a > 0.05)] = (0, 255, 0)
+        drgba = np.dstack([dc, a[..., None] * 255])[y0:y1, x0:x1].astype(np.uint8)
+        Image.fromarray(drgba, "RGBA").resize((w, h), Image.NEAREST).save(f"{DEBUG_DIR}/{name}.webp", "WEBP", lossless=True)
     if recolor:
         # recolor mask: R = jersey/shorts fabric, G = trim (soft, same crop and size)
         jw, tw = soft_masks(colors)
@@ -209,7 +221,7 @@ ys_, xs_ = np.where(under)
 src_y = np.clip(np.round(2 * hem_y(xs_.astype(np.float32)) + 6 - ys_).astype(int), 0, H - 1)
 hip_cols[ys_, xs_] = rgb[src_y, xs_]
 hips_a = np.maximum(alpha * shorts_vis, under.astype(np.float32)) * (1 - ramp(yy, SHORTS_TOP, SHORTS_FADE))
-save("hips", hip_cols, hips_a, J["pelvis"], recolor=True, smooth=2)
+save("hips", hip_cols, hips_a, J["pelvis"], recolor=True, smooth=2, fill=under & (yy < HEM - 18))   # a little waistband may show (painted for it); deeper is a bug
 
 # ---------- head (+ neck that reaches under the collar) ----------
 head_vis = fig & headzone & ~jersey_near
@@ -243,7 +255,7 @@ hair_t = 1 - ramp(yy, 150, 205)
 # The head stays fully solid under the bangs (Plan A, Nov 28). Cross-fading both
 # pieces left a see-through band across the forehead; now the hair simply lies
 # on top of the head's own copy of the same pixels.
-save("head", cols, a, J["neck"])
+save("head", cols, a, J["neck"], fill=neck_ext & ~head_vis & ndi.binary_erosion(TORSO_COVER & jersey_px, iterations=4))
 save("hair", cols, a * hair_t, J["neck"])
 
 # ---------- arms ----------
@@ -305,7 +317,7 @@ def arm(side):
     front_cols = fill_hidden(up_vis, front_m)
     save("upper" + side + "front", front_cols, front_a * np.where(tf > 0, ramp(-tf, -24, -6), 1), sh, seg_angle(sh, el), smooth=4)
 
-    save("upper" + side, cols, up_a, sh, seg_angle(sh, el), smooth=4)
+    save("upper" + side, cols, up_a, sh, seg_angle(sh, el), smooth=4, fill=up_ext & ~up_vis & ndi.binary_erosion(TORSO_COVER, iterations=4))
     # forearm: feathered top over the elbow, ends a little past the wrist
     tf_w, _, _ = proj(wr, (wr[0] + (wr[0] - el[0]), wr[1] + (wr[1] - el[1])))
     fo = region & (tu > Lu - 30) & (tf_w < 18)
@@ -395,7 +407,7 @@ def leg(side):
     sh_ext = (soff > lo + 5) & (soff < hi - 5) & (ts > Ls - 30) & (ts < Ls + 40)
     cols = fill_hidden(sh_vis, sh_ext)
     a = (alpha * sh_vis + (sh_ext & ~sh_vis)) * ramp(ts, -26, 2)
-    save("shin" + side, cols, a, kn, seg_angle(kn, an))
+    save("shin" + side, cols, a, kn, seg_angle(kn, an), fill=sh_ext & ~sh_vis & ndi.binary_erosion(shoe, iterations=3))
     save("foot" + side, rgb, alpha * shoe, an)
     return Lt, Ls
 

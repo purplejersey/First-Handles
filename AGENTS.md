@@ -25,6 +25,7 @@ python3 -m http.server 8765    # from the repo root
 ES modules won't load from `file://`.
 
 ## Testing
+- **Before showing Jon any animation change, run `python3 tools/qa/review.py <drill>`** and read `report.txt` + `joints.png`. VERDICT must be PASS (rig limits, ball path, art vs. `tools/qa/baseline.json`). Read the "Animation rules learned" section of `docs/BRIEF.md` first.
 - Headless checks live in `tools/test/` (Python + Playwright + Chrome). See `tools/README.md`.
   - `screens.py` screenshots every screen at phone and laptop sizes.
   - `app_check.py` checks drill fit at 9 sizes, motion, freeze on Lost it, reduced motion and frame cost.
