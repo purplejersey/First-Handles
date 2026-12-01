@@ -10,6 +10,9 @@ Writes to DIR (default /tmp/review_<drill>):
   keys.png        12 key frames, both hands, on the court
   joints.png      zoomed shoulder / elbow / wrist / hip / knee at 6 frames (incl. the worst)
   colors.png      the same frame in three team colour schemes
+  realsize.png    the real app at phone / laptop / TV sizes, 1:1 screen pixels (what Jon sees)
+  feel.json       motion-feel + render-quality checks (tools/qa/feel.py)
+  eye_test.md     the docs/ANIMATION_QA.md items to score by eye, PASS/FAIL each
   check/          the checker's own report.json and sheet.png (marked worst frames)
   clip.mp4        real speed (wide) + half speed (close), both hands
 
@@ -105,6 +108,32 @@ async def run(a, worst_phases):
             tiles.append(label(im, f"#{jersey} / #{trim}"))
             await pg.close()
         grid(tiles, 3, os.path.join(out, "colors.png"))
+        # real size: the app itself at the screens Jon uses, cropped at 1:1 device pixels
+        step = {"one-hand-dribble": "1-1", "float": "2-1", "pound-float": "3-1", "in-out": "4-1"}.get(a.drill, "1-1")
+        tiles = []
+        for name, w, h, dpr in (("phone 390x664 @3x", 390, 664, 3), ("laptop 1366x768 @1x", 1366, 768, 1), ("tv 1920x1080 @1x", 1920, 1080, 1)):
+            ctx = await b.new_context(viewport={"width": w, "height": h}, device_scale_factor=dpr)
+            await ctx.add_init_script("localStorage.setItem('firstHandles.v1', JSON.stringify({profile:{name:'T',number:'23',primary:'purple',secondary:'gold'},completions:{},dev:true})); sessionStorage.setItem('firstHandles.titleSeen','1');")
+            pg = await ctx.new_page()
+            await pg.goto(f"{BASE}/#/drill/{step}")
+            await pg.wait_for_selector(".anim__rig image"); await pg.wait_for_timeout(1500)
+            await pg.get_by_role("button", name="Start drill").first.click()
+            await pg.wait_for_timeout(4200)                      # past the 3-2-1 countdown
+            for wait in (0, 230, 230):
+                await pg.wait_for_timeout(wait)
+                box = await pg.evaluate("""(() => { const r = (k) => document.querySelector(`[data-j=${k}]`).getBoundingClientRect();
+                  const h = r('head'), fl = r('footL'), fr = r('footR'); const top = h.top, bot = Math.max(fl.bottom, fr.bottom), hh = bot - top;
+                  const cx = (fl.left + fr.right) / 2; return [cx - hh * 0.42, top - 4, hh * 0.84, hh + 8]; })()""")
+                x, y, bw, bh = box
+                im = Image.open(io.BytesIO(await pg.screenshot(clip={"x": max(x, 0), "y": max(y, 0), "width": bw, "height": bh}))).convert("RGB")
+                # 1:1 device pixels, centered on a fixed tile (scaled up 2x with hard pixels so detail is visible)
+                tile = Image.new("RGB", (900, 1100), "white")
+                im2 = im.resize((im.width * 2, im.height * 2), Image.NEAREST)
+                im2.thumbnail((900, 1100), Image.NEAREST)
+                tile.paste(im2, ((900 - im2.width) // 2, (1100 - im2.height) // 2))
+                tiles.append(label(tile, f"{name} (device px x2)"))
+            await ctx.close()
+        grid(tiles, 3, os.path.join(out, "realsize.png"))
         # clip: real speed wide, half speed close, both hands
         if not a.no_clip:
             fdir = os.path.join(out, "frames"); os.makedirs(fdir, exist_ok=True)
@@ -142,15 +171,25 @@ def main():
     frames = [f for f in rep["frames"] if "phase" in f and f["hand"] == "left"]
     worst = sorted(frames, key=lambda f: -(f["rig"]["shoulderTwist"] / 38 + f["rig"]["forearmStretch"] / 1.9 + f["fake"] / 500))[:3]
     asyncio.run(run(a, [f["phase"] for f in worst]))
+    feel = subprocess.run([sys.executable, os.path.join(ROOT, "tools/qa/feel.py"), a.drill, "--out", a.out], capture_output=True, text=True)
+    feel_lines = [l for l in feel.stdout.splitlines() if l.startswith("FEEL")]
+    feel_fail = feel.returncode != 0
+    play = os.path.join(ROOT, "docs/ANIMATION_QA.md")
+    items = [l.strip()[2:] for l in open(play) if l.strip().startswith("- [ ] ")] if os.path.exists(play) else []
+    open(os.path.join(a.out, "eye_test.md"), "w").write(
+        f"# Eye test: {a.drill}\nScore every item PASS or FAIL from keys.png, joints.png, realsize.png, colors.png and clip.mp4 (watch the half-speed part).\n\n"
+        + "\n".join(f"- [ ] {i}" for i in items) + "\n")
     s = rep["summary"]
     text = "\n".join([f"Review: {a.drill}", *lines,
                       f"rig worst: {json.dumps(s['rig_worst'])}",
                       f"ball path worst turn: {json.dumps(s['path_worst_turn'])}",
                       f"art stats: {json.dumps(rep.get('stats', {}))}",
-                      "files: keys.png joints.png colors.png check/sheet.png" + ("" if a.no_clip else " clip.mp4")])
+                      *feel_lines,
+                      "files: keys.png joints.png colors.png realsize.png check/sheet.png eye_test.md" + ("" if a.no_clip else " clip.mp4"),
+                      "NEXT: score eye_test.md by looking (docs/ANIMATION_QA.md). An automatic PASS is not the end of the review."])
     open(os.path.join(a.out, "report.txt"), "w").write(text + "\n")
     print(text)
-    sys.exit(0 if rep.get("verdict") else 1)
+    sys.exit(0 if rep.get("verdict") and not feel_fail else 1)
 
 
 if __name__ == "__main__":

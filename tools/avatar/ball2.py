@@ -13,7 +13,7 @@ from scipy.spatial import cKDTree
 FR = 48          # frames per full turn (7.5° each)
 COLS = 8         # sprite grid: 8 x 6 frames
 SS = 2           # supersampling
-N = 192          # output frame size
+N = 256          # output frame size (Dec 1: was 192, soft on a 4K TV)
 M = N * SS
 r = M / 2 - 2 * SS
 

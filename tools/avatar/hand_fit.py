@@ -5,7 +5,7 @@ from PIL import Image, ImageDraw, ImageFont
 js = open(sys.argv[1]).read()
 poses = json.loads(re.search(r"HAND_POSES = (\{.*\});", js, re.S).group(1))
 SC, R = 12, 19
-ball = Image.open("../../assets/avatar/ball_spin.webp").convert("RGBA").crop((0, 0, 192, 192)).resize((2*R*SC, 2*R*SC))
+ball = Image.open("../../assets/avatar/ball_spin.webp").convert("RGBA").crop((0, 0, 256, 256)).resize((2*R*SC, 2*R*SC))
 f = ImageFont.load_default(size=22)
 tiles = []
 for name, p in poses.items():

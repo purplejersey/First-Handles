@@ -200,7 +200,13 @@ const segAngle = (dx, dy) => Math.atan2(-dx, dy) * DEG;
 // Two-bone IK. bend = +1 puts the elbow/knee toward -x (screen left), -1 toward +x.
 export function solveTwoBone(sx, sy, tx, ty, l1, l2, bend) {
   const dx = tx - sx, dy = ty - sy;
-  const d = Math.min(Math.max(Math.hypot(dx, dy), Math.abs(l1 - l2) + 0.01), l1 + l2 - 0.01);
+  // (Dec 1) Soft reach: near full length the elbow eases toward straight instead
+  // of racing and locking (a hard clamp snapped the elbow ~1.5 units in one
+  // moment at the push). The forearm's stretch covers the tiny difference.
+  const max = l1 + l2, soft = 0.08 * max, knee = max - soft;
+  let d = Math.max(Math.hypot(dx, dy), Math.abs(l1 - l2) + 0.01);
+  if (d > knee) d = max - soft * Math.exp(-(d - knee) / soft);
+  d = Math.min(d, max - 1e-4);
   const base = Math.atan2(dy, dx);
   const a = Math.acos((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d));
   const ex = sx + l1 * Math.cos(base + bend * a);

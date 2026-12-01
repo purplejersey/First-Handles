@@ -50,18 +50,19 @@ function helperMarkup(side, hand) {
 }
 
 // Painted ball sprite: a full turn about the spin axis in BALL_FRAMES frames
-// (8 x 6 grid of 192px cells). The ball rolls FRAMES_PER_BOUNCE frames (45°)
+// (8 x 6 grid of CELL px cells). The ball rolls FRAMES_PER_BOUNCE frames (45°)
 // each dribble, carried across bounces so the seams keep turning.
 const BALL_IMG = new URL("../../assets/avatar/ball_spin.webp", import.meta.url).href;
 // Streetball court backdrop (placeholder art made in code: tools/avatar/court_bg.py).
 const SCENE_IMG = new URL("../../assets/scene/court.webp", import.meta.url).href;
 const BALL_FRAMES = 48, BALL_COLS = 8, FRAMES_PER_BOUNCE = 6;
+const CELL = 256;      // px per frame in the sprite (Dec 1: was 192; sharp on a 4K TV)
 
 function ballMarkup(r) {
   return `
     <g class="anim__ball">
-      <svg data-ball-inner x="${-r}" y="${-r}" width="${2 * r}" height="${2 * r}" viewBox="0 0 192 192" overflow="hidden">
-        <image href="${BALL_IMG}" width="${192 * BALL_COLS}" height="${192 * BALL_FRAMES / BALL_COLS}"/>
+      <svg data-ball-inner x="${-r}" y="${-r}" width="${2 * r}" height="${2 * r}" viewBox="0 0 ${CELL} ${CELL}" overflow="hidden">
+        <image href="${BALL_IMG}" width="${CELL * BALL_COLS}" height="${CELL * BALL_FRAMES / BALL_COLS}"/>
       </svg>
     </g>`;
 }
@@ -149,7 +150,7 @@ export function mountDrillAnimation(stageEl) {
     ball.setAttribute("transform", `translate(${x},${r2(y + R)}) scale(${r2(sx)},${r2(sy)}) translate(0,${-R})`);
     const frame = Math.floor((bounces * (motion.bouncesPerCycle ?? 1) + (s.ball.spin ?? 0)) * FRAMES_PER_BOUNCE) % BALL_FRAMES;
     if (frame !== lastFrame) {
-      ballInner.setAttribute("viewBox", `${(frame % BALL_COLS) * 192} ${Math.floor(frame / BALL_COLS) * 192} 192 192`);
+      ballInner.setAttribute("viewBox", `${(frame % BALL_COLS) * CELL} ${Math.floor(frame / BALL_COLS) * CELL} ${CELL} ${CELL}`);
       lastFrame = frame;
     }
     // Contact shadow: grows and darkens as the ball nears the floor.

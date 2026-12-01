@@ -11,7 +11,7 @@ from masks import soft_masks, reference_luma
 
 SRC = sys.argv[1]
 OUT = sys.argv[2]
-DOWN = 0.75                       # output resolution vs. the source
+DOWN = 1.0                        # output resolution vs. the source (Dec 1: full size, sharp on a 4K TV)
 
 img = np.array(Image.open(SRC).convert("RGB")).astype(np.float32)
 H, W, _ = img.shape
@@ -326,8 +326,11 @@ def arm(side):
     fo &= (tf >= 0) | (depth > 9 * np.clip(-tf, 0, 22) / 22)
     # the forearm ends at the wrist with a rounded tip; the hand's soft top edge
     # covers the joint (the hand bends a lot, so nothing may stick out past it)
-    fo &= (tf_w < 6) & ((tf_w <= 0) | (depth > 4 + 14 * np.clip(tf_w, 0, 6) / 6))
-    save("fore" + side, rgb, alpha * fo * ramp(tf, -22, 2), el, seg_angle(el, wr))
+    # (Dec 1) end at the wrist with a short soft fade; the old "rounded tip" kept
+    # only the middle of the arm past the wrist and came out as a pointed shard
+    # that poked out beside the swappable hands
+    fo &= tf_w < 4
+    save("fore" + side, rgb, alpha * fo * ramp(tf, -22, 2) * ramp(-tf_w, -4, 2), el, seg_angle(el, wr), smooth=3)
     # hand: everything past the wrist, feathered onto the forearm
     ha = region & (tf_w > -16)
     # the hand's soft top overlaps the forearm only inside the arm's outline

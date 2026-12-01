@@ -1,0 +1,91 @@
+# Animation QA: the eye test (started Dec 1)
+
+Every chat that touches the drill animation follows this playbook **before Jon sees anything**. Jon should not be the one finding animation problems. An automatic PASS is only half the review; the other half is scoring the eye-test items below by looking.
+
+## How to run it
+1. `python3 tools/qa/review.py <drill>` for every drill the change could touch (a rig or art change touches all of them: `one-hand-dribble float pound-float in-out`). Takes about 3 minutes per drill.
+2. Read `/tmp/review_<drill>/report.txt`. The art checker's VERDICT must be PASS. FEEL lines: FAIL blocks; WARN needs a written reason.
+3. Open the pack and score `/tmp/review_<drill>/eye_test.md` item by item, PASS or FAIL, from:
+   - `keys.png` (12 frames, both hands)
+   - `joints.png` (3× zooms of shoulder, elbow, wrist, hip and knee, worst frames first)
+   - `realsize.png` (the real app at phone, laptop and TV sizes, 1:1 pixels: what Jon sees)
+   - `colors.png` (three team colour schemes)
+   - `clip.mp4` (real speed wide, then **half speed** close, both hands; watch the half-speed part twice)
+4. Fix what fails, following "Animation rules learned" in `BRIEF.md`. **Stopping rule:** after about three failed variants of one idea, revert to the last accepted state, log the problem with what was tried and the next real idea in the Fixes & tweaks queue, and move on.
+5. Show Jon only work that passes. Tell him in a few lines: what you found and fixed yourself, what's left and why, plus the clip. Ask for a thumbs up or down.
+
+## Closing the loop (the most important rule)
+When Jon points out a problem this playbook missed: **before fixing it**, add it below as a new check (automated in `tools/qa/` if it can be measured, otherwise an eye-test item with exactly where and how to look). Then fix it. The same kind of problem must never reach him twice. Log the new check with a date.
+
+## What a great result looks like (judge against this, not just "no errors")
+A smooth, painted 2D character who is clearly Jon's son, moving like a real kid dribbling with an NBA Street feel: confident, a little stylized, punchy.
+- **Feels like one body, not a paper puppet.** No piece ever separates, slides, bends like rubber or shows what was behind it. Clothes hang and move with the limb they're on.
+- **Painted look is kept at every size.** Edges are clean and soft like the painting: no jaggies, fringes or shimmer on a phone, a tablet, a laptop or a TV through the PC.
+- **The ball has weight.** It accelerates into the floor, squashes, pops off quickly, and slows into a hand that rides it, so it never "sticks" to the hand.
+- **The body plays along.** Knees and hips bob on every dribble, the head stays steadier than the torso, the free arm balances, and nothing moves at a constant robotic speed.
+- **It teaches the move correctly.** Hand position, wrist turn and ball path match how coaches teach the drill, so a kid copying it learns the right thing.
+
+## Jon's complaints so far, as checks
+Auto = measured by `tools/qa/` (name in report.txt). Eye = scored in eye_test.md.
+
+| # | Jon saw (date) | Check | How |
+|---|---|---|---|
+| 1 | Puppet pieces sliding apart (Nov 28) | Joints stay closed, no gap or overlap jump at any phase | Auto: art `holes`; Eye item "joints closed" |
+| 2 | Shorts slide, leg shows like a loincloth (Nov 28) | Shorts hem and legs stay attached; no skin above the hem | Auto: `holes`, `fake`; Eye item "clothes follow the limb" |
+| 3 | Warping, lumps, bubbles (Spine attempt, Nov 28) | Pieces only move rigidly or foreshorten a little; no bulges | Auto: rig `upperStretch`, `forearmStretch`, `thighSquash`; Eye item "no rubber or lumps" |
+| 4 | Jagged edges on socks, legs, knees, shoulders (Nov 28) | Outlines smooth at real size | Auto: `rough`; Eye item "clean edges at real size" (realsize.png) |
+| 5 | See-through forehead (Nov 28) | No see-through spots inside the body | Auto: `holes` (two-background test) |
+| 6 | Sock tabs beside the shoes (Nov 28) | Nothing sticks out of the silhouette | Auto: `rough`; Eye joints.png knee/foot |
+| 7 | Too much elbow separation; elbow dent (float, Nov 28) | Elbow reads as one round joint at every bend | Auto: `fake`; Eye item "joints closed" (elbow zooms) |
+| 8 | Motion too basic (Nov 24) | Body reacts to every dribble, eased timing everywhere | Auto: `body`, `robotic`; Eye item "feels alive" |
+| 9 | Arm tucks behind the jersey when crossing (Nov 29) | The arm crossing in front draws in front of the jersey | Eye item "layering right in every pose" |
+| 10 | Jersey sits in front of the top of the shoulder (Nov 29) | Strap/arm overlap matches the painting | Eye joints.png shoulder at the inside frames |
+| 11 | Shoulder rotates and pops up above the jersey (Nov 30) | Upper arm stays near its painted angle | Auto: rig `shoulderTwist` ≤ 38° |
+| 12 | Jersey stripe lies over the arm (Nov 30) | No trim colour on top of the arm | Eye joints.png shoulder; colors.png with a light trim |
+| 13 | Ball path awkward, not a fluid V (Nov 29) | No sudden turns while the ball is in the air | Auto: path `worstTurnDeg` ≤ 5° |
+| 14 | Arm should cross further; wrist curves down at the inside (Nov 29) | The pose matches the coaching reference for the drill | Eye item "teaches the move right" |
+| 15 | Wrong hand drawing / hand order / palm direction (Nov 29) | Right-handed art on the right hand, swaps in coaching order, palm/thumb as taught | Eye item "hands right" (keys.png, both hands) |
+| 16 | Numbers must follow the player's colours (Nov 28) | Every coloured part follows the team colours | Eye colors.png (3 schemes) |
+| 17 | Fingertip specks, wrist shard, wrist seam (Nov 28-30) | Hand joins the forearm cleanly; no specks between fingers | Eye joints.png wrist |
+| 18 | Ghosting through fades (Nov 29) | No half-see-through layer showing another piece | Eye item "no ghosts"; Auto `holes` |
+| 19 | Elbow snaps at full reach (found Dec 1 by the new checker) | No joint jumps in a single moment | Auto: `pops` |
+
+## Render-quality checks
+| Check | Why | How |
+|---|---|---|
+| Screen pixels vs. source pixels (`density`) | Art stretched over more screen pixels than it has looks soft; art shrunk a lot (below ~0.3) can shimmer as it moves | Auto, in the real app at phone, phone sideways, tablet, laptop, 1080p TV and 4K TV (Windows at 200%). Pass: stretched ≤ 1.25, shrunk ≥ 0.3 |
+| Smoothing settings (`smoothing`) | `image-rendering: pixelated/crisp-edges` or `shape-rendering: optimizeSpeed` makes jaggies | Auto: computed styles on the drill SVG and every image |
+| Edge halos and fringes | Old background colour left in soft edges shows as a pale or coloured line | Auto: art `halo` (2×); Eye realsize.png on the real court |
+| Sub-pixel shake (`jitter`) | Pieces wobbling a fraction of a pixel each frame read as shimmering | Auto: a joint's acceleration flipping back and forth with a visible size |
+| Pops (`pops`) | A joint jumping in one moment (solver locking, a switch, a clamp) | Auto: acceleration spikes away from bounces and catches |
+| Loop seam (`seam`) | The loop's end must flow into its start | Auto |
+| Frame cost and pacing (`cost`, `pacing`) | Dropped frames make motion stutter on slower phones/tablets | Auto: pose time with a 4× slower CPU (pass ≤ 6 ms) and real frame gaps in the app (≤ 5% long) |
+| Time-based motion | Speed must not depend on the screen's refresh rate (60 vs 120 Hz) | The clock advances by elapsed time in `drillAnimation.js` (`(t - last)`); re-check if the engine changes |
+| Half speed | Problems hidden at full speed show at half speed | Eye: the half-speed part of clip.mp4 |
+
+## Motion-feel checks
+| Check | How |
+|---|---|
+| Weight on bounces (`bounce`) | Auto: the ball is at its fastest going into the floor (≥ 0.6 of top speed, still speeding up), squashes (≤ 0.93) and leaves quickly (≤ 12% of the loop on the floor) |
+| Ease in and out of catches (`catch`) | Auto: hand and ball move together where contact starts and ends (relative speed ≤ 0.35 of the ball's top speed) |
+| Nothing at constant robotic speed (`robotic`) | Auto: no stretch longer than 10% of the loop at an unchanging speed for the ball, hand, torso or head |
+| Body reacts to the ball (`body`) | Auto: torso bobs ≥ 0.8 units at the dribble's beat; head bobs no more than the torso; the free hand moves |
+| Hands really meet the ball (`hand_meets`) | Auto, from real pixels: while holding, no gap (≤ 1.5 px) and no sinking (≤ 0.45 of the ball's radius) |
+
+## Eye-test items (copied into eye_test.md on every review)
+- [ ] Joints closed: no gap, seam or jump at shoulder, elbow, wrist, hip or knee in any zoom (joints.png) or at half speed
+- [ ] Clothes follow the limb: shorts, hem and jersey stay attached, no skin or filler showing (keys.png, half speed)
+- [ ] No rubber or lumps: limbs never bend, bulge or stretch like rubber (half speed)
+- [ ] Clean edges at real size: no jaggies, halos or fringes on phone, laptop or TV (realsize.png)
+- [ ] Layering right in every pose: the arm in front when it crosses, strap over the shoulder as painted, no trim over the arm (keys.png, joints.png)
+- [ ] No ghosts: nothing half-see-through showing another piece (joints.png, half speed)
+- [ ] Hands right: correct hand drawing for each side, hand meets the ball, wrist joins cleanly (keys.png, joints.png wrist)
+- [ ] Ball has weight: fast into the floor, squash, quick pop, slows into the hand (clip at half speed)
+- [ ] Feels alive: knees and hips bob, head steadier, free arm balances, nothing robotic (clip)
+- [ ] No shimmer or shake: edges and pieces hold still where they should (clip, realsize.png)
+- [ ] Team colours: every coloured part follows all three schemes, numbers included (colors.png)
+- [ ] Teaches the move right: matches the coaching reference for this drill (BRIEF course plan)
+- [ ] Looks like the target: smooth painted 2D, clearly Jon's son, NBA Street feel (see "What a great result looks like")
+
+## Log of new checks
+- Dec 1: playbook created; added `tools/qa/feel.py` (pops, jitter, seam, robotic, bounce, catch, body, hand_meets, density, smoothing, cost, pacing), real-size screenshots and the eye-test score sheet in `review.py`. First finds: the elbow snapped at full reach on every drill (fixed with a soft reach limit), and the pieces were cut at 75% of the painting's resolution, so they looked soft on a 4K TV (now full size).

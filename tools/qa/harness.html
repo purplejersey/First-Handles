@@ -83,6 +83,40 @@ window.joints = (p) => {
   return { shoulder: at("upperL"), elbow: at("foreL"), wrist: at("handL"), hip: at("thighL"), knee: at("shinL") };
 };
 window.setBg = (hex) => { document.body.style.background = "#" + hex; };
+
+// ---- motion-feel / render measurements (Dec 1, tools/qa/feel.py) ----
+// track(n): n samples over one loop. Every joint's position (rig units, from the
+// rendered transforms), the ball, and whether the hand holds the ball.
+const TRACK = ["torso", "head", "hips", "thighL", "thighR", "shinL", "shinR", "upperL", "foreL", "handL", "upperR", "foreR", "handR"];
+window.track = (n = 480) => {
+  const svg = stage.querySelector("svg"), ballEl = stage.querySelector(".anim__ball");
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const p = i / n; c._renderAt(p, 0);
+    const s = motion.sample(p), inv = svg.getScreenCTM().inverse();
+    const at = (el) => { const m = el?.getScreenCTM(); if (!m) return null; const q = new DOMPoint(m.e, m.f).matrixTransform(inv); return [q.x, q.y]; };
+    const row = { p, touch: s.touch || 0, sx: s.ball.sx ?? 1, sy: s.ball.sy ?? 1, ball: [s.ball.x, s.ball.y] };
+    const a = s.pose?.arms?.L;
+    row.contact = s.contact != null ? !!s.contact : (a?.grip != null ? a.grip >= 0.99 : false);
+    for (const k of TRACK) row[k] = at(stage.querySelector(`[data-j="${k}"]`));
+    out.push(row);
+  }
+  return { cycle: motion.cycle, bounces: motion.bouncesPerCycle ?? 1, radius: motion.ballRadius, rows: out };
+};
+// isolate(what): show only "ball", only the dribbling "hand", or "all" again
+window.isolate = (what) => {
+  const rig = stage.querySelector(".anim__rig");
+  rig.style.visibility = what === "all" ? "" : "hidden";
+  stage.querySelectorAll(".anim__ball, [data-j=handL], [data-j=foreL]").forEach((el) => { el.style.visibility = ""; });
+  if (what === "ball") stage.querySelector(".anim__ball").style.visibility = "visible";
+  if (what === "hand") stage.querySelector("[data-j=handL]").style.visibility = "visible";
+};
+// renderCost(n): average ms to pose one frame (the per-frame work in the app)
+window.renderCost = (n = 300) => { const t0 = performance.now(); for (let i = 0; i < n; i++) c._renderAt(i / n, 0); return (performance.now() - t0) / n; };
+// density(): source pixels per rig unit for every drawn image (to compare with the screen)
+window.density = () => [...stage.querySelectorAll(".anim__rig image")].filter((im) => im.getAttribute("width")).map((im) => {
+  const src = im.getAttribute("href"); return { src: src.split("/").pop().slice(0, 40), w: +im.getAttribute("width"), href: src };
+});
 // wait for every image (pieces, recolored data URLs, ball sprite) before reporting ready
 const settle = () => Promise.all([...document.images, ...stage.querySelectorAll("image")].map((im) =>
   new Promise((ok) => { const i = new Image(); i.onload = i.onerror = ok; i.src = im.getAttribute("href") || im.src; })));
