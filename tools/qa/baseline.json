@@ -1,30 +1,30 @@
 {
  "one-hand-dribble": {
-  "holes_avg": 1130.5,
-  "fake_max": 263,
-  "halo_max": 36,
-  "rough_max": 186,
-  "note": "Nov 30 accepted state. Known leftovers: armpit dark spot, sock/shoe notches, hair strands, thumb-to-ball sliver (see-through); In-and-Outs shoulder corner filler shows as a small bump while crossing (Jon: 'not that bad'); Pounds armhole skin strip at the catch."
+  "holes_avg": 1013.1,
+  "fake_max": 265,
+  "halo_max": 42,
+  "rough_max": 116,
+  "note": "Dec 1 eye test accepted by Jon: full-size pieces, forearm ends at the wrist (shard gone), soft reach. Known leftovers: Pounds thumb-base wedge, Floats wrist ring + elbow underside bump, In-and-Outs shoulder corner bump + elbow notch, armpit spot, ball sliver, sock notches, hair strands."
  },
  "float": {
-  "holes_avg": 1067.9,
-  "fake_max": 152,
-  "halo_max": 37,
-  "rough_max": 154,
-  "note": "Nov 30 accepted state. Known leftovers: armpit dark spot, sock/shoe notches, hair strands, thumb-to-ball sliver (see-through); In-and-Outs shoulder corner filler shows as a small bump while crossing (Jon: 'not that bad'); Pounds armhole skin strip at the catch."
+  "holes_avg": 1022.9,
+  "fake_max": 162,
+  "halo_max": 40,
+  "rough_max": 97,
+  "note": "Dec 1 eye test accepted by Jon: full-size pieces, forearm ends at the wrist (shard gone), soft reach. Known leftovers: Pounds thumb-base wedge, Floats wrist ring + elbow underside bump, In-and-Outs shoulder corner bump + elbow notch, armpit spot, ball sliver, sock notches, hair strands."
  },
  "pound-float": {
-  "holes_avg": 1048.0,
-  "fake_max": 180,
-  "halo_max": 36,
-  "rough_max": 151,
-  "note": "Nov 30 accepted state. Known leftovers: armpit dark spot, sock/shoe notches, hair strands, thumb-to-ball sliver (see-through); In-and-Outs shoulder corner filler shows as a small bump while crossing (Jon: 'not that bad'); Pounds armhole skin strip at the catch."
+  "holes_avg": 971.7,
+  "fake_max": 223,
+  "halo_max": 40,
+  "rough_max": 90,
+  "note": "Dec 1 eye test accepted by Jon: full-size pieces, forearm ends at the wrist (shard gone), soft reach. Known leftovers: Pounds thumb-base wedge, Floats wrist ring + elbow underside bump, In-and-Outs shoulder corner bump + elbow notch, armpit spot, ball sliver, sock notches, hair strands."
  },
  "in-out": {
-  "holes_avg": 996.5,
-  "fake_max": 471,
-  "halo_max": 50,
-  "rough_max": 181,
-  "note": "Nov 30 accepted state. Known leftovers: armpit dark spot, sock/shoe notches, hair strands, thumb-to-ball sliver (see-through); In-and-Outs shoulder corner filler shows as a small bump while crossing (Jon: 'not that bad'); Pounds armhole skin strip at the catch."
+  "holes_avg": 765.8,
+  "fake_max": 470,
+  "halo_max": 52,
+  "rough_max": 170,
+  "note": "Dec 1 eye test accepted by Jon: full-size pieces, forearm ends at the wrist (shard gone), soft reach. Known leftovers: Pounds thumb-base wedge, Floats wrist ring + elbow underside bump, In-and-Outs shoulder corner bump + elbow notch, armpit spot, ball sliver, sock notches, hair strands."
  }
 }
