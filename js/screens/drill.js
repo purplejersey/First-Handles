@@ -11,12 +11,12 @@ import { escapeHtml, go, handLabel, header, wireNav } from "../ui.js";
 
 function createCountdownSound() {
   let context;
-  function playTone(frequency, volume, duration) {
+  function playTone(frequency, volume, duration, type = "sine") {
     if (!context || !isMusicOn() || document.hidden) return;
     const now = context.currentTime;
     const oscillator = context.createOscillator();
     const envelope = context.createGain();
-    oscillator.type = "sine";
+    oscillator.type = type;
     oscillator.frequency.value = frequency;
     envelope.gain.setValueAtTime(0, now);
     envelope.gain.linearRampToValueAtTime(volume, now + 0.009);
@@ -40,8 +40,16 @@ function createCountdownSound() {
     tick(number) {
       playTone([0, 880, 700, 560][number], 0.22, 0.18);
     },
+    // Last 5 seconds: loud enough to hear over the drill music. A bright
+    // triangle beep plus a sine an octave up so it cuts through the beat.
     finalTick() {
-      playTone(880, 0.075, 0.10);
+      playTone(988, 0.5, 0.16, "triangle");
+      playTone(1976, 0.12, 0.12);
+    },
+    // Time's up at 0: a longer, lower horn.
+    endHorn() {
+      playTone(523, 0.45, 0.55, "triangle");
+      playTone(784, 0.3, 0.55, "triangle");
     },
     destroy() {
       context?.close().catch(() => {});
@@ -160,6 +168,7 @@ export function renderDrill(root, stepId) {
   function finish() {
     clearTimers();
     setPhase("finished");
+    countdownSound.endHorn();
     restartMusic();                                  // menu track from the top each time a drill ends
     label.textContent = "Time’s up";
     value.textContent = "0";
