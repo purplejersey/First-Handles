@@ -4,27 +4,41 @@
   "fake_max": 265,
   "halo_max": 42,
   "rough_max": 116,
-  "note": "Dec 1 eye test accepted by Jon: full-size pieces, forearm ends at the wrist (shard gone), soft reach. Known leftovers: Pounds thumb-base wedge, Floats wrist ring + elbow underside bump, In-and-Outs shoulder corner bump + elbow notch, armpit spot, ball sliver, sock notches, hair strands."
+  "note": "Dec 1: Jon accepted Pounds Knee-High and Ankle-Low (plus the eye-test state). Known leftovers as before; Knee-High shows the thumb-base wedge a bit more (hand over the knee)."
  },
  "float": {
   "holes_avg": 1022.9,
   "fake_max": 162,
   "halo_max": 40,
   "rough_max": 97,
-  "note": "Dec 1 eye test accepted by Jon: full-size pieces, forearm ends at the wrist (shard gone), soft reach. Known leftovers: Pounds thumb-base wedge, Floats wrist ring + elbow underside bump, In-and-Outs shoulder corner bump + elbow notch, armpit spot, ball sliver, sock notches, hair strands."
+  "note": "Dec 1: Jon accepted Pounds Knee-High and Ankle-Low (plus the eye-test state). Known leftovers as before; Knee-High shows the thumb-base wedge a bit more (hand over the knee)."
  },
  "pound-float": {
   "holes_avg": 971.7,
   "fake_max": 223,
   "halo_max": 40,
   "rough_max": 90,
-  "note": "Dec 1 eye test accepted by Jon: full-size pieces, forearm ends at the wrist (shard gone), soft reach. Known leftovers: Pounds thumb-base wedge, Floats wrist ring + elbow underside bump, In-and-Outs shoulder corner bump + elbow notch, armpit spot, ball sliver, sock notches, hair strands."
+  "note": "Dec 1: Jon accepted Pounds Knee-High and Ankle-Low (plus the eye-test state). Known leftovers as before; Knee-High shows the thumb-base wedge a bit more (hand over the knee)."
  },
  "in-out": {
   "holes_avg": 765.8,
   "fake_max": 470,
   "halo_max": 52,
   "rough_max": 170,
-  "note": "Dec 1 eye test accepted by Jon: full-size pieces, forearm ends at the wrist (shard gone), soft reach. Known leftovers: Pounds thumb-base wedge, Floats wrist ring + elbow underside bump, In-and-Outs shoulder corner bump + elbow notch, armpit spot, ball sliver, sock notches, hair strands."
+  "note": "Dec 1: Jon accepted Pounds Knee-High and Ankle-Low (plus the eye-test state). Known leftovers as before; Knee-High shows the thumb-base wedge a bit more (hand over the knee)."
+ },
+ "pound-knee": {
+  "holes_avg": 1005.9,
+  "fake_max": 379,
+  "halo_max": 41,
+  "rough_max": 92,
+  "note": "Dec 1: Jon accepted Pounds Knee-High and Ankle-Low (plus the eye-test state). Known leftovers as before; Knee-High shows the thumb-base wedge a bit more (hand over the knee)."
+ },
+ "pound-ankle": {
+  "holes_avg": 758.5,
+  "fake_max": 467,
+  "halo_max": 33,
+  "rough_max": 249,
+  "note": "Dec 1: Jon accepted Pounds Knee-High and Ankle-Low (plus the eye-test state). Known leftovers as before; Knee-High shows the thumb-base wedge a bit more (hand over the knee)."
  }
 }
