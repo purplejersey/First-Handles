@@ -403,6 +403,44 @@ async def spurs(pg, n=24, sigma=3.0, debug=None):
 SPUR_LIMIT = {"point": (1.5, 2.0), "notch": (40, 90), "seam": (20, 60)}
 SPUR_POINT = {"knee": (1.5, 2.0), "elbow": (1.5, 2.5), "wrist": (2.5, 3.0)}
 
+
+async def shoulder_drop(pg, n=16, debug=None):
+    """Dec 2 (Jon: "the shoulders poke out above the jersey during the low leaning
+    drills"). A real shoulder slopes down from the jersey strap into the arm. Per
+    side and frame: how far the top of the visible upper arm sits below the top
+    of the jersey strap beside it (CSS px; bigger = shoulder slopes away, near 0
+    or below = it sits level with the strap like a shelf). Value: the lowest drop
+    over the loop per side, and its phase."""
+    clip = {"x": 300, "y": 110, "width": 600, "height": 720}
+    worst = {"L": (1e9, 0.0), "R": (1e9, 0.0)}
+    for i in range(n):
+        ph = i / n
+        await pg.evaluate(f"renderAt({ph}, 0)")
+        sh = await pg.evaluate("""() => Object.fromEntries(['upperL','upperR'].map(k => { const m = document.querySelector(`[data-j=${k}]`).getScreenCTM(); return [k, [m.e, m.f]]; }))""")
+        await show_only(pg, ["torso"]); T = await alpha_frame(pg, clip) > 0.5
+        await show_only(pg, ["upperL", "upperR", "upperFrontL", "upperFrontR", "elbowL", "elbowR"]); U = await alpha_frame(pg, clip) > 0.5
+        await show_only(pg, None)
+        arm = U & ~T
+        for side in ("L", "R"):
+            X, Y = (sh["upper" + side][0] - clip["x"]) * 2, (sh["upper" + side][1] - clip["y"]) * 2
+            x0, x1 = int(max(X - 70, 0)), int(min(X + 70, arm.shape[1]))
+            y0, y1 = int(max(Y - 90, 0)), int(min(Y + 50, arm.shape[0]))
+            a = arm[y0:y1, x0:x1]; t = T[y0:y1, x0:x1]
+            if not a.any() or not t.any(): continue
+            arm_top = y0 + np.where(a.any(1))[0].min()
+            # strap top: the torso's highest pixel in the columns where the arm is
+            cols = np.where(a.any(0))[0]
+            tc = t[:, cols]
+            if not tc.any(): continue
+            strap_top = y0 + np.where(tc.any(1))[0].min()
+            drop = (arm_top - strap_top) / 2
+            if drop < worst[side][0]: worst[side] = (drop, ph)
+    value = {s: {"drop_px": round(v[0], 1), "at": round(v[1], 3)} for s, v in worst.items()}
+    low = min(v[0] for v in worst.values())
+    return {"value": value, "verdict": verdict(low >= SHOULDER_DROP[0], low >= SHOULDER_DROP[1])}
+
+SHOULDER_DROP = (2.0, 0.0)    # (pass, warn) CSS px: approved drills 2.5-6, the rejected deep stances -4 to -1.5 (ANIMATION_QA.md #26)
+
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
@@ -418,6 +456,7 @@ async def main_async(drill, out):
         await pg.evaluate("setBg('ff00ff')")
         res["arm_hidden"] = await arm_hidden(pg)
         res["spurs"] = await spurs(pg)
+        res["shoulders"] = await shoulder_drop(pg)
         await pg.close()
         res.update(await render_checks(b, drill))
         await b.close()

@@ -220,12 +220,38 @@ function lowPound({ crestTop, cycle, posture }) {
       const base = pound.sample.call(this, p);
       const arm = base.pose.arms.L;
       const by = squeeze(arm.ball.y);
+      // (Dec 2) the hand's own path is squeezed toward the floor like the ball's,
+      // keeping the hand's grip offset (G) on the ball. Shifting the hand by the
+      // ball's change instead pushed it DOWN onto the rising ball between touches
+      // (meet -0.8 on Ankle-Low).
+      if (this._grip == null) {
+        let sum = 0, n = 0;
+        for (let i = 0; i < 240; i++) {
+          const b = pound.sample.call(this, i / 240), a = b.pose.arms.L;
+          if ((a.grip ?? 0) >= 0.99) { sum += a.target.y - a.ball.y; n++; }
+        }
+        this._grip = n ? sum / n : 0;
+      }
+      const ty = squeeze(arm.target.y) + (1 - k) * this._grip;
+      // (Dec 2) the wrist's swing shrinks with the bounce too (around its angle at
+      // the catch): a short, quick bounce uses a small flick. With the full 15-degree
+      // swing on a quarter-height bounce, the wrist dropped onto the rising ball.
+      if (this._catchHand == null) {
+        let prev = 1, hc = null;
+        for (let i = 0; i < 480 && hc == null; i++) {
+          const a = pound.sample.call(this, i / 480).pose.arms.L, g = a.grip ?? 0;
+          if (g >= 0.99 && prev < 0.99) hc = a.hand ?? 0;
+          prev = g;
+        }
+        this._catchHand = hc ?? 0;
+      }
+      const hand = this._catchHand + ((arm.hand ?? 0) - this._catchHand) * k;
       return {
         ...base,
         ball: { ...base.ball, y: squeeze(base.ball.y) },
         near: base.near,
         pose: { ...base.pose, arms: { ...base.pose.arms,
-          L: { ...arm, ball: { ...arm.ball, y: by }, target: { ...arm.target, y: arm.target.y + by - arm.ball.y } } } },
+          L: { ...arm, hand, ball: { ...arm.ball, y: by }, target: { ...arm.target, y: ty } } } },
       };
     },
   };

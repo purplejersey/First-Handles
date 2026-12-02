@@ -28,18 +28,18 @@
   "note": "Dec 2: knee tuck (thigh edge inside the shin below the knee) + wrist and elbow underpaint discs (Jon: outer-knee point, wrist separating). New check spurs PASS on all 8. The higher rough_max on one-hand-dribble/float/pound-float is not from this change: the same pixels (ball over the sock, laces, armpit, neck) measure the same on the old art and at the commit this baseline was last written (233c774)."
  },
  "pound-knee": {
-  "holes_avg": 849.5,
-  "fake_max": 379,
-  "halo_max": 41,
-  "rough_max": 92,
-  "note": "Dec 2: knee tuck (thigh edge inside the shin below the knee) + wrist and elbow underpaint discs (Jon: outer-knee point, wrist separating). New check spurs PASS on all 8. The higher rough_max on one-hand-dribble/float/pound-float is not from this change: the same pixels (ball over the sock, laces, armpit, neck) measure the same on the old art and at the commit this baseline was last written (233c774)."
+  "holes_avg": 801.2,
+  "fake_max": 357,
+  "halo_max": 40,
+  "rough_max": 248,
+  "note": "Dec 2: shoulders sink on deep leans (no longer above the strap) + low pounds' hand path and wrist flick squeezed with the bounce (Ankle-Low catch timing). Higher rough on pound-knee = crevices where the fingertips now rest on the ball top, plus the known armpit/neck spots."
  },
  "pound-ankle": {
-  "holes_avg": 656.6,
-  "fake_max": 467,
-  "halo_max": 33,
-  "rough_max": 249,
-  "note": "Dec 2: knee tuck (thigh edge inside the shin below the knee) + wrist and elbow underpaint discs (Jon: outer-knee point, wrist separating). New check spurs PASS on all 8. The higher rough_max on one-hand-dribble/float/pound-float is not from this change: the same pixels (ball over the sock, laces, armpit, neck) measure the same on the old art and at the commit this baseline was last written (233c774)."
+  "holes_avg": 578.2,
+  "fake_max": 292,
+  "halo_max": 30,
+  "rough_max": 112,
+  "note": "Dec 2: shoulders sink on deep leans (no longer above the strap) + low pounds' hand path and wrist flick squeezed with the bounce (Ankle-Low catch timing). Higher rough on pound-knee = crevices where the fingertips now rest on the ball top, plus the known armpit/neck spots."
  },
  "crossover-high": {
   "holes_avg": 921.9,
@@ -49,10 +49,10 @@
   "note": "Dec 2: knee tuck (thigh edge inside the shin below the knee) + wrist and elbow underpaint discs (Jon: outer-knee point, wrist separating). New check spurs PASS on all 8. The higher rough_max on one-hand-dribble/float/pound-float is not from this change: the same pixels (ball over the sock, laces, armpit, neck) measure the same on the old art and at the commit this baseline was last written (233c774)."
  },
  "crossover-low": {
-  "holes_avg": 822.8,
-  "fake_max": 692,
+  "holes_avg": 759.4,
+  "fake_max": 702,
   "halo_max": 51,
   "rough_max": 272,
-  "note": "Dec 2: knee tuck (thigh edge inside the shin below the knee) + wrist and elbow underpaint discs (Jon: outer-knee point, wrist separating). New check spurs PASS on all 8. The higher rough_max on one-hand-dribble/float/pound-float is not from this change: the same pixels (ball over the sock, laces, armpit, neck) measure the same on the old art and at the commit this baseline was last written (233c774)."
+  "note": "Dec 2: shoulders sink on deep leans (no longer above the strap) + low pounds' hand path and wrist flick squeezed with the bounce (Ankle-Low catch timing). Higher rough on pound-knee = crevices where the fingertips now rest on the ball top, plus the known armpit/neck spots."
  }
 }

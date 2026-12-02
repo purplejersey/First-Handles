@@ -48,6 +48,8 @@ function piece(name) {
 }
 
 const SHOULDER_CAP = 9;
+const CAP_TOP = 15;     // how far to sink the shoulder per unit of extra lean (units; set from the shoulder_drop check, Dec 2)
+const APPROVED_LEAN = 0.17;   // squash of the approved "low" stance (hinge .16 + bob)
 // How much of a motion's knee spread turns the thigh (0 = thighs stay at their
 // painted angle and only foreshorten; the shins take up the spread).
 const THIGH_TURN = 0;
@@ -334,7 +336,12 @@ export function poseAvatar(refs, pose) {
     const a = pose.arms?.[s];
     if (!a) continue;
     const sign = s === "L" ? -1 : 1;
-    const sh = onTorso(sign * B.shoulderX, B.shoulderY);
+    // (Dec 2, Jon: "the shoulders poke out above the jersey during the low leaning
+    // drills") a forward lean squashes the torso on screen (ts), but the top of the
+    // upper arm isn't squashed, so it rose level with the strap. Sink the shoulder
+    // pivot by the height the arm's top would have lost, counting only the lean
+    // past the approved Pounds stance (hinge .16), so approved drills don't change.
+    const sh = onTorso(sign * B.shoulderX, B.shoulderY + CAP_TOP * Math.max(0, (1 - ts) - APPROVED_LEAN) / ts);
     const sx = sh.x, sy = sh.y;
     const h = a.hand ?? 0;
     const dir = (deg) => ({ x: -Math.sin(deg / DEG), y: Math.cos(deg / DEG) });
