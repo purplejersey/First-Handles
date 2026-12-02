@@ -70,7 +70,7 @@ export function renderDrill(root, stepId) {
     ${header(`${level.num ?? level.id}-${level.steps.indexOf(step) + 1} · ${level.title} · ${handLabel(step.hand)}`, `#/level/${level.id}`, "topbar--drill")}
     <section class="drill" data-phase="intro">
       <div class="drill__stage">${drillAnimation({ drill: step.drill, hand: step.hand, view: DRILLS[step.drill]?.view || "mirror", number: getProfile()?.number ?? "", closeFrame: true })}
-        <div class="court-hud"><span>Copy with your ${handLabel(step.hand).toLowerCase()}</span>
+        <div class="court-hud"><span>${DRILLS[step.drill]?.twoHands ? `Start with your ${handLabel(step.hand).toLowerCase()}` : `Copy with your ${handLabel(step.hand).toLowerCase()}`}</span>
           <button type="button" class="court-speed" data-act="slow" aria-pressed="false" aria-label="Half-speed demonstration">½×</button>
         </div>${isDevMode() ? `<button class="dev-skip" data-act="skip" title="Developer mode: jump to time's up">Skip &#9197;</button>` : ""}
         <div class="countdown" aria-live="assertive"></div>

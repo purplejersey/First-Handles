@@ -66,8 +66,34 @@ export const LEVELS = [
       { id: "3-6", hand: "right", seconds: 30, drill: "pound-float" },
     ],
   },
+  // Dec 1: Crossovers come before In-and-Outs (Jon: they're easier; the
+  // in-and-out is a fake crossover). Both hands handle the ball; the step's
+  // hand is the hand that starts.
   {
-    id: "4", num: 4, name: "In-and-Outs",
+    id: "4a", num: 4, name: "Crossovers", version: "High",
+    steps: [
+      { id: "4a-1", hand: "left",  seconds: 10, drill: "crossover-high" },
+      { id: "4a-2", hand: "right", seconds: 10, drill: "crossover-high" },
+      { id: "4a-3", hand: "left",  seconds: 20, drill: "crossover-high" },
+      { id: "4a-4", hand: "right", seconds: 20, drill: "crossover-high" },
+      { id: "4a-5", hand: "left",  seconds: 30, drill: "crossover-high" },
+      { id: "4a-6", hand: "right", seconds: 30, drill: "crossover-high" },
+    ],
+  },
+  {
+    id: "4b", num: 4, name: "Crossovers", version: "Low",
+    steps: [
+      { id: "4b-1", hand: "left",  seconds: 10, drill: "crossover-low" },
+      { id: "4b-2", hand: "right", seconds: 10, drill: "crossover-low" },
+      { id: "4b-3", hand: "left",  seconds: 20, drill: "crossover-low" },
+      { id: "4b-4", hand: "right", seconds: 20, drill: "crossover-low" },
+      { id: "4b-5", hand: "left",  seconds: 30, drill: "crossover-low" },
+      { id: "4b-6", hand: "right", seconds: 30, drill: "crossover-low" },
+    ],
+  },
+  {
+    // In-and-Outs moved to Level 5 (Dec 1); its step ids stay "4-x" so saved stars stay
+    id: "5", num: 5, name: "In-and-Outs",
     steps: [
       { id: "4-1", hand: "left",  seconds: 10, drill: "in-out" },
       { id: "4-2", hand: "right", seconds: 10, drill: "in-out" },
@@ -77,7 +103,7 @@ export const LEVELS = [
       { id: "4-6", hand: "right", seconds: 20, drill: "in-out" },
     ],
   },
-  { id: "5", num: 5, name: "Level 5", steps: [] },
+  { id: "6", num: 6, name: "Level 6", steps: [] },
 ];
 for (const level of LEVELS) level.title = levelTitle(level);
 
@@ -104,6 +130,8 @@ export const DRILLS = {
   "pound-ankle": { view: "mirror" },
   float: { view: "mirror" },
   "pound-float": { view: "mirror" },
+  "crossover-high": { view: "mirror", twoHands: true },
+  "crossover-low": { view: "mirror", twoHands: true },
   "in-out": { view: "mirror" },
 };
 
@@ -115,6 +143,29 @@ export const DRILLS = {
 //        the 2-star challenge too. Best per step is saved and never goes down.
 export const DRILL_TIPS = {
   // Level 4 (Nov 28): one-hand front V. Tips filled in by Claude; Jon can change.
+  // Dec 1: Crossovers (tips by Claude; Jon can change).
+  "crossover-high": {
+    key: [
+      "Stand a little taller: the ball comes up to your waist",
+      "Push it across in front of you in a wide V",
+      "Catch it on the outside with your other hand",
+    ],
+    stars: {
+      2: "Eyes up the whole time",
+      3: "Eyes up + every bounce lands between your feet",
+    },
+  },
+  "crossover-low": {
+    key: [
+      "Sit low: the ball stays below your knees",
+      "Short, quick V from hand to hand",
+      "Push with your fingertips, don't slap it",
+    ],
+    stars: {
+      2: "Eyes up the whole time",
+      3: "Eyes up + never above your knees",
+    },
+  },
   "in-out": {
     key: [
       "Push it in across your body",

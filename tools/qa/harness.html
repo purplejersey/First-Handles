@@ -46,6 +46,15 @@ window.rig = (p) => {
     thighSquash: Math.min(num(/scale\(1,([-\d.]+)\)/, tf("thighL")) ?? 1, num(/scale\(1,([-\d.]+)\)/, tf("thighR")) ?? 1),
     handOffBall: 0,
   };
+  // (Dec 1) two-hand drills: the right arm gets the same limits (worst of the two)
+  if (motion.twoHands) {
+    const upR = tf("upperR"), stR = tf("upperStretchR");
+    const angR = num(/rotate\(([-\d.]+)\)/, upR);
+    if (angR != null) out.shoulderTwist = Math.max(out.shoulderTwist, Math.abs(angR - PIECES.upperR.rest));
+    const usR = stR ? num(/scale\(1,([-\d.]+)\)/, stR) : (num(/scale\(1,([-\d.]+)\)/, upR) ?? 1);
+    if (Math.abs(usR - 1) > Math.abs(out.upperStretch - 1)) out.upperStretch = usR;
+    out.forearmStretch = Math.max(out.forearmStretch, num(/scale\(1,([-\d.]+)\)/, tf("foreR")) ?? 1);
+  }
   // a swappable hand holding the ball: its ball spot must sit on the ball
   const a = s.pose?.arms?.L;
   if (s.contact && a?.wrist && a.handPose && HAND_POSES[a.handPose]) {
@@ -80,7 +89,10 @@ window.joints = (p) => {
     const el = stage.querySelector(`[data-j="${k}"]`); if (!el) return null;
     const m = el.getScreenCTM(); return m ? [m.e, m.f] : null;
   };
-  return { shoulder: at("upperL"), elbow: at("foreL"), wrist: at("handL"), hip: at("thighL"), knee: at("shinL") };
+  const out = { shoulder: at("upperL"), elbow: at("foreL"), wrist: at("handL"), hip: at("thighL"), knee: at("shinL") };
+  // (Dec 1) two-hand drills: zoom the other arm too (the mirrored hand drawing)
+  if (motion.twoHands) Object.assign(out, { "shoulder R": at("upperR"), "elbow R": at("foreR"), "wrist R": at("handR") });
+  return out;
 };
 window.setBg = (hex) => { document.body.style.background = "#" + hex; };
 

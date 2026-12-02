@@ -90,7 +90,7 @@ async def run(a, worst_phases):
         tiles = []
         for ph in phases:
             js = await pg.evaluate(f"joints({ph})")
-            for name in ("shoulder", "elbow", "wrist", "hip", "knee"):
+            for name in ("shoulder", "elbow", "wrist", "hip", "knee", "shoulder R", "elbow R", "wrist R"):
                 xy = js.get(name)
                 if not xy:
                     continue
@@ -98,7 +98,7 @@ async def run(a, worst_phases):
                 im = Image.open(io.BytesIO(await pg.screenshot(clip={"x": max(x - 45, 0), "y": max(y - 45, 0), "width": 90, "height": 90}))).convert("RGB").resize((270, 270))
                 tiles.append(label(im, f"{name} {ph:.2f}"))
         await pg.close()
-        grid(tiles, 5, os.path.join(out, "joints.png"))
+        grid(tiles, 8 if len(tiles) % 8 == 0 and len(tiles) > len(phases) * 5 else 5, os.path.join(out, "joints.png"))
         # team colours
         tiles = []
         for jersey, trim in (("4B2E83", "FDB927"), ("C8102E", "F2F2F2"), ("141414", "D9FF1F")):
@@ -109,7 +109,7 @@ async def run(a, worst_phases):
             await pg.close()
         grid(tiles, 3, os.path.join(out, "colors.png"))
         # real size: the app itself at the screens Jon uses, cropped at 1:1 device pixels
-        step = {"one-hand-dribble": "1-1", "pound-knee": "1b-1", "pound-ankle": "1c-1", "float": "2-1", "pound-float": "3-1", "in-out": "4-1"}.get(a.drill, "1-1")
+        step = {"one-hand-dribble": "1-1", "pound-knee": "1b-1", "pound-ankle": "1c-1", "crossover-high": "4a-1", "crossover-low": "4b-1", "float": "2-1", "pound-float": "3-1", "in-out": "4-1"}.get(a.drill, "1-1")
         tiles = []
         for name, w, h, dpr in (("phone 390x664 @3x", 390, 664, 3), ("laptop 1366x768 @1x", 1366, 768, 1), ("tv 1920x1080 @1x", 1920, 1080, 1)):
             ctx = await b.new_context(viewport={"width": w, "height": h}, device_scale_factor=dpr)
@@ -123,7 +123,7 @@ async def run(a, worst_phases):
                 await pg.wait_for_timeout(wait)
                 box = await pg.evaluate("""(() => { const r = (k) => document.querySelector(`[data-j=${k}]`).getBoundingClientRect();
                   const h = r('head'), fl = r('footL'), fr = r('footR'); const top = h.top, bot = Math.max(fl.bottom, fr.bottom), hh = bot - top;
-                  const bl = document.querySelector('.anim__ball').getBoundingClientRect();
+                  const bl = (document.querySelector('.anim__ball svg') || document.querySelector('.anim__ball')).getBoundingClientRect();   // the visible ball, not its whole sprite sheet
                   const x0 = Math.min((fl.left + fr.right) / 2 - hh * 0.42, bl.left - 4), x1 = Math.max((fl.left + fr.right) / 2 + hh * 0.42, bl.right + 4);
                   return [x0, top - 4, x1 - x0, Math.max(bot, bl.bottom) - top + 8]; })()""")
                 x, y, bw, bh = box

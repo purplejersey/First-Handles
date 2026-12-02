@@ -728,6 +728,11 @@ html:has(.drill) { scrollbar-gutter: stable; }
   line-height: 1.18;
 }
 .topbar--drill h1::before { content: none; }
+/* Dec 1: short landscape phones: long drill titles (Crossovers / High) stay
+   on three lines so the drill fits without scrolling */
+@media (orientation: landscape) and (max-height: 500px) {
+  .topbar--drill h1 { font-size: clamp(.8rem, 2.6vw, 1.2rem); }
+}
 .drill[data-phase="intro"] .timer,
 .drill[data-phase="countdown"] .timer,
 .drill[data-phase="paused"] .timer__value,

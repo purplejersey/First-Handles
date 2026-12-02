@@ -129,6 +129,14 @@ function handPoseMarkup(side) {
   return `<g data-pose="A">${dribbleHand(side)}</g>` + Object.entries(HAND_POSES)
     .map(([name, p]) => `<g data-pose="${name}" style="display:none">${img(name, p)}</g>`).join("");
 }
+// (Dec 1) Crossovers: the other hand gets the same drawings, mirrored. The motion
+// places it at the mirrored wrist and angle, so it is the dribbling hand's mirror
+// image (the body was painted near symmetrical). "A" stays empty here.
+function mirroredHandPoseMarkup() {
+  const img = (name, p) => `<image href="${ASSET("hand" + name)}" x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" preserveAspectRatio="none"/>`;
+  return `<g data-pose="A"></g>` + Object.entries(HAND_POSES)
+    .map(([name, p]) => `<g data-pose="${name}" style="display:none" transform="scale(-1,1)">${img(name, p)}</g>`).join("");
+}
 
 function numberMarkup(number) {
   // Same block digits as the player card; centered on the chest so the mirror-view
@@ -144,13 +152,17 @@ const NUM = { x: 1.5, y: -34 };   // chest center, relative to the pelvis
  *            (the ball goes here so the dribbling hand sits on top of it).
  * opts.blendArm: preserve the shoulder cap and underpaint the elbow on high catches.
  */
-export function avatarMarkup({ number = "", dribbleSide = "L", slot = "", blendArm = false, handPoses = false } = {}) {
+export function avatarMarkup({ number = "", dribbleSide = "L", slot = "", blendArm = false, handPoses = false, twoHands = false } = {}) {
   const j = (key) => `<g data-j="${key}">${piece(key)}</g>`;
   const free = dribbleSide === "L" ? "R" : "L";
-  const upper = (side) => blendArm && side === dribbleSide ? upperArmMarkup(side) : j("upper" + side);
+  const upper = (side) => blendArm && (side === dribbleSide || twoHands) ? upperArmMarkup(side) : j("upper" + side);
+  // twoHands: both hands handle the ball, so both are drawn in front of it
+  const freeArm = twoHands
+    ? `${j("fore" + free)}<g data-j="hand${free}">${mirroredHandPoseMarkup()}</g>`
+    : `${j("fore" + free)}${j("hand" + free)}`;
   return `
     <g class="av">
-      ${j("head")}${j("hair")}${PIECES.pitL ? j("pitL") + j("pitR") : ""}${blendArm ? elbowCap(dribbleSide) : ""}
+      ${j("head")}${j("hair")}${PIECES.pitL ? j("pitL") + j("pitR") : ""}${blendArm ? elbowCap(dribbleSide) : ""}${blendArm && twoHands ? elbowCap(free) : ""}
       ${upper("L")}${upper("R")}
       ${j("thighL")}${j("thighR")}
       ${j("shinL")}${j("shinR")}
@@ -158,8 +170,9 @@ export function avatarMarkup({ number = "", dribbleSide = "L", slot = "", blendA
       ${PIECES.hips ? j("hips") : ""}
       <g data-j="torso">${piece("torso")}${numberMarkup(number)}</g>
       ${blendArm ? upperArmFrontMarkup(dribbleSide) : ""}
-      ${j("fore" + free)}${j("hand" + free)}
+      ${twoHands ? "" : freeArm}
       ${slot}
+      ${twoHands ? freeArm : ""}
       ${j("fore" + dribbleSide)}<g data-j="hand${dribbleSide}">${handPoses ? handPoseMarkup(dribbleSide) : dribbleHand(dribbleSide)}</g>
     </g>`;
 }

@@ -7,6 +7,7 @@ import { createPoundMotion } from "./poundMotion.js";
 import { samplePosture } from "./postures.js";
 import { createComboMotion } from "./comboMotion.js";
 import { inOutMotion } from "./inOutMotion.js";
+import { crossoverHigh, crossoverLow } from "./crossoverMotion.js";
 
 const R = 19;          // ball radius (sized to the illustrated avatar)
 const FLOOR = 258;     // floor line in the 0-300 box (where the shoes stand)
@@ -241,7 +242,7 @@ const poundFloat = createComboMotion([
   { label: "Float", motion: float, anchor: floatFloor },
 ]);
 export const MOTIONS = { ...originalMotions, "one-hand-dribble": pound, "pound-knee": poundKnee, "pound-ankle": poundAnkle,
-  float, "pound-float": poundFloat, "in-out": inOutMotion };
+  float, "pound-float": poundFloat, "crossover-high": crossoverHigh, "crossover-low": crossoverLow, "in-out": inOutMotion };
 
 export function motionFor(drill) {
   return MOTIONS[drill] || MOTIONS["one-hand-dribble"];

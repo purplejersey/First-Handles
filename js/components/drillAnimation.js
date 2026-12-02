@@ -24,12 +24,13 @@ function screenSide(hand, view) {
   return (view === "true" ? !left : left) ? "left" : "right";
 }
 
-function helperMarkup(side, hand) {
+function helperMarkup(side, hand, twoHands = false) {
   // A quiet label: small pill + thin arrow to the hand. Drawn for the left side,
   // then mirrored by coordinates (text never flips).
   const right = side === "right";
   const X = (x) => (right ? W - x : x);
-  const label = `YOUR ${hand.toUpperCase()} HAND`;
+  // (Dec 1) two-hand drills (Crossovers): the cue names the hand that starts
+  const label = twoHands ? `START: ${hand.toUpperCase()} HAND` : `YOUR ${hand.toUpperCase()} HAND`;
   const pw = 22 + label.length * 9.1;             // pill width for the 14px label
   const px = right ? W - 12 - pw : 12;
   const arrow = `M${X(40)},44 Q${X(44)},126 ${X(108)},152`;
@@ -100,7 +101,7 @@ export function drillAnimation({ drill, hand, view = "mirror", number = "", look
         <ellipse class="anim__spot" cx="0" cy="0" rx="22" ry="4.2" fill="url(#anim-shadow)" opacity="0.3"
           transform="translate(${spotX},${(motion.ballFloor ?? motion.floor) + 1})"/>
         <g class="anim__rig" transform="translate(${W / 2},0)${flipped ? " scale(-1,1)" : ""}">
-          ${avatarMarkup({ look, number, dribbleSide: "L", slot: ballMarkup(motion.ballRadius), blendArm: motion.blendArm, handPoses: motion.handPoses })}
+          ${avatarMarkup({ look, number, dribbleSide: "L", slot: ballMarkup(motion.ballRadius), blendArm: motion.blendArm, handPoses: motion.handPoses, twoHands: motion.twoHands })}
         </g>
         <g class="anim__rm-arrow" style="display:none">
           <path d="M${rmArrowX},180 L${rmArrowX},236 M${rmArrowX - 9},190 L${rmArrowX},178 L${rmArrowX + 9},190 M${rmArrowX - 9},226 L${rmArrowX},238 L${rmArrowX + 9},226"
@@ -108,7 +109,7 @@ export function drillAnimation({ drill, hand, view = "mirror", number = "", look
           <path d="M${rmArrowX},180 L${rmArrowX},236 M${rmArrowX - 9},190 L${rmArrowX},178 L${rmArrowX + 9},190 M${rmArrowX - 9},226 L${rmArrowX},238 L${rmArrowX + 9},226"
             fill="none" stroke="#fff" stroke-opacity="0.92" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
         </g>
-        ${closeFrame ? "" : helperMarkup(side, hand)}
+        ${closeFrame ? "" : helperMarkup(side, hand, motion.twoHands)}
       </svg>
     </div>`;
 }
