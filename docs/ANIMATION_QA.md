@@ -53,6 +53,7 @@ Auto = measured by `tools/qa/` (name in report.txt). Eye = scored in eye_test.md
 | 22 | (Dec 1, Crossovers) Joint zooms only showed the left arm | Two-hand drills: the right arm's shoulder, elbow and wrist get zoomed too | Auto: `joints()` adds them; review.py puts them in joints.png |
 | 23 | Crossovers: the catching hand catches and flows with the ball too late (Jon, Dec 2) | The catching hand moves with the ball through the last quarter-bounce before it touches it; it reaches for the ball instead of arriving just in time | Auto: `meet` (direction match between hand and ball never below 0; approved drills 0.2-1.0, the rejected crossover -1.0) |
 | 24 | Low crossover: the arms slip under the jersey and shorts (Jon, Dec 2) | The arm(s) handling the ball are never covered by the jersey, shorts or legs (only the top of the shoulder sits under the strap, by design) | Auto: `arm_hidden` paints the working arms flat green and counts arm pixels that don't come out green (approved drills 0-70 px, under the shorts 0-19; the rejected Low 1158 / 474) |
+| 25 | A tiny point pops out on the outer knee, on every drill; where the inner wrist bends, the wrist separates and isn't smoothed out (Jon, Dec 2) | Knees, elbows and wrists bend as one smooth limb: nothing sticks out of the outline, no see-through wedge in the bend, no see-through line across the joint | Auto: `spurs` draws only each joint's own pieces, measures exact coverage (over black and white) and compares the outline with a smoothed copy: **point** = how far the outline sticks out (knee limit 1.5 px at 2×; the old knee point was 2.2-3.0, fixed 1.0), **notch** = see-through wedge area (limit 40; old wrists 40-209, fixed 5-31), **seam** = see-through line inside the limb (limit 20; old wrists/elbows 52-216, fixed 0). The wrist only counts its forearm side, so the natural thumb crease doesn't flag. |
 | 21 | (Dec 1, Crossovers) A hand slowing to a fraction of the ball's speed the moment it lets go | A hand leaves the ball at the ball's speed and eases to a stop | Auto: `pops` on the other hand (the left hand's contact edges are masked; the mirrored right hand's are not) |
 
 ## Render-quality checks
@@ -80,7 +81,7 @@ Auto = measured by `tools/qa/` (name in report.txt). Eye = scored in eye_test.md
 | Hands really meet the ball (`hand_meets`) | Auto, from real pixels: while holding, no gap (≤ 1.5 px) and no sinking (≤ 0.45 of the ball's radius) |
 
 ## Eye-test items (copied into eye_test.md on every review)
-- [ ] Joints closed: no gap, seam or jump at shoulder, elbow, wrist, hip or knee in any zoom (joints.png) or at half speed
+- [ ] Joints closed: no gap, seam or jump at shoulder, elbow, wrist, hip or knee in any zoom (joints.png) or at half speed; no point on the outer knee, no wedge in the inner wrist or elbow bend (`spurs`)
 - [ ] Clothes follow the limb: shorts, hem and jersey stay attached, no skin or filler showing (keys.png, half speed)
 - [ ] No rubber or lumps: limbs never bend, bulge or stretch like rubber (half speed)
 - [ ] Clean edges at real size: no jaggies, halos or fringes on phone, laptop or TV (realsize.png)
@@ -98,4 +99,5 @@ Auto = measured by `tools/qa/` (name in report.txt). Eye = scored in eye_test.md
 - Dec 1: playbook created; added `tools/qa/feel.py` (pops, jitter, seam, robotic, bounce, catch, body, hand_meets, density, smoothing, cost, pacing), real-size screenshots and the eye-test score sheet in `review.py`. First finds: the elbow snapped at full reach on every drill (fixed with a soft reach limit), and the pieces were cut at 75% of the painting's resolution, so they looked soft on a 4K TV (now full size).
 - Dec 1: added #20 (both arms checked in two-hand drills) and #21 (no speed drop at release), both from building Crossovers; #22 (right-arm joint zooms in two-hand drills).
 - Dec 2: added #23 `meet` from Jon's note that the crossover's catching hand was late.
+- Dec 2: added #25 `spurs` from Jon's notes on the outer-knee point and the wrist separating. Its first try (shaving the outline) was blind to the knee step and missed the wrist wedge; it now uses exact coverage and draws only each joint's pieces (a hand on the knee doesn't count), and it was proven on the old art first (knee 2.2-3.0 → 1.0 after the fix).
 - Dec 2: added #24 `arm_hidden` from Jon's note that the Low crossover's arms slip under the jersey and shorts. Its first version miscounted skin over skin (a hand on the knee) as covered; fixed by painting the arms flat green.

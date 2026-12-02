@@ -376,6 +376,7 @@ LuL, LfL = arm("L")
 LuR, LfR = arm("R")
 
 # ---------- legs + shoes ----------
+KNEE_TUCK = 10
 shoe_zone = ndi.binary_opening(fig & (yy > 1250) & ~sock, iterations=2)
 def leg(side):
     hip, kn, an = J["hip" + side], J["kn" + side], J["an" + side]
@@ -398,6 +399,14 @@ def leg(side):
     # (only above SHORTS_TOP, where the torso's shorts are still fully solid; in
     # the fade the shorts leg is full width so the two always add up to solid)
     tube &= (yy >= SHORTS_TOP) | (depth > 10 * np.clip((SHORTS_TOP - yy) / 50, 0, 1))
+    # (Dec 2, Jon: "a tiny point pops out on the outer knee") below the knee the
+    # shin is drawn on top and is solid, so the thigh's part there only fills in
+    # behind it: pull its edge inside the leg outline (KNEE_TUCK art px, eased in
+    # from where the shin turns solid) so its corner never pokes past the shin
+    # when the knee bends.
+    edge_in = ndi.distance_transform_edt(region)
+    tuck = KNEE_TUCK * ramp(ts, 2, 8)       # the shin is fully solid from ts 2 (its top fades over ts -26..2)
+    th_vis = th_vis & (edge_in > tuck)
     piece_a = np.maximum(alpha * th_vis, alpha * tube)
     save("thigh" + side, rgb, piece_a, hip, seg_angle(hip, kn), recolor=True, smooth=2)
     sh_vis = region & (tt > Lt - 34)

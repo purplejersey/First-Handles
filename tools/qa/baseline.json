@@ -1,58 +1,58 @@
 {
  "one-hand-dribble": {
-  "holes_avg": 1013.1,
+  "holes_avg": 862.1,
   "fake_max": 265,
   "halo_max": 42,
   "rough_max": 116,
-  "note": "Dec 2: Jon accepted Crossovers High and Low (lower/faster Low, early catch, arms in front of the clothes). Known: Low shoulder tops flat (filler ~700 at 2x), Low rough = arm/thigh gaps in the crouch; earlier leftovers as before."
+  "note": "Dec 2: knee tuck (thigh edge inside the shin below the knee) + wrist and elbow underpaint discs (Jon: outer-knee point, wrist separating). New check spurs PASS on all 8. The higher rough_max on one-hand-dribble/float/pound-float is not from this change: the same pixels (ball over the sock, laces, armpit, neck) measure the same on the old art and at the commit this baseline was last written (233c774)."
  },
  "float": {
-  "holes_avg": 1022.9,
+  "holes_avg": 877.6,
   "fake_max": 162,
   "halo_max": 40,
   "rough_max": 97,
-  "note": "Dec 2: Jon accepted Crossovers High and Low (lower/faster Low, early catch, arms in front of the clothes). Known: Low shoulder tops flat (filler ~700 at 2x), Low rough = arm/thigh gaps in the crouch; earlier leftovers as before."
+  "note": "Dec 2: knee tuck (thigh edge inside the shin below the knee) + wrist and elbow underpaint discs (Jon: outer-knee point, wrist separating). New check spurs PASS on all 8. The higher rough_max on one-hand-dribble/float/pound-float is not from this change: the same pixels (ball over the sock, laces, armpit, neck) measure the same on the old art and at the commit this baseline was last written (233c774)."
  },
  "pound-float": {
-  "holes_avg": 971.7,
+  "holes_avg": 835.2,
   "fake_max": 223,
   "halo_max": 40,
   "rough_max": 90,
-  "note": "Dec 2: Jon accepted Crossovers High and Low (lower/faster Low, early catch, arms in front of the clothes). Known: Low shoulder tops flat (filler ~700 at 2x), Low rough = arm/thigh gaps in the crouch; earlier leftovers as before."
+  "note": "Dec 2: knee tuck (thigh edge inside the shin below the knee) + wrist and elbow underpaint discs (Jon: outer-knee point, wrist separating). New check spurs PASS on all 8. The higher rough_max on one-hand-dribble/float/pound-float is not from this change: the same pixels (ball over the sock, laces, armpit, neck) measure the same on the old art and at the commit this baseline was last written (233c774)."
  },
  "in-out": {
-  "holes_avg": 765.8,
+  "holes_avg": 745.8,
   "fake_max": 470,
   "halo_max": 52,
   "rough_max": 170,
-  "note": "Dec 2: Jon accepted Crossovers High and Low (lower/faster Low, early catch, arms in front of the clothes). Known: Low shoulder tops flat (filler ~700 at 2x), Low rough = arm/thigh gaps in the crouch; earlier leftovers as before."
+  "note": "Dec 2: knee tuck (thigh edge inside the shin below the knee) + wrist and elbow underpaint discs (Jon: outer-knee point, wrist separating). New check spurs PASS on all 8. The higher rough_max on one-hand-dribble/float/pound-float is not from this change: the same pixels (ball over the sock, laces, armpit, neck) measure the same on the old art and at the commit this baseline was last written (233c774)."
  },
  "pound-knee": {
-  "holes_avg": 1005.9,
+  "holes_avg": 849.5,
   "fake_max": 379,
   "halo_max": 41,
   "rough_max": 92,
-  "note": "Dec 2: Jon accepted Crossovers High and Low (lower/faster Low, early catch, arms in front of the clothes). Known: Low shoulder tops flat (filler ~700 at 2x), Low rough = arm/thigh gaps in the crouch; earlier leftovers as before."
+  "note": "Dec 2: knee tuck (thigh edge inside the shin below the knee) + wrist and elbow underpaint discs (Jon: outer-knee point, wrist separating). New check spurs PASS on all 8. The higher rough_max on one-hand-dribble/float/pound-float is not from this change: the same pixels (ball over the sock, laces, armpit, neck) measure the same on the old art and at the commit this baseline was last written (233c774)."
  },
  "pound-ankle": {
-  "holes_avg": 758.5,
+  "holes_avg": 656.6,
   "fake_max": 467,
   "halo_max": 33,
   "rough_max": 249,
-  "note": "Dec 2: Jon accepted Crossovers High and Low (lower/faster Low, early catch, arms in front of the clothes). Known: Low shoulder tops flat (filler ~700 at 2x), Low rough = arm/thigh gaps in the crouch; earlier leftovers as before."
+  "note": "Dec 2: knee tuck (thigh edge inside the shin below the knee) + wrist and elbow underpaint discs (Jon: outer-knee point, wrist separating). New check spurs PASS on all 8. The higher rough_max on one-hand-dribble/float/pound-float is not from this change: the same pixels (ball over the sock, laces, armpit, neck) measure the same on the old art and at the commit this baseline was last written (233c774)."
  },
  "crossover-high": {
-  "holes_avg": 911.6,
+  "holes_avg": 921.9,
   "fake_max": 306,
   "halo_max": 58,
   "rough_max": 74,
-  "note": "Dec 2: Jon accepted Crossovers High and Low (lower/faster Low, early catch, arms in front of the clothes). Known: Low shoulder tops flat (filler ~700 at 2x), Low rough = arm/thigh gaps in the crouch; earlier leftovers as before."
+  "note": "Dec 2: knee tuck (thigh edge inside the shin below the knee) + wrist and elbow underpaint discs (Jon: outer-knee point, wrist separating). New check spurs PASS on all 8. The higher rough_max on one-hand-dribble/float/pound-float is not from this change: the same pixels (ball over the sock, laces, armpit, neck) measure the same on the old art and at the commit this baseline was last written (233c774)."
  },
  "crossover-low": {
-  "holes_avg": 822.5,
+  "holes_avg": 822.8,
   "fake_max": 692,
   "halo_max": 51,
   "rough_max": 272,
-  "note": "Dec 2: Jon accepted Crossovers High and Low (lower/faster Low, early catch, arms in front of the clothes). Known: Low shoulder tops flat (filler ~700 at 2x), Low rough = arm/thigh gaps in the crouch; earlier leftovers as before."
+  "note": "Dec 2: knee tuck (thigh edge inside the shin below the knee) + wrist and elbow underpaint discs (Jon: outer-knee point, wrist separating). New check spurs PASS on all 8. The higher rough_max on one-hand-dribble/float/pound-float is not from this change: the same pixels (ball over the sock, laces, armpit, neck) measure the same on the old art and at the commit this baseline was last written (233c774)."
  }
 }

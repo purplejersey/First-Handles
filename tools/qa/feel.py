@@ -188,7 +188,7 @@ async def hand_meets(pg, T):
 
 
 DEBUG_DIR = os.environ.get("ARM_DEBUG_DIR")
-ARM_GROUPS = ["elbowL", "elbowR", "upperL", "upperR", "upperFrontL", "upperFrontR", "foreL", "foreR", "handL", "handR"]
+ARM_GROUPS = ["elbowL", "elbowR", "wristL", "wristR", "upperL", "upperR", "upperFrontL", "upperFrontR", "foreL", "foreR", "handL", "handR"]
 
 
 async def arm_hidden(pg, n=16):
@@ -318,6 +318,91 @@ async def render_checks(b, drill):
     return res
 
 
+
+SPUR_JOINTS = {"knee": (("shinL", "shinR"), 60), "elbow": (("foreL", "foreR"), 30), "wrist": (("handL", "handR"), 30)}   # search radius, CSS px in the harness (knee ~100 px wide there)
+# each joint is measured with only its own pieces drawn, so a hand on the knee or
+# the shorts' hem never counts as a flaw
+SPUR_PARTS = {"knee": ["thighL", "thighR", "shinL", "shinR"],
+              "elbow": ["upperL", "upperR", "foreL", "foreR", "elbowL", "elbowR", "elbowDiscL", "elbowDiscR", "upperFrontL", "upperFrontR"],
+              "wrist": ["wristL", "wristR", "foreL", "foreR", "handL", "handR", "thumbL", "thumbR"]}
+
+async def alpha_frame(pg, clip):
+    """Exact coverage of what's drawn (0..1 per pixel): render over black and over white."""
+    shots = []
+    for bg in ("000000", "ffffff"):
+        await pg.evaluate(f"setBg('{bg}')")
+        shots.append(np.array(Image.open(io.BytesIO(await pg.screenshot(clip=clip))).convert("RGB")).astype(float))
+    return 1 - (shots[1] - shots[0]).mean(axis=2) / 255
+
+async def show_only(pg, parts):
+    await pg.evaluate("""(parts) => {
+      const rig = document.querySelector('.anim__rig'); const ball = document.querySelector('.anim__ball');
+      if (!parts) { rig.style.visibility = ''; rig.querySelectorAll('[data-j]').forEach(e => e.style.visibility = ''); if (ball) ball.style.visibility = ''; return; }
+      rig.style.visibility = 'hidden'; if (ball) ball.style.visibility = 'hidden';
+      rig.querySelectorAll('[data-j]').forEach(e => e.style.visibility = parts.includes(e.dataset.j) ? 'visible' : '');
+    }""", parts)
+
+async def spurs(pg, n=24, sigma=3.0, debug=None):
+    """Dec 2 (Jon: "a tiny point pops out on the outer knee" and "where the
+    inner wrist bends, the wrist separates and isn't smoothed out"). For each
+    joint (knees, elbows, wrists), draws only that joint's pieces, measures
+    exact coverage (over black and white) and compares the outline with a
+    smoothed copy (Gaussian, sigma px at 2x):
+      point = how far the outline sticks out past the smoothed one (px)
+      notch = area of dents / see-through wedges cut into it (px)
+      seam  = area of see-through lines inside the limb (px)
+    within a radius of the joint. Worst over the loop, with its phase."""
+    clip = {"x": 300, "y": 110, "width": 600, "height": 720}
+    M = ("point", "notch", "seam")
+    worst = {k: {m: (0, 0.0) for m in M} for k in SPUR_JOINTS}
+    keys = sorted({k for v, _ in SPUR_JOINTS.values() for k in v} | {"foreL", "foreR"})
+    yy = xx = None
+    for i in range(n):
+        ph = i / n
+        await pg.evaluate(f"renderAt({ph}, 0)")
+        pts = await pg.evaluate("""(ks) => Object.fromEntries(ks.map(k => { const el = document.querySelector(`[data-j=${k}]`);
+            const m = el && el.getScreenCTM(); return [k, m ? [m.e, m.f] : null]; }))""", keys)
+        for kind, (ks, reach) in SPUR_JOINTS.items():
+            await show_only(pg, SPUR_PARTS[kind])
+            A = await alpha_frame(pg, clip)
+            body = A > 0.5
+            smooth = ndi.gaussian_filter(body.astype(float), sigma) > 0.5
+            out_dist = ndi.distance_transform_edt(~smooth)
+            point = body & ~smooth
+            notch = ndi.binary_opening(smooth & (A < 0.8), iterations=1)
+            seam = ndi.binary_opening((ndi.distance_transform_edt(body) > 4) & (A < 0.94), iterations=1)
+            if yy is None: yy, xx = np.ogrid[:A.shape[0], :A.shape[1]]
+            for k in ks:
+                if pts.get(k) is None: continue
+                X, Y, R = (pts[k][0] - clip["x"]) * 2, (pts[k][1] - clip["y"]) * 2, reach * 2
+                near = (xx - X) ** 2 + (yy - Y) ** 2 <= R * R
+                if kind == "wrist" and pts.get("fore" + k[-1]):
+                    # only the forearm side of the wrist (up to 4 CSS px past it): the
+                    # crease where the thumb meets the hand is anatomy, not a flaw
+                    EX, EY = (pts["fore" + k[-1]][0] - clip["x"]) * 2, (pts["fore" + k[-1]][1] - clip["y"]) * 2
+                    ux, uy = X - EX, Y - EY; L = max((ux * ux + uy * uy) ** 0.5, 1e-6)
+                    near &= ((xx - X) * ux + (yy - Y) * uy) / L <= 8
+                vals = {"point": float(out_dist[point & near].max()) if (point & near).any() else 0.0,
+                        "notch": int((notch & near).sum()), "seam": int((seam & near).sum())}
+                for m in M:
+                    if vals[m] > worst[kind][m][0]: worst[kind][m] = (vals[m], ph)
+            if debug and abs(ph - debug[0]) < 1e-6:
+                out = np.dstack([A * 230 + 25] * 3); out[point & (out_dist > 1.5)] = [0, 255, 0]; out[notch] = [0, 200, 255]; out[seam] = [255, 60, 60]
+                Image.fromarray(out.astype("uint8")).save(debug[1].replace(".png", f"_{kind}.png"))
+        await show_only(pg, None)
+    value = {k: {m: {"px": round(v[m][0], 1), "at": round(v[m][1], 3)} for m in M} for k, v in worst.items()}
+    lim = lambda k, m: SPUR_POINT[k] if m == "point" else SPUR_LIMIT[m]
+    bad = [(k, m) for k, v in worst.items() for m in M if v[m][0] > lim(k, m)[1]]
+    warn = [(k, m) for k, v in worst.items() for m in M if v[m][0] > lim(k, m)[0]]
+    return {"value": value, "verdict": verdict(not warn, not bad)}
+
+# (pass, warn) in 2x px, calibrated Dec 2 (ANIMATION_QA.md #25): knee points were
+# 2.2-3.0 before the fix and 1.0 after; wrist splinters 3.2-4.1 before, 1.0-2.2 after
+# (the 2.0-2.2 left are finger creases / a 2 px blip); wedges 40-209 before, 5-31
+# after; see-through seams 52-216 before, 0 after.
+SPUR_LIMIT = {"point": (1.5, 2.0), "notch": (40, 90), "seam": (20, 60)}
+SPUR_POINT = {"knee": (1.5, 2.0), "elbow": (1.5, 2.5), "wrist": (2.5, 3.0)}
+
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
@@ -332,6 +417,7 @@ async def main_async(drill, out):
         res["hand_meets"] = await hand_meets(pg, T)
         await pg.evaluate("setBg('ff00ff')")
         res["arm_hidden"] = await arm_hidden(pg)
+        res["spurs"] = await spurs(pg)
         await pg.close()
         res.update(await render_checks(b, drill))
         await b.close()

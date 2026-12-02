@@ -121,6 +121,26 @@ function elbowCap(side) {
   </g>`;
 }
 
+// Wrist cap (Dec 2, Jon: "where the inner wrist bends, the wrist separates and
+// isn't smoothed out"): a small disc of wrist skin at the wrist pivot, drawn
+// just under that arm's forearm and hand (so it only shows where they are
+// see-through and never covers the painting; poseAvatar moves it). It fills the see-through line where the
+// forearm's fade meets the hand's, and on the inner bend the outline follows its
+// curve instead of opening a wedge. Kept just inside the wrist's width (6.3 units
+// on the dribbling arm, 7.4 on the other) so it never pokes out.
+const WRIST_R = { L: 3.0, R: 3.4, mirrored: 3.0 };
+// (Dec 2) same idea at the elbow: a disc of elbow skin under the joint (behind the
+// upper arm and forearm), just inside the forearm's width there (11.5 units)
+const ELBOW_DISC_R = 5.2;
+function elbowDisc(side) {
+  return `<g data-j="elbowDisc${side}"><circle cx="0" cy="0" r="${ELBOW_DISC_R}" fill="url(#wrist-shade-${side})"/></g>`;
+}
+function wristCap(side, r) {
+  return `<g data-j="wrist${side}"><defs><radialGradient id="wrist-shade-${side}" cx="0.45" cy="0.42" r="0.6">
+      <stop offset="0" stop-color="#f8aa82"/><stop offset="0.7" stop-color="#f1a17a"/><stop offset="1" stop-color="#e5926c"/>
+    </radialGradient></defs><circle class="av-wrist" cx="0" cy="0" r="${r}" fill="url(#wrist-shade-${side})"/></g>`;
+}
+
 // Swappable dribbling hands (In-and-Outs, Nov 28). "A" is the painted hand; the
 // others come from HAND_POSES (wrist at 0,0, fingers toward +y, rest angle 0) and
 // swap in place at the wrist when a motion asks for them (arm.handPose).
@@ -158,11 +178,11 @@ export function avatarMarkup({ number = "", dribbleSide = "L", slot = "", blendA
   const upper = (side) => blendArm && (side === dribbleSide || twoHands) ? upperArmMarkup(side) : j("upper" + side);
   // twoHands: both hands handle the ball, so both are drawn in front of it
   const freeArm = twoHands
-    ? `${j("fore" + free)}<g data-j="hand${free}">${mirroredHandPoseMarkup()}</g>`
-    : `${j("fore" + free)}${j("hand" + free)}`;
+    ? `${wristCap(free, WRIST_R.mirrored)}${j("fore" + free)}<g data-j="hand${free}">${mirroredHandPoseMarkup()}</g>`
+    : `${wristCap(free, WRIST_R[free])}${j("fore" + free)}${j("hand" + free)}`;
   return `
     <g class="av">
-      ${j("head")}${j("hair")}${PIECES.pitL ? j("pitL") + j("pitR") : ""}${blendArm ? elbowCap(dribbleSide) : ""}${blendArm && twoHands ? elbowCap(free) : ""}
+      ${j("head")}${j("hair")}${PIECES.pitL ? j("pitL") + j("pitR") : ""}${blendArm ? elbowCap(dribbleSide) : ""}${blendArm && twoHands ? elbowCap(free) : ""}${elbowDisc(dribbleSide)}${twoHands ? elbowDisc(free) : ""}
       ${upper("L")}${upper("R")}
       ${j("thighL")}${j("thighR")}
       ${j("shinL")}${j("shinR")}
@@ -173,7 +193,7 @@ export function avatarMarkup({ number = "", dribbleSide = "L", slot = "", blendA
       ${twoHands ? "" : freeArm}
       ${slot}
       ${twoHands ? freeArm : ""}
-      ${j("fore" + dribbleSide)}<g data-j="hand${dribbleSide}">${handPoses ? handPoseMarkup(dribbleSide) : dribbleHand(dribbleSide)}</g>
+      ${wristCap(dribbleSide, WRIST_R[dribbleSide])}${j("fore" + dribbleSide)}<g data-j="hand${dribbleSide}">${handPoses ? handPoseMarkup(dribbleSide) : dribbleHand(dribbleSide)}</g>
     </g>`;
 }
 
@@ -420,6 +440,8 @@ export function poseAvatar(refs, pose) {
       }
     }
     set(`hand${s}`, `translate(${r2(wx)},${r2(wy)}) rotate(${r2(handAng)})`);
+    set(`wrist${s}`, `translate(${r2(wx)},${r2(wy)})`);
+    set(`elbowDisc${s}`, `translate(${r2(ex)},${r2(ey)})`);
     if (refs[`thumb${s}`]) set(`thumb${s}`, `translate(${THUMB.pivot[0]},${THUMB.pivot[1]}) rotate(${r2(thumbAngle(a, wx, wy, handAng - PIECES["hand" + s].rest))})`);
   }
 }
