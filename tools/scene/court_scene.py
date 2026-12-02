@@ -130,8 +130,8 @@ for i in range(NET_N):
 net_bottom = ring(0, 8.45, Z_RIM, .45, 24)
 
 # park pole: 6-in steel post to 8.5 ft, gooseneck arm curving up and forward to the board's back
-pole_w = .8
-POLE_TOP = 8.5
+pole_w = 1.35          # NYC park post: heavy steel (drawn a bit chunky so it reads on screen)
+POLE_TOP = 9.4
 def pole_quad(y0, y1, w, z):
     return pts([P(-w / 2, y0, z), P(w / 2, y0, z), P(w / 2, y1, z), P(-w / 2, y1, z)])
 pole = pole_quad(0, POLE_TOP, pole_w, Z_POLE)
@@ -139,12 +139,12 @@ pad = pole_quad(0, 5.0, pole_w + .35, Z_POLE - .18)
 pad_band = pole_quad(4.6, 4.85, pole_w + .37, Z_POLE - .19)
 def bez(t, p0, p1, p2, p3):
     return tuple((1-t)**3*a + 3*(1-t)**2*t*b + 3*(1-t)*t*t*c + t**3*d for a, b, c, d in zip(p0, p1, p2, p3))
-G0, G1, G2, G3 = (0, POLE_TOP, Z_POLE), (0, 10.9, Z_POLE), (0, 11.6, Z_BOARD + 2.2), (0, 11.3, Z_BOARD + .25)
-goose = []
-for i in range(25):
-    x, y, z = bez(i / 24, G0, G1, G2, G3)
-    goose.append((P(x, y, z), F * pole_w * .9 / z))
-brace0, brace1 = P(0, 6.8, Z_POLE), P(0, 10.05, Z_BOARD + .3)
+# straight heavy arm angled up from the post top to the board's back, plus a lower brace (NYC style)
+arm_pts = [P(0, POLE_TOP - .3, Z_POLE), P(0, 11.2, Z_BOARD + .25)]
+goose = [(arm_pts[0], F * .75 / Z_POLE), (arm_pts[1], F * .75 / Z_BOARD)]
+cap = pts([P(-pole_w / 2 - .08, POLE_TOP, Z_POLE), P(pole_w / 2 + .08, POLE_TOP, Z_POLE), P(pole_w / 2 + .08, POLE_TOP + .25, Z_POLE), P(-pole_w / 2 - .08, POLE_TOP + .25, Z_POLE)])
+collar = pts([P(-pole_w / 2 - .15, 0, Z_POLE - .1), P(pole_w / 2 + .15, 0, Z_POLE - .1), P(pole_w / 2 + .15, .6, Z_POLE - .1), P(-pole_w / 2 - .15, .6, Z_POLE - .1)])
+brace0, brace1 = P(0, 7.4, Z_POLE), P(0, 10.0, Z_BOARD + .3)
 # mounting bracket on the back of the board (seen through the glass)
 bracket_frame = pts([P(-1.25, 10.35, Z_BOARD + .2), P(1.25, 10.35, Z_BOARD + .2), P(1.25, 12.1, Z_BOARD + .2), P(-1.25, 12.1, Z_BOARD + .2)])
 base_c = P(0, 0, Z_POLE)
@@ -210,10 +210,10 @@ svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="{W*PX}" height="{H*PX}"
 <g filter="url(#hoopdof)">
   <ellipse cx="{u(base_c[0])}" cy="{u(base_c[1])}" rx="{u(F*.7/Z_POLE)}" ry="{u(F*HC*.5/Z_POLE**2*1.2)}" fill="#000" opacity=".5"/>
   <polygon points="{pole}" fill="url(#poleg)"/>
-  {"".join(f'<line x1="{u(goose[i][0][0])}" y1="{u(goose[i][0][1])}" x2="{u(goose[i+1][0][0])}" y2="{u(goose[i+1][0][1])}" stroke="url(#poleg)" stroke-width="{u(goose[i][1])}" stroke-linecap="round"/>' for i in range(len(goose)-1))}
-  <line x1="{u(brace0[0])}" y1="{u(brace0[1])}" x2="{u(brace1[0])}" y2="{u(brace1[1])}" stroke="#8e8e9e" stroke-width="{u(F*.2/Z_POLE)}" stroke-linecap="round"/>
-  <polygon points="{pad}" fill="#1f3b8a"/>
-  <polygon points="{pad_band}" fill="#fdb927" opacity=".85"/>
+  {"".join(f'<line x1="{u(goose[i][0][0])}" y1="{u(goose[i][0][1])}" x2="{u(goose[i+1][0][0])}" y2="{u(goose[i+1][0][1])}" stroke="#a6a6b5" stroke-width="{u(goose[i][1])}" stroke-linecap="butt"/>' for i in range(len(goose)-1))}
+  <line x1="{u(brace0[0])}" y1="{u(brace0[1])}" x2="{u(brace1[0])}" y2="{u(brace1[1])}" stroke="#8e8e9e" stroke-width="{u(F*.38/Z_POLE)}" stroke-linecap="round"/>
+  <polygon points="{cap}" fill="#7d7d8e"/>
+  <polygon points="{collar}" fill="#5a5a6b"/>
   <polygon points="{bracket_frame}" fill="none" stroke="#a9a9b8" stroke-width="{u(F*.16/Z_BOARD)}" stroke-linejoin="round"/>
   <polygon points="{board_back}" fill="#0e0d14" opacity=".35"/>
   <polygon points="{board}" fill="url(#glass)" stroke="#f4f2f8" stroke-opacity=".95" stroke-width="{u(F*.17/Z_BOARD)}" stroke-linejoin="round"/>
