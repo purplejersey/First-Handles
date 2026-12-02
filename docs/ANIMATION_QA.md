@@ -52,6 +52,7 @@ Auto = measured by `tools/qa/` (name in report.txt). Eye = scored in eye_test.md
 | 20 | (Dec 1, found building Crossovers) Rig limits only measured the left arm | Two-hand drills: both arms stay inside the limits | Auto: `rig()` takes the worst of both arms when the motion has `twoHands` |
 | 22 | (Dec 1, Crossovers) Joint zooms only showed the left arm | Two-hand drills: the right arm's shoulder, elbow and wrist get zoomed too | Auto: `joints()` adds them; review.py puts them in joints.png |
 | 23 | Crossovers: the catching hand catches and flows with the ball too late (Jon, Dec 2) | The catching hand moves with the ball through the last quarter-bounce before it touches it; it reaches for the ball instead of arriving just in time | Auto: `meet` (direction match between hand and ball never below 0; approved drills 0.2-1.0, the rejected crossover -1.0) |
+| 24 | Low crossover: the arms slip under the jersey and shorts (Jon, Dec 2) | The arm(s) handling the ball are never covered by the jersey, shorts or legs (only the top of the shoulder sits under the strap, by design) | Auto: `arm_hidden` paints the working arms flat green and counts arm pixels that don't come out green (approved drills 0-70 px, under the shorts 0-19; the rejected Low 1158 / 474) |
 | 21 | (Dec 1, Crossovers) A hand slowing to a fraction of the ball's speed the moment it lets go | A hand leaves the ball at the ball's speed and eases to a stop | Auto: `pops` on the other hand (the left hand's contact edges are masked; the mirrored right hand's are not) |
 
 ## Render-quality checks
@@ -75,6 +76,7 @@ Auto = measured by `tools/qa/` (name in report.txt). Eye = scored in eye_test.md
 | Ease in and out of catches (`catch`) | Auto: hand and ball move together where contact starts and ends (relative speed ≤ 0.35 of the ball's top speed) |
 | Nothing at constant robotic speed (`robotic`) | Auto: no stretch longer than 10% of the loop at an unchanging speed for the ball, hand, torso or head |
 | Body reacts to the ball (`body`) | Auto: torso bobs ≥ 0.8 units at the dribble's beat; head bobs no more than the torso; the free hand moves |
+| Arms stay in front of the jersey and shorts (`arm_hidden`) | Auto: working arms painted flat green; any covered arm pixel outside the shoulder strap counts |
 | Hands really meet the ball (`hand_meets`) | Auto, from real pixels: while holding, no gap (≤ 1.5 px) and no sinking (≤ 0.45 of the ball's radius) |
 
 ## Eye-test items (copied into eye_test.md on every review)
@@ -96,3 +98,4 @@ Auto = measured by `tools/qa/` (name in report.txt). Eye = scored in eye_test.md
 - Dec 1: playbook created; added `tools/qa/feel.py` (pops, jitter, seam, robotic, bounce, catch, body, hand_meets, density, smoothing, cost, pacing), real-size screenshots and the eye-test score sheet in `review.py`. First finds: the elbow snapped at full reach on every drill (fixed with a soft reach limit), and the pieces were cut at 75% of the painting's resolution, so they looked soft on a 4K TV (now full size).
 - Dec 1: added #20 (both arms checked in two-hand drills) and #21 (no speed drop at release), both from building Crossovers; #22 (right-arm joint zooms in two-hand drills).
 - Dec 2: added #23 `meet` from Jon's note that the crossover's catching hand was late.
+- Dec 2: added #24 `arm_hidden` from Jon's note that the Low crossover's arms slip under the jersey and shorts. Its first version miscounted skin over skin (a hand on the knee) as covered; fixed by painting the arms flat green.

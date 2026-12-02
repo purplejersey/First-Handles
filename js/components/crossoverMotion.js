@@ -124,7 +124,9 @@ export function createCrossover({ cycle, catchX, crest, posture, sway, angle, re
     }
     return { wrist, angle: angAt(s), touching };
   };
-  const arm = (h, react) => ({ wrist: h.wrist, handAngle: h.angle, handPose: "B", upperRange: [0, 50], elbowOut: 0.45 + 0.05 * react });
+  // armFront 1 (Dec 2, Jon: the arms slipped under the jersey and shorts): both
+  // upper arms draw in front of the jersey and shorts below the strap line
+  const arm = (h, react) => ({ wrist: h.wrist, handAngle: h.angle, handPose: "B", upperRange: [0, 50], elbowOut: 0.45 + 0.05 * react, armFront: 1 });
 
   return {
     cycle,

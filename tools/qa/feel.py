@@ -15,6 +15,8 @@ a phone shows about 3 screen pixels per unit):
   catch       ball and hand move together when they meet and part (soft catch)
   body        the body bobs with every dribble, the head steadier than the torso
   hand_meets  real pixels: the hand touches the ball while holding it (no gap, no sinking)
+  meet        the catching hand moves with the ball before it touches it (never late)
+  arm_hidden  real pixels: the working arm(s) never slip under the jersey or shorts
 RENDER (in the real app, at real device sizes):
   density     screen pixels vs. source pixels per piece (soft if stretched, shimmery if shrunk a lot)
   smoothing   image-rendering / shape-rendering left at smooth defaults
@@ -185,6 +187,72 @@ async def hand_meets(pg, T):
             "verdict": verdict(ok, max(gaps) <= 3)}
 
 
+DEBUG_DIR = os.environ.get("ARM_DEBUG_DIR")
+ARM_GROUPS = ["elbowL", "elbowR", "upperL", "upperR", "upperFrontL", "upperFrontR", "foreL", "foreR", "handL", "handR"]
+
+
+async def arm_hidden(pg, n=16):
+    """Dec 2 (Jon: "the arms are slipping under the jersey and shorts"): arm pixels
+    covered by the jersey, shorts or legs. Renders each frame three ways (all, no
+    arms, arms only); an arm pixel that doesn't change the picture is covered.
+    The top of each shoulder (under the strap, on purpose) is left out."""
+    clip = {"x": 300, "y": 110, "width": 600, "height": 720}
+    # only the arms that handle the ball (one-hand drills: the left arm; the
+    # still arm sits inside its armhole as painted). Two-hand drills: both.
+    two = await pg.evaluate("!!document.querySelector('[data-j=handR] [data-pose]')")
+    groups = ARM_GROUPS if two else [g for g in ARM_GROUPS if g.endswith("L")]
+    sel = ", ".join(f"[data-j={g}]" for g in groups)
+    worst, at, shorts_worst = 0, 0, 0
+    for i in range(n):
+        ph = i / n
+        await pg.evaluate(f"renderAt({ph}, 0)")
+        # paint the arms flat green, then: arm pixels (arms alone) that don't come
+        # out green with everything drawn are covered by something
+        shots = {}
+        for mode in ("all", "arms"):
+            await pg.evaluate("""([mode, sel]) => {
+              const svg = document.querySelector('.anim__svg');
+              if (!document.getElementById('qa-green')) svg.insertAdjacentHTML('afterbegin',
+                '<defs><filter id="qa-green" x="-10%" y="-10%" width="120%" height="120%"><feFlood flood-color="#00ff00"/><feComposite in2="SourceAlpha" operator="in"/><feComponentTransfer><feFuncA type="linear" slope="40"/></feComponentTransfer></filter></defs>');
+              const rig = document.querySelector('.anim__rig'), arms = [...document.querySelectorAll(sel)];
+              const ball = document.querySelector('.anim__ball');
+              rig.style.visibility = mode === 'arms' ? 'hidden' : '';
+              arms.forEach(a => { a.style.visibility = mode === 'arms' ? 'visible' : ''; a.style.filter = 'url(#qa-green)'; });
+              if (ball) ball.style.visibility = 'hidden';
+            }""", [mode, sel])
+            shots[mode] = np.array(Image.open(io.BytesIO(await pg.screenshot(clip=clip))).convert("RGB")).astype(int)
+        await pg.evaluate("""(sel) => { document.querySelector('.anim__rig').style.visibility = ''; document.querySelectorAll(sel).forEach(a => { a.style.visibility = ''; a.style.filter = ''; }); const b = document.querySelector('.anim__ball'); if (b) b.style.visibility = ''; }""", sel)
+        green = lambda im: (im[..., 1] > 200) & (im[..., 0] < 60) & (im[..., 2] < 60)
+        arm = ndi.binary_erosion(green(shots["arms"]), iterations=2)
+        same = ~green(shots["all"])
+        # leave out the top of each shoulder (strap and armhole cover it by design)
+        js = await pg.evaluate(f"joints({ph})")
+        keep = np.ones(arm.shape, bool)
+        for k in (("shoulder", "shoulder R") if two else ("shoulder",)):
+            if k in js:
+                x, y = js[k]; X, Y = int((x - clip["x"]) * 2), int((y - clip["y"]) * 2)
+                keep[max(Y - 80, 0):Y + 34, max(X - 70, 0):X + 70] = False
+        hidden = arm & same & keep
+        hidden = ndi.binary_opening(hidden, iterations=1)               # ignore edge noise
+        # split at the top of the shorts legs: below = under the shorts or legs
+        # (never right in this front view), above = under the jersey
+        hem = await pg.evaluate("Math.min(...['thighL','thighR'].map(k => document.querySelector(`[data-j=${k}]`).getBoundingClientRect().top))")
+        H = int((hem - clip["y"]) * 2)
+        under_shorts = int(hidden[max(H, 0):].sum() / 4)
+        c = int(hidden.sum() / 4)                                       # CSS px
+        shorts_worst = max(shorts_worst, under_shorts)
+        if c > worst:
+            worst, at = c, ph
+            if DEBUG_DIR:
+                vis = shots["all"].copy(); vis[hidden] = [255, 0, 0]
+                Image.fromarray(vis.astype("uint8")).save(os.path.join(DEBUG_DIR, "arm_hidden.png"))
+    # calibrated Dec 2: approved drills 0-70 covered / 0-19 under the shorts;
+    # Jon's rejected Low crossover 1158 / 474
+    ok = shorts_worst <= 40 and worst <= 200
+    return {"value": {"under_shorts_px_max": shorts_worst, "covered_arm_px_max": worst, "at": round(at, 3)},
+            "verdict": verdict(ok, shorts_worst <= 80 and worst <= 400)}
+
+
 async def render_checks(b, drill):
     res = {}
     # density + smoothing in the real app at each device size
@@ -262,6 +330,8 @@ async def main_async(drill, out):
         T = await pg.evaluate("track(480)")
         res = motion_checks(T)
         res["hand_meets"] = await hand_meets(pg, T)
+        await pg.evaluate("setBg('ff00ff')")
+        res["arm_hidden"] = await arm_hidden(pg)
         await pg.close()
         res.update(await render_checks(b, drill))
         await b.close()

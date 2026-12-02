@@ -169,7 +169,7 @@ export function avatarMarkup({ number = "", dribbleSide = "L", slot = "", blendA
       ${j("footL")}${j("footR")}
       ${PIECES.hips ? j("hips") : ""}
       <g data-j="torso">${piece("torso")}${numberMarkup(number)}</g>
-      ${blendArm ? upperArmFrontMarkup(dribbleSide) : ""}
+      ${blendArm ? upperArmFrontMarkup(dribbleSide) : ""}${blendArm && twoHands ? upperArmFrontMarkup(free) : ""}
       ${twoHands ? "" : freeArm}
       ${slot}
       ${twoHands ? freeArm : ""}
