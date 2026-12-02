@@ -29,6 +29,7 @@ ap.add_argument("--out", default=str(ROOT / "assets/scene/court.webp"))
 ap.add_argument("--hc", type=float, default=2.5, help="camera height, ft")
 ap.add_argument("--s", type=float, default=20.0, help="player to rim centre, ft")
 ap.add_argument("--fence", type=float, default=14.0, help="fence distance behind the baseline, ft")
+ap.add_argument("--hx", type=float, default=0.0, help="court/hoop shift to screen right, ft (Jon: keep it centred behind him)")
 ap.add_argument("--png", default="")
 a = ap.parse_args()
 
@@ -39,11 +40,12 @@ Z_RIM = D_PLAYER + a.s                    # rim centre
 Z_BOARD = Z_RIM + 1.25                    # board face (rim centre is 15 in out)
 Z_BASE = Z_RIM + 5.25                     # baseline (rim centre 63 in from it)
 Z_FT = Z_BOARD - 15                       # free-throw line
-Z_POLE = Z_BASE + 3.5                     # street pole stands behind the baseline
+Z_POLE = Z_BASE + 1.5                     # park pole planted just behind the baseline
 Z_FENCE = Z_BASE + a.fence
 
+HX = a.hx
 def P(x, y, z):
-    return (W / 2 + F * x / z, YH + F * (HC - y) / z)
+    return (W / 2 + F * (x + HX) / z, YH + F * (HC - y) / z)
 
 def pts(seq):
     return " ".join(f"{x * PX:.1f},{y * PX:.1f}" for x, y in seq)
@@ -127,10 +129,25 @@ for i in range(NET_N):
         net_paths.append(f"M{a0[0]*PX:.1f},{a0[1]*PX:.1f}L{d[0]*PX:.1f},{d[1]*PX:.1f}")
 net_bottom = ring(0, 8.45, Z_RIM, .45, 24)
 
-pole_w = .55
-pole = pts([P(-pole_w / 2, 0, Z_POLE), P(pole_w / 2, 0, Z_POLE), P(pole_w / 2, 9.2, Z_POLE), P(-pole_w / 2, 9.2, Z_POLE)])
-arm_a = P(0, 9.2, Z_POLE); arm_b = P(0, 10.6, Z_BOARD + .8); arm_c = P(0, 11, Z_BOARD + .2)
-pad = pts([P(-pole_w / 2 - .12, 0, Z_POLE - .1), P(pole_w / 2 + .12, 0, Z_POLE - .1), P(pole_w / 2 + .12, 5.5, Z_POLE - .1), P(-pole_w / 2 - .12, 5.5, Z_POLE - .1)])
+# park pole: 6-in steel post to 8.5 ft, gooseneck arm curving up and forward to the board's back
+pole_w = .8
+POLE_TOP = 8.5
+def pole_quad(y0, y1, w, z):
+    return pts([P(-w / 2, y0, z), P(w / 2, y0, z), P(w / 2, y1, z), P(-w / 2, y1, z)])
+pole = pole_quad(0, POLE_TOP, pole_w, Z_POLE)
+pad = pole_quad(0, 5.0, pole_w + .35, Z_POLE - .18)
+pad_band = pole_quad(4.6, 4.85, pole_w + .37, Z_POLE - .19)
+def bez(t, p0, p1, p2, p3):
+    return tuple((1-t)**3*a + 3*(1-t)**2*t*b + 3*(1-t)*t*t*c + t**3*d for a, b, c, d in zip(p0, p1, p2, p3))
+G0, G1, G2, G3 = (0, POLE_TOP, Z_POLE), (0, 10.9, Z_POLE), (0, 11.6, Z_BOARD + 2.2), (0, 11.3, Z_BOARD + .25)
+goose = []
+for i in range(25):
+    x, y, z = bez(i / 24, G0, G1, G2, G3)
+    goose.append((P(x, y, z), F * pole_w * .9 / z))
+brace0, brace1 = P(0, 6.8, Z_POLE), P(0, 10.05, Z_BOARD + .3)
+# mounting bracket on the back of the board (seen through the glass)
+bracket_frame = pts([P(-1.25, 10.35, Z_BOARD + .2), P(1.25, 10.35, Z_BOARD + .2), P(1.25, 12.1, Z_BOARD + .2), P(-1.25, 12.1, Z_BOARD + .2)])
+base_c = P(0, 0, Z_POLE)
 shadow_c = P(0, 0, Z_BOARD + .5)
 
 # ---------- backdrop placement ----------
@@ -174,8 +191,8 @@ svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="{W*PX}" height="{H*PX}"
   <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
     <stop offset="0" stop-color="#fff" stop-opacity=".30"/><stop offset=".5" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#fff" stop-opacity=".22"/>
   </linearGradient>
-  <linearGradient id="poleg" x1="0" x2="1">
-    <stop offset="0" stop-color="#1c1b24"/><stop offset=".45" stop-color="#4a4856"/><stop offset="1" stop-color="#22212b"/>
+  <linearGradient id="poleg" x1="0" x2="1" gradientUnits="objectBoundingBox">
+    <stop offset="0" stop-color="#55556a"/><stop offset=".4" stop-color="#c3c3d0"/><stop offset=".6" stop-color="#9a9aab"/><stop offset="1" stop-color="#4c4c5e"/>
   </linearGradient>
 </defs>
 <rect width="100%" height="100%" fill="#1a1426"/>
@@ -191,10 +208,14 @@ svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="{W*PX}" height="{H*PX}"
 <ellipse cx="{u(shadow_c[0])}" cy="{u(shadow_c[1])}" rx="{u(F*3.4/Z_BOARD)}" ry="{u(F*HC*0.9/Z_BOARD**2*3)}" fill="#000" opacity=".35" filter="url(#soft)"/>
 <!-- hoop (slightly soft: it's 20+ ft behind him) -->
 <g filter="url(#hoopdof)">
-  <polygon points="{pad}" fill="#2b2a36"/>
+  <ellipse cx="{u(base_c[0])}" cy="{u(base_c[1])}" rx="{u(F*.7/Z_POLE)}" ry="{u(F*HC*.5/Z_POLE**2*1.2)}" fill="#000" opacity=".5"/>
   <polygon points="{pole}" fill="url(#poleg)"/>
-  <path d="M{u(arm_a[0])},{u(arm_a[1])} Q{u(arm_b[0])},{u(arm_b[1])} {u(arm_c[0])},{u(arm_c[1])}" fill="none" stroke="#33323e" stroke-width="{u(F*.4/Z_BOARD)}" stroke-linecap="round"/>
-  <polygon points="{board_back}" fill="#0e0d14" opacity=".9"/>
+  {"".join(f'<line x1="{u(goose[i][0][0])}" y1="{u(goose[i][0][1])}" x2="{u(goose[i+1][0][0])}" y2="{u(goose[i+1][0][1])}" stroke="url(#poleg)" stroke-width="{u(goose[i][1])}" stroke-linecap="round"/>' for i in range(len(goose)-1))}
+  <line x1="{u(brace0[0])}" y1="{u(brace0[1])}" x2="{u(brace1[0])}" y2="{u(brace1[1])}" stroke="#8e8e9e" stroke-width="{u(F*.2/Z_POLE)}" stroke-linecap="round"/>
+  <polygon points="{pad}" fill="#1f3b8a"/>
+  <polygon points="{pad_band}" fill="#fdb927" opacity=".85"/>
+  <polygon points="{bracket_frame}" fill="none" stroke="#a9a9b8" stroke-width="{u(F*.16/Z_BOARD)}" stroke-linejoin="round"/>
+  <polygon points="{board_back}" fill="#0e0d14" opacity=".35"/>
   <polygon points="{board}" fill="url(#glass)" stroke="#f4f2f8" stroke-opacity=".95" stroke-width="{u(F*.17/Z_BOARD)}" stroke-linejoin="round"/>
   <polygon points="{square}" fill="none" stroke="#f4f2f8" stroke-opacity=".95" stroke-width="{u(F*.13/Z_BOARD)}"/>
   <polyline points="{pts(rim_back)}" fill="none" stroke="#c94a1c" stroke-width="{u(F*.09/Z_RIM)}" stroke-linecap="round"/>
