@@ -20,7 +20,7 @@ const MOVING = new Set(["intro", "countdown", "running"]);
 
 // Which screen side the dribbling hand is on.
 function screenSide(hand, view) {
-  const left = hand === "left";
+  const left = hand !== "right";   // "both" (Crossovers) shows as drawn
   return (view === "true" ? !left : left) ? "left" : "right";
 }
 

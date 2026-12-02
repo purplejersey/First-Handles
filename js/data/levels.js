@@ -67,28 +67,22 @@ export const LEVELS = [
     ],
   },
   // Dec 1: Crossovers come before In-and-Outs (Jon: they're easier; the
-  // in-and-out is a fake crossover). Both hands handle the ball; the step's
-  // hand is the hand that starts.
+  // in-and-out is a fake crossover). Dec 2: both hands handle the ball, so no
+  // left/right steps; three steps at 15, 20, 30 s (Jon).
   {
     id: "4a", num: 4, name: "Crossovers", version: "High",
     steps: [
-      { id: "4a-1", hand: "left",  seconds: 10, drill: "crossover-high" },
-      { id: "4a-2", hand: "right", seconds: 10, drill: "crossover-high" },
-      { id: "4a-3", hand: "left",  seconds: 20, drill: "crossover-high" },
-      { id: "4a-4", hand: "right", seconds: 20, drill: "crossover-high" },
-      { id: "4a-5", hand: "left",  seconds: 30, drill: "crossover-high" },
-      { id: "4a-6", hand: "right", seconds: 30, drill: "crossover-high" },
+      { id: "4a-1", hand: "both", seconds: 15, drill: "crossover-high" },
+      { id: "4a-2", hand: "both", seconds: 20, drill: "crossover-high" },
+      { id: "4a-3", hand: "both", seconds: 30, drill: "crossover-high" },
     ],
   },
   {
     id: "4b", num: 4, name: "Crossovers", version: "Low",
     steps: [
-      { id: "4b-1", hand: "left",  seconds: 10, drill: "crossover-low" },
-      { id: "4b-2", hand: "right", seconds: 10, drill: "crossover-low" },
-      { id: "4b-3", hand: "left",  seconds: 20, drill: "crossover-low" },
-      { id: "4b-4", hand: "right", seconds: 20, drill: "crossover-low" },
-      { id: "4b-5", hand: "left",  seconds: 30, drill: "crossover-low" },
-      { id: "4b-6", hand: "right", seconds: 30, drill: "crossover-low" },
+      { id: "4b-1", hand: "both", seconds: 15, drill: "crossover-low" },
+      { id: "4b-2", hand: "both", seconds: 20, drill: "crossover-low" },
+      { id: "4b-3", hand: "both", seconds: 30, drill: "crossover-low" },
     ],
   },
   {

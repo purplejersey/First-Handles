@@ -14,6 +14,7 @@ export function go(route) {
 }
 
 export function handLabel(hand) {
+  if (hand === "both") return "Both hands";   // Dec 2: Crossovers
   return hand === "left" ? "Left hand" : "Right hand";
 }
 
