@@ -170,6 +170,6 @@ export const crossoverHigh = createCrossover({
   angle: { push: 16, follow: 8, catch: 20 }, ready: { x: -3, y: -3 }, dip: 8,
 });
 export const crossoverLow = createCrossover({
-  cycle: 0.66, catchX: 33, crest: 209, posture: "deep", sway: 2.8,
+  cycle: 0.46, catchX: 25, crest: 224, posture: "deeper", sway: 2.8,
   angle: { push: 16, follow: 8, catch: 20 }, ready: { x: -2, y: -2 }, dip: 6,
 });
