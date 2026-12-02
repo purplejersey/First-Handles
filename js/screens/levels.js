@@ -14,8 +14,9 @@ export function renderLevels(root) {
     const stars = level.steps.reduce((n, st) => n + getStars(st.id), 0);
     return {
       id: String(level.id),
-      label: `Level ${level.id}`,
-      sublabel: unlocked ? (hasContent ? level.title : "Coming soon") : "Locked",
+      label: `Level ${level.num ?? level.id}`,
+      // (Dec 1) locked levels still show their name, so he can see what's coming
+      sublabel: hasContent ? level.title : unlocked ? "Coming soon" : "Locked",
       meta: unlocked && hasContent ? `${done}/${level.steps.length} steps  ·  \u2605 ${stars}/${level.steps.length * 3}` : "",
       progress: unlocked && hasContent ? done / level.steps.length : null,
       state: !unlocked ? "locked" : isLevelComplete(level) ? "done" : "open",

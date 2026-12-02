@@ -28,7 +28,7 @@ from scipy import ndimage as ndi
 from playwright.async_api import async_playwright
 
 BASE = "http://localhost:8765"
-STEP = {"one-hand-dribble": "1-1", "float": "2-1", "pound-float": "3-1", "in-out": "4-1"}
+STEP = {"one-hand-dribble": "1-1", "pound-knee": "1b-1", "pound-ankle": "1c-1", "float": "2-1", "pound-float": "3-1", "in-out": "4-1"}
 JOINTS = ["torso", "head", "hips", "thighL", "thighR", "shinL", "shinR", "upperL", "foreL", "handL", "upperR", "foreR", "handR"]
 # Device profiles Jon uses: phone upright + sideways, tablet, laptop, TV through the PC (1080p and 4K)
 PROFILES = [("phone", 390, 664, 3), ("phone-side", 844, 390, 3), ("tablet", 1180, 820, 2),

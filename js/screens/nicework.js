@@ -3,8 +3,8 @@
 // Post-drill review: he taps the stars he earned (honor system). Saved on tap;
 // the best per step is kept and never goes down.
 
-import { findStep, getProfile, getStars, isStepDone, setStars } from "../progress.js";
-import { DRILL_TIPS } from "../data/levels.js";
+import { findStep, getProfile, getStars, isLevelUnlocked, isStepDone, setStars } from "../progress.js";
+import { DRILL_TIPS, LEVELS } from "../data/levels.js";
 import { showCelebration } from "../components/celebration.js";
 import { escapeHtml, go, wireNav } from "../ui.js";
 
@@ -24,13 +24,16 @@ export function renderNiceWork(root, stepId) {
   const { level, step, index } = found;
   const next = level.steps[index + 1];
   const isLast = !next;
+  // (Dec 1) last step of a level: offer the next level (e.g. Waist-High -> Knee-High)
+  const nextLevel = isLast ? LEVELS[LEVELS.indexOf(level) + 1] : null;
+  const nextLevelGo = nextLevel?.steps.length && isLevelUnlocked(nextLevel) ? `#/level/${nextLevel.id}` : "";
   const profile = getProfile();
 
   root.innerHTML = `
     <section class="nicework stack center">
       <div class="bcast">
         <div class="bcast__band">
-          <span class="bcast__kicker">Step ${escapeHtml(step.id)} complete</span>
+          <span class="bcast__kicker">Step ${escapeHtml(`${level.num ?? level.id}-${index + 1}`)} complete</span>
           <h1 class="bcast__title">Nice work!</h1>
         </div>
         <div class="bcast__tag"><b>#${escapeHtml(profile.number ?? "")}</b> ${escapeHtml(profile.name)}</div>
@@ -39,6 +42,7 @@ export function renderNiceWork(root, stepId) {
       ${reviewHtml(step)}
       <div class="stack actions">
         ${next ? `<button class="btn btn-huge" data-go="#/drill/${next.id}">Next step</button>` : ""}
+        ${nextLevelGo ? `<button class="btn btn-huge" data-go="${nextLevelGo}">Next level: ${escapeHtml(nextLevel.version || nextLevel.name)}</button>` : ""}
         <div class="actions__row">
           <button class="btn btn-big btn-quiet" data-go="#/drill/${step.id}">Retry</button>
           <button class="btn btn-big btn-quiet" data-go="${isLast ? "#/levels" : `#/level/${level.id}`}">Back</button>
@@ -54,7 +58,7 @@ export function renderNiceWork(root, stepId) {
     const result = pending;
     pending = null;
     if (result.levelJustCompleted) {
-      showCelebration({ kind: "level", title: `Level ${level.id} Complete!` });
+      showCelebration({ kind: "level", title: `${level.title} Complete!` });
     } else {
       showCelebration({ kind: "step", title: "Step complete!" });
     }

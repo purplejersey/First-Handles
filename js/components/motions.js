@@ -203,6 +203,35 @@ const float = {
   },
 };
 
+// (Dec 1) Pounds at three heights. Waist-High is the approved pound as it is
+// (ball tops out at the belt). Knee-High and Ankle-Low squeeze the same bounce
+// down toward its fixed floor contact (the hand rides the ball exactly as in the
+// approved pound), sit deeper and speed up (a shorter bounce takes less time).
+function lowPound({ crestTop, cycle, posture }) {
+  const floorY = BALL_FLOOR - R;
+  const k = (floorY - (crestTop + R)) / (floorY - 189.9);   // 189.9 = approved catch height
+  const squeeze = (y) => floorY + (y - floorY) * k;
+  return {
+    ...pound,
+    cycle,
+    posture,
+    sample(p) {
+      const base = pound.sample.call(this, p);
+      const arm = base.pose.arms.L;
+      const by = squeeze(arm.ball.y);
+      return {
+        ...base,
+        ball: { ...base.ball, y: squeeze(base.ball.y) },
+        near: base.near,
+        pose: { ...base.pose, arms: { ...base.pose.arms,
+          L: { ...arm, ball: { ...arm.ball, y: by }, target: { ...arm.target, y: arm.target.y + by - arm.ball.y } } } },
+      };
+    },
+  };
+}
+const poundKnee = lowPound({ crestTop: 197, cycle: 0.32, posture: "deep" });    // ball top at the knee
+const poundAnkle = lowPound({ crestTop: 214, cycle: 0.24, posture: "deeper" }); // ball top low on the shin
+
 // Float remaps its phase; invert that map to align maximum floor compression.
 let floatFloor = .3575;
 for (let i = 0; i < 12; i++) floatFloor = .3575 + .05 * Math.sin(2 * Math.PI * floatFloor);
@@ -211,7 +240,8 @@ const poundFloat = createComboMotion([
   { label: "Pound", motion: pound, anchor: .3575 },
   { label: "Float", motion: float, anchor: floatFloor },
 ]);
-export const MOTIONS = { ...originalMotions, "one-hand-dribble": pound, float, "pound-float": poundFloat, "in-out": inOutMotion };
+export const MOTIONS = { ...originalMotions, "one-hand-dribble": pound, "pound-knee": poundKnee, "pound-ankle": poundAnkle,
+  float, "pound-float": poundFloat, "in-out": inOutMotion };
 
 export function motionFor(drill) {
   return MOTIONS[drill] || MOTIONS["one-hand-dribble"];

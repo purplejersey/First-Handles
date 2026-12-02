@@ -12,16 +12,16 @@ export function renderLevel(root, levelId) {
     return;
   }
 
-  const items = level.steps.map((step) => ({
+  const items = level.steps.map((step, i) => ({
     id: step.id,
-    label: step.id,
+    label: `Step ${i + 1}`,
     sublabel: `${handLabel(step.hand)} · ${step.seconds}s`,
     meta: isStepDone(step.id) ? starString(getStars(step.id)) : "",
     state: isStepDone(step.id) ? "done" : isStepUnlocked(step.id) ? "open" : "locked",
   }));
 
   root.innerHTML = `
-    ${header(`Level ${level.id}: ${level.title}`, "#/levels")}
+    ${header(`Level ${level.num ?? level.id}: ${level.title}`, "#/levels")}
     <section class="stack">${levelList(items)}</section>`;
 
   wireList(root, (stepId) => go(`#/drill/${stepId}`));

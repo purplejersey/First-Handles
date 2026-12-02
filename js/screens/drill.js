@@ -67,7 +67,7 @@ export function renderDrill(root, stepId) {
   const tips = DRILL_TIPS[step.drill]?.key || [];
 
   root.innerHTML = `
-    ${header(`${step.id} · ${level.title.split("–").at(-1).trim()} · ${handLabel(step.hand)}`, `#/level/${level.id}`, "topbar--drill")}
+    ${header(`${level.num ?? level.id}-${level.steps.indexOf(step) + 1} · ${level.title} · ${handLabel(step.hand)}`, `#/level/${level.id}`, "topbar--drill")}
     <section class="drill" data-phase="intro">
       <div class="drill__stage">${drillAnimation({ drill: step.drill, hand: step.hand, view: DRILLS[step.drill]?.view || "mirror", number: getProfile()?.number ?? "", closeFrame: true })}
         <div class="court-hud"><span>Copy with your ${handLabel(step.hand).toLowerCase()}</span>

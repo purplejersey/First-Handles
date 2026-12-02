@@ -42,7 +42,7 @@ export function setProfile(profile) {
 
 // ---------- lookups ----------
 export function getLevel(levelId) {
-  return LEVELS.find((l) => l.id === Number(levelId)) || null;
+  return LEVELS.find((l) => String(l.id) === String(levelId)) || null;
 }
 
 export function findStep(stepId) {
@@ -66,6 +66,9 @@ export function isLevelUnlocked(level) {
   if (isDevMode() && level.steps.length > 0) return true;
   const index = LEVELS.indexOf(level);
   if (index <= 0) return true;
+  // (Dec 1) a level he has already started stays open, so splitting a level
+  // into versions never locks him out of levels he had reached
+  if (level.steps.some((s) => isStepDone(s.id))) return true;
   return isLevelComplete(LEVELS[index - 1]);
 }
 

@@ -1,14 +1,21 @@
+// Shown title of a level: "Pounds / Waist-High" (or just the name).
+export const levelTitle = (level) => level.version ? `${level.name} / ${level.version}` : level.name;
+
 // Levels and steps live here. New levels are data entries, not code.
 // A level with an empty `steps` list shows as "Coming soon" once unlocked.
 // `drill` names the animation/tutorial to use (filled in by later chunks).
 
+// Dec 1: every version of a move is its own level with its own six steps,
+// tips and stars (Jon: "Level 1 - Pounds / Waist-High", then Knee-High, ...).
+// num = the level number shown; name + version = what it says under it.
+// Level ids are strings ("1a"); Waist-High keeps the old Level 1 step ids so
+// saved stars stay with it.
 export const LEVELS = [
   {
-    id: 1,
-    title: "One‑Handed – Pounds",
+    id: "1a", num: 1, name: "Pounds", version: "Waist-High",
     steps: [
-      { id: "1-1", hand: "left",  seconds: 15, drill: "one-hand-dribble" },
-      { id: "1-2", hand: "right", seconds: 15, drill: "one-hand-dribble" },
+      { id: "1-1", hand: "left",  seconds: 10, drill: "one-hand-dribble" },
+      { id: "1-2", hand: "right", seconds: 10, drill: "one-hand-dribble" },
       { id: "1-3", hand: "left",  seconds: 20, drill: "one-hand-dribble" },
       { id: "1-4", hand: "right", seconds: 20, drill: "one-hand-dribble" },
       { id: "1-5", hand: "left",  seconds: 30, drill: "one-hand-dribble" },
@@ -16,8 +23,29 @@ export const LEVELS = [
     ],
   },
   {
-    id: 2,
-    title: "Floats",
+    id: "1b", num: 1, name: "Pounds", version: "Knee-High",
+    steps: [
+      { id: "1b-1", hand: "left",  seconds: 10, drill: "pound-knee" },
+      { id: "1b-2", hand: "right", seconds: 10, drill: "pound-knee" },
+      { id: "1b-3", hand: "left",  seconds: 20, drill: "pound-knee" },
+      { id: "1b-4", hand: "right", seconds: 20, drill: "pound-knee" },
+      { id: "1b-5", hand: "left",  seconds: 30, drill: "pound-knee" },
+      { id: "1b-6", hand: "right", seconds: 30, drill: "pound-knee" },
+    ],
+  },
+  {
+    id: "1c", num: 1, name: "Pounds", version: "Ankle-Low",
+    steps: [
+      { id: "1c-1", hand: "left",  seconds: 10, drill: "pound-ankle" },
+      { id: "1c-2", hand: "right", seconds: 10, drill: "pound-ankle" },
+      { id: "1c-3", hand: "left",  seconds: 20, drill: "pound-ankle" },
+      { id: "1c-4", hand: "right", seconds: 20, drill: "pound-ankle" },
+      { id: "1c-5", hand: "left",  seconds: 30, drill: "pound-ankle" },
+      { id: "1c-6", hand: "right", seconds: 30, drill: "pound-ankle" },
+    ],
+  },
+  {
+    id: "2", num: 2, name: "Floats",
     steps: [
       { id: "2-1", hand: "left",  seconds: 15, drill: "float" },
       { id: "2-2", hand: "right", seconds: 15, drill: "float" },
@@ -28,8 +56,7 @@ export const LEVELS = [
     ],
   },
   {
-    id: 3,
-    title: "Pound + Float",
+    id: "3", num: 3, name: "Pound + Float",
     steps: [
       { id: "3-1", hand: "left",  seconds: 15, drill: "pound-float" },
       { id: "3-2", hand: "right", seconds: 15, drill: "pound-float" },
@@ -40,8 +67,7 @@ export const LEVELS = [
     ],
   },
   {
-    id: 4,
-    title: "In-and-Outs",
+    id: "4", num: 4, name: "In-and-Outs",
     steps: [
       { id: "4-1", hand: "left",  seconds: 10, drill: "in-out" },
       { id: "4-2", hand: "right", seconds: 10, drill: "in-out" },
@@ -51,14 +77,17 @@ export const LEVELS = [
       { id: "4-6", hand: "right", seconds: 20, drill: "in-out" },
     ],
   },
-  { id: 5, title: "Level 5", steps: [] },
+  { id: "5", num: 5, name: "Level 5", steps: [] },
 ];
+for (const level of LEVELS) level.title = levelTitle(level);
 
 // Animation settings per drill (Chunk C). view: "mirror" shows the dribbling
 // hand on the same screen side as his hand (copy what you see); "true" shows
 // the avatar facing him, so his left hand appears on the screen's right.
 export const DRILLS = {
   "one-hand-dribble": { view: "mirror" },
+  "pound-knee": { view: "mirror" },
+  "pound-ankle": { view: "mirror" },
   float: { view: "mirror" },
   "pound-float": { view: "mirror" },
   "in-out": { view: "mirror" },
@@ -109,7 +138,7 @@ export const DRILL_TIPS = {
     key: [
       "Sit in your stance: knees bent, back straight",
       "Push it, don't slap it: use your fingertips",
-      "Pound it low by your hip, sneak a peek up",
+      "Pound it hard: the ball comes up to your waist",
     ],
     pro: [
       { type: "do", text: "Bounce the ball just outside your foot, on the same side as your dribbling hand" },
@@ -124,7 +153,30 @@ export const DRILL_TIPS = {
     ],
     stars: {
       2: "Eyes up the whole time",
-      3: "Eyes up + stay low the whole time",
+      3: "Eyes up + the ball reaches your waist every time",
+    },
+  },
+  // Dec 1: Knee-High and Ankle-Low pounds (tips by Claude; Jon can change).
+  "pound-knee": {
+    key: [
+      "Sit lower: bend your knees more",
+      "The ball comes up to your knee, no higher",
+      "Quick, hard pushes with your fingertips",
+    ],
+    stars: {
+      2: "Eyes up the whole time",
+      3: "Eyes up + never above your knee",
+    },
+  },
+  "pound-ankle": {
+    key: [
+      "Get way down: dip your shoulder to the ball",
+      "Tiny, fast pounds just off the floor",
+      "Fingertips only, keep it by your foot",
+    ],
+    stars: {
+      2: "Eyes up the whole time",
+      3: "Eyes up + the ball stays below your shin",
     },
   },
 };
