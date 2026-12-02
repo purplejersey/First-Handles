@@ -4,7 +4,7 @@
 // the best per step is kept and never goes down.
 
 import { findStep, getProfile, getStars, isLevelUnlocked, isStepDone, setStars } from "../progress.js";
-import { DRILL_TIPS, LEVELS } from "../data/levels.js";
+import { DRILL_TIPS, LEVELS, groupOf } from "../data/levels.js";
 import { showCelebration } from "../components/celebration.js";
 import { escapeHtml, go, wireNav } from "../ui.js";
 
@@ -45,7 +45,7 @@ export function renderNiceWork(root, stepId) {
         ${nextLevelGo ? `<button class="btn btn-huge" data-go="${nextLevelGo}">Next level: ${escapeHtml(nextLevel.version || nextLevel.name)}</button>` : ""}
         <div class="actions__row">
           <button class="btn btn-big btn-quiet" data-go="#/drill/${step.id}">Retry</button>
-          <button class="btn btn-big btn-quiet" data-go="${isLast ? "#/levels" : `#/level/${level.id}`}">Back</button>
+          <button class="btn btn-big btn-quiet" data-go="${!isLast ? `#/level/${level.id}` : groupOf(level).levels.length > 1 ? `#/level/${level.num}` : "#/levels"}">Back</button>
         </div>
       </div>
       </div>

@@ -81,6 +81,20 @@ export const LEVELS = [
 ];
 for (const level of LEVELS) level.title = levelTitle(level);
 
+// (Dec 1) The level tree: one entry per level number on the Levels screen.
+// A level with versions (Level 1: Waist-High, Knee-High, Ankle-Low) opens a
+// page of its versions; each version opens its own six steps.
+export function levelGroups() {
+  const groups = [];
+  for (const level of LEVELS) {
+    const last = groups.at(-1);
+    if (last && last.num === level.num) last.levels.push(level);
+    else groups.push({ num: level.num, name: level.name, levels: [level] });
+  }
+  return groups;
+}
+export const groupOf = (level) => levelGroups().find((g) => g.levels.includes(level));
+
 // Animation settings per drill (Chunk C). view: "mirror" shows the dribbling
 // hand on the same screen side as his hand (copy what you see); "true" shows
 // the avatar facing him, so his left hand appears on the screen's right.
