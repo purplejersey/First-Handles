@@ -4,41 +4,55 @@
   "fake_max": 265,
   "halo_max": 42,
   "rough_max": 116,
-  "note": "Dec 1: Jon accepted Pounds Knee-High and Ankle-Low (plus the eye-test state). Known leftovers as before; Knee-High shows the thumb-base wedge a bit more (hand over the knee)."
+  "note": "Dec 2: Jon accepted Crossovers High and Low (lower/faster Low, early catch, arms in front of the clothes). Known: Low shoulder tops flat (filler ~700 at 2x), Low rough = arm/thigh gaps in the crouch; earlier leftovers as before."
  },
  "float": {
   "holes_avg": 1022.9,
   "fake_max": 162,
   "halo_max": 40,
   "rough_max": 97,
-  "note": "Dec 1: Jon accepted Pounds Knee-High and Ankle-Low (plus the eye-test state). Known leftovers as before; Knee-High shows the thumb-base wedge a bit more (hand over the knee)."
+  "note": "Dec 2: Jon accepted Crossovers High and Low (lower/faster Low, early catch, arms in front of the clothes). Known: Low shoulder tops flat (filler ~700 at 2x), Low rough = arm/thigh gaps in the crouch; earlier leftovers as before."
  },
  "pound-float": {
   "holes_avg": 971.7,
   "fake_max": 223,
   "halo_max": 40,
   "rough_max": 90,
-  "note": "Dec 1: Jon accepted Pounds Knee-High and Ankle-Low (plus the eye-test state). Known leftovers as before; Knee-High shows the thumb-base wedge a bit more (hand over the knee)."
+  "note": "Dec 2: Jon accepted Crossovers High and Low (lower/faster Low, early catch, arms in front of the clothes). Known: Low shoulder tops flat (filler ~700 at 2x), Low rough = arm/thigh gaps in the crouch; earlier leftovers as before."
  },
  "in-out": {
   "holes_avg": 765.8,
   "fake_max": 470,
   "halo_max": 52,
   "rough_max": 170,
-  "note": "Dec 1: Jon accepted Pounds Knee-High and Ankle-Low (plus the eye-test state). Known leftovers as before; Knee-High shows the thumb-base wedge a bit more (hand over the knee)."
+  "note": "Dec 2: Jon accepted Crossovers High and Low (lower/faster Low, early catch, arms in front of the clothes). Known: Low shoulder tops flat (filler ~700 at 2x), Low rough = arm/thigh gaps in the crouch; earlier leftovers as before."
  },
  "pound-knee": {
   "holes_avg": 1005.9,
   "fake_max": 379,
   "halo_max": 41,
   "rough_max": 92,
-  "note": "Dec 1: Jon accepted Pounds Knee-High and Ankle-Low (plus the eye-test state). Known leftovers as before; Knee-High shows the thumb-base wedge a bit more (hand over the knee)."
+  "note": "Dec 2: Jon accepted Crossovers High and Low (lower/faster Low, early catch, arms in front of the clothes). Known: Low shoulder tops flat (filler ~700 at 2x), Low rough = arm/thigh gaps in the crouch; earlier leftovers as before."
  },
  "pound-ankle": {
   "holes_avg": 758.5,
   "fake_max": 467,
   "halo_max": 33,
   "rough_max": 249,
-  "note": "Dec 1: Jon accepted Pounds Knee-High and Ankle-Low (plus the eye-test state). Known leftovers as before; Knee-High shows the thumb-base wedge a bit more (hand over the knee)."
+  "note": "Dec 2: Jon accepted Crossovers High and Low (lower/faster Low, early catch, arms in front of the clothes). Known: Low shoulder tops flat (filler ~700 at 2x), Low rough = arm/thigh gaps in the crouch; earlier leftovers as before."
+ },
+ "crossover-high": {
+  "holes_avg": 911.6,
+  "fake_max": 306,
+  "halo_max": 58,
+  "rough_max": 74,
+  "note": "Dec 2: Jon accepted Crossovers High and Low (lower/faster Low, early catch, arms in front of the clothes). Known: Low shoulder tops flat (filler ~700 at 2x), Low rough = arm/thigh gaps in the crouch; earlier leftovers as before."
+ },
+ "crossover-low": {
+  "holes_avg": 822.5,
+  "fake_max": 692,
+  "halo_max": 51,
+  "rough_max": 272,
+  "note": "Dec 2: Jon accepted Crossovers High and Low (lower/faster Low, early catch, arms in front of the clothes). Known: Low shoulder tops flat (filler ~700 at 2x), Low rough = arm/thigh gaps in the crouch; earlier leftovers as before."
  }
 }
