@@ -19,11 +19,17 @@ export function handLabel(hand) {
 }
 
 // Screen header with an optional back button.
-export function header(title, backRoute, variant = "") {
+// extra: trusted HTML added after the title (e.g. a star chip).
+export function header(title, backRoute, variant = "", extra = "") {
   const back = backRoute
     ? `<button class="btn-back" data-go="${backRoute}" aria-label="Back">&larr; Back</button>`
     : "";
-  return `<header class="topbar${variant ? ` ${variant}` : ""}">${back}<h1>${escapeHtml(title)}</h1></header>`;
+  return `<header class="topbar${variant ? ` ${variant}` : ""}">${back}<h1>${escapeHtml(title)}</h1>${extra}</header>`;
+}
+
+// Gold star chip for screen headers.
+export function starChip(text) {
+  return `<span class="star-chip">★ ${escapeHtml(String(text))}</span>`;
 }
 
 // Any element with data-go="#/route" navigates when tapped.

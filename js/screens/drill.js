@@ -7,7 +7,7 @@ import { DRILLS, DRILL_TIPS } from "../data/levels.js";
 import { completeStep, findStep, getProfile, isDevMode, isMusicOn, isStepUnlocked } from "../progress.js";
 import { drillAnimation, mountDrillAnimation } from "../components/drillAnimation.js";
 import { setPendingResult } from "./nicework.js";
-import { escapeHtml, go, handLabel, header, wireNav } from "../ui.js";
+import { escapeHtml, go, handLabel, wireNav } from "../ui.js";
 
 function createCountdownSound() {
   let context;
@@ -67,7 +67,10 @@ export function renderDrill(root, stepId) {
   const tips = DRILL_TIPS[step.drill]?.key || [];
 
   root.innerHTML = `
-    ${header(`${level.num ?? level.id}-${level.steps.indexOf(step) + 1} · ${level.title} · ${handLabel(step.hand)}`, `#/level/${level.id}`, "topbar--drill")}
+    <header class="topbar topbar--drill">
+      <button class="btn-back" data-go="#/level/${level.id}" aria-label="Back">&larr; Back</button>
+      <h1><span class="topbar__kicker">Step ${level.num ?? level.id}-${level.steps.indexOf(step) + 1} · ${escapeHtml(handLabel(step.hand))}</span>${escapeHtml(level.title)}</h1>
+    </header>
     <section class="drill" data-phase="intro">
       <div class="drill__stage">${drillAnimation({ drill: step.drill, hand: step.hand, view: DRILLS[step.drill]?.view || "mirror", number: getProfile()?.number ?? "", closeFrame: true })}
         <div class="court-hud"><span>${step.hand === "both" ? "Use both hands" : `Copy with your ${handLabel(step.hand).toLowerCase()}`}</span>
@@ -78,7 +81,9 @@ export function renderDrill(root, stepId) {
       <div class="drill__panel">
         <div class="timer" aria-live="off">
           <span class="timer__label"></span>
+          <svg class="timer__ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45" pathLength="100"/><circle class="timer__arc" cx="50" cy="50" r="45" pathLength="100"/></svg>
           <span class="timer__value">${step.seconds}</span>
+          <span class="timer__of">of ${step.seconds}s</span>
         </div>
         <div class="drill__actions">
           <p id="practice-duration" class="practice-duration">${step.seconds}-second set</p>
@@ -98,8 +103,11 @@ export function renderDrill(root, stepId) {
   const value = root.querySelector(".timer__value");
   const label = root.querySelector(".timer__label");
   const countdown = root.querySelector(".countdown");
+  const arc = root.querySelector(".timer__arc");
   let timers = [];
   let wakeLock = null;
+  const tipsBox = root.querySelector(".practice-tips");
+  if (tipsBox && matchMedia("(orientation: landscape) and (min-height: 500px)").matches) tipsBox.open = true;
   const anim = mountDrillAnimation(root.querySelector(".drill__stage"));
   const countdownSound = createCountdownSound();
   anim.setPhase("intro");
@@ -124,6 +132,7 @@ export function renderDrill(root, stepId) {
     countdownSound.prepare();
     setPhase("countdown");
     value.textContent = step.seconds;
+    arc.style.strokeDashoffset = "0";
     label.textContent = "Get ready";
     keepAwake();
     let n = 3;
@@ -156,6 +165,7 @@ export function renderDrill(root, stepId) {
       if (left === previous) return;
       previous = left;
       value.textContent = left;
+      arc.style.strokeDashoffset = String(100 * (1 - left / step.seconds));
       const finalSeconds = left > 0 && left <= 5;
       value.classList.toggle("timer__value--final", finalSeconds);
       if (finalSeconds) countdownSound.finalTick();
@@ -172,6 +182,7 @@ export function renderDrill(root, stepId) {
     restartMusic();                                  // menu track from the top each time a drill ends
     label.textContent = "Time’s up";
     value.textContent = "0";
+    arc.style.strokeDashoffset = "100";
     releaseAwake();
     root.querySelector('[data-act="done"]').focus();
   }
