@@ -124,6 +124,20 @@ def motion_checks(T):
                 rel.append(round(float(np.linalg.norm(hv[j] - bv[j]) / bmax), 2))
         res["catch"] = {"value": rel, "verdict": verdict(max(rel) <= 0.35, max(rel) <= 0.6)}
 
+    # meet (Dec 2, Jon on Crossovers: "the catching hand is catching and flowing
+    # with the ball too late"): through the last quarter-bounce before it touches
+    # the ball, the catching hand moves with the ball, never against it
+    if "handL" in P and contact.any() and not contact.all():
+        h, bl = P["handL"], P["ball"]; per_b = n / T["bounces"]; worst = 1.0
+        for i in range(n):
+            if contact[i] and not contact[i - 1]:
+                for k in range(int(0.04 * per_b), int(0.25 * per_b) + 1):
+                    j = (i - k) % n
+                    vh, vb = h[(j + 1) % n] - h[j], bl[(j + 1) % n] - bl[j]
+                    if np.linalg.norm(vb) < 1e-6: continue
+                    worst = min(worst, float(np.dot(vh, vb) / (np.linalg.norm(vh) * np.linalg.norm(vb) + 1e-9)))
+        res["meet"] = {"value": {"worst_direction_match": round(worst, 2)}, "verdict": verdict(worst >= 0.0, worst >= -0.3)}
+
     # body reacts to the ball: torso bob at the dribble's beat, head steadier
     ty = P["torso"][:, 1]; hy = P["head"][:, 1]
     amp_t, amp_h = float(np.ptp(ty)), float(np.ptp(hy))

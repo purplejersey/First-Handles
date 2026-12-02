@@ -27,7 +27,11 @@ function hermite(a, b, va, vb, t, d) {
 }
 
 const LOW = 249;                    // ball center on the floor
-const B = { release: 0.16, floor: 0.34, rebound: 0.375, catch: 0.78 };   // fractions of one bounce
+// fractions of one bounce. Dec 2 (Jon: the catching hand was late): the hand now
+// meets the ball partway up its rise (catch .62, not at the top) and rides it up
+// to the top (.9) before the push back.
+const B = { release: 0.16, floor: 0.34, rebound: 0.375, catch: 0.62, top: 0.9 };
+const FREE_TOP = 0.78;              // where the free rise would have reached the catch height
 
 // Ball height through one bounce at the approved shape (catch at 190), then
 // squeezed toward the floor for a lower version (like Knee-High pounds).
@@ -36,11 +40,14 @@ function ballY0(u) {
   if (u < B.release) return hermite(start, 207, 120, 160, u / B.release, B.release);
   if (u < B.floor) { const t = u - B.release; return 207 + 160 * t + (LOW - 207 - 160 * (B.floor - B.release)) * (t / (B.floor - B.release)) ** 2; }
   if (u < B.rebound) return LOW;
-  if (u < B.catch) {
-    const d = B.catch - B.rebound, t = (u - B.rebound) / d;
-    return LOW + (2 * (crest - LOW) - cv * d) * t + (cv * d - (crest - LOW)) * t * t;
-  }
-  return hermite(crest, start, cv, 120, (u - B.catch) / (1 - B.catch), 1 - B.catch);
+  const d = FREE_TOP - B.rebound;
+  const free = (uu) => { const t = (uu - B.rebound) / d; return LOW + (2 * (crest - LOW) - cv * d) * t + (cv * d - (crest - LOW)) * t * t; };
+  if (u < B.catch) return free(u);
+  // in the hand: rides up from the catch, slowing to a stop at the top, then
+  // starts down into the push
+  const yc = free(B.catch), vc = (free(B.catch + 1e-4) - yc) / 1e-4, top = crest - 2;
+  if (u < B.top) return hermite(yc, top, vc, 0, (u - B.catch) / (B.top - B.catch), B.top - B.catch);
+  return hermite(top, start, 0, 120, (u - B.top) / (1 - B.top), 1 - B.top);
 }
 
 function holdWrist(bx, by, ang) {
@@ -48,7 +55,7 @@ function holdWrist(bx, by, ang) {
   return { x: bx - (ox * c - oy * s), y: by - (ox * s + oy * c) };
 }
 
-export function createCrossover({ cycle, catchX, crest, posture, sway, angle, ready }) {
+export function createCrossover({ cycle, catchX, crest, posture, sway, angle, ready, dip }) {
   const k = (LOW - crest) / (LOW - 190);
   const ballY = (u) => LOW + (ballY0(u) - LOW) * k;
   const legX = (y, top) => top * (LOW - y) / (LOW - crest);          // V bottom at x = 0, between his feet
@@ -74,14 +81,24 @@ export function createCrossover({ cycle, catchX, crest, posture, sway, angle, re
   const holdAt = (s) => { const b = ball(s); return holdWrist(b.x, b.y, angAt(s)); };
   // the left hand over the loop: holds from its catch (s = 1 + catch) through its
   // push (s < release); in between it leaves with the ball's speed, waits by its
-  // side a little above where the ball will come back, and meets it moving with it
+  // side a little below and outside where it will meet the ball, and rises with it
   const e = 1e-3, r = B.release, c = 1 + B.catch;
   const w0 = holdAt(r), w0b = holdAt(r - e), w1 = holdAt(c), w1b = holdAt(c + e);
-  const wr = { x: w1.x + ready.x, y: w1.y + ready.y };       // waiting spot
+  const wr = { x: w1.x + ready.x, y: w1.y + ready.y };       // waiting spot, a little above the meet
+  // Dec 2 (Jon: the catching hand was late): as the ball drops to the floor the
+  // waiting hand sinks with it, then rises with it off the bounce and meets it
+  // partway up (it reaches for the ball, never arrives just in time)
+  const sFloor = 1 + B.floor, SINK = 0.24;
+  // low point, timed with the bounce: on the ball's own incoming line below the
+  // meet, far enough back that rising from rest to the ball's speed is a straight
+  // path that only speeds up (no swing the wrong way first)
+  const vb = { x: (w1b.x - w1.x) / e, y: (w1b.y - w1.y) / e }, vbl = Math.hypot(vb.x, vb.y) || 1;
+  const reach = Math.max(dip, vbl * (c - sFloor) / 3);   // 3 = the shortest that never swings back
+  const wd = { x: w1.x - vb.x / vbl * reach, y: w1.y - vb.y / vbl * reach };
   // after the push the hand keeps moving a moment and eases to a stop (like the
-  // approved pound), drifts to its waiting spot, then meets the ball with its speed
+  // approved pound), heads back to its waiting spot, sinks, then rises to the ball
   const v0 = { x: (w0.x - w0b.x) / e, y: (w0.y - w0b.y) / e };   // leaves at the ball's speed (no hitch)
-  const FOLLOW = 0.07, APPROACH = 0.42;
+  const FOLLOW = 0.07;
   const wl = { x: w0.x + v0.x * FOLLOW / 2, y: w0.y + v0.y * FOLLOW / 2 };
   const leftHand = (s) => {
     s = ((s % 2) + 2) % 2;
@@ -91,14 +108,19 @@ export function createCrossover({ cycle, catchX, crest, posture, sway, angle, re
     if (s < r + FOLLOW) {
       const tau = s - r, f = tau - tau * tau / (2 * FOLLOW);
       wrist = { x: w0.x + v0.x * f, y: w0.y + v0.y * f };
-    } else if (s < c - APPROACH) {
+    } else if (s < sFloor - SINK) {
       // back toward the waiting spot: starts from rest, quick early, then a long
       // settle (speed peaks a quarter of the way; never a steady robotic glide)
-      const q = clamp((s - r - FOLLOW) / (c - APPROACH - r - FOLLOW)), t = 1 - (1 - q) ** 4 * (1 + 4 * q);
+      const q = clamp((s - r - FOLLOW) / (sFloor - SINK - r - FOLLOW)), t = 1 - (1 - q) ** 4 * (1 + 4 * q);
       wrist = { x: mix(wl.x, wr.x, t), y: mix(wl.y, wr.y, t) };
+    } else if (s < sFloor) {
+      // sinks with the falling ball, settling at the bounce
+      const t = smooth((s - (sFloor - SINK)) / SINK);
+      wrist = { x: mix(wr.x, wd.x, t), y: mix(wr.y, wd.y, t) };
     } else {
-      const d = APPROACH, t = (s - (c - APPROACH)) / d;
-      wrist = { x: hermite(wr.x, w1.x, 0, (w1b.x - w1.x) / e, t, d), y: hermite(wr.y, w1.y, 0, (w1b.y - w1.y) / e, t, d) };
+      // rises with the ball off the bounce and meets it moving with it
+      const d = c - sFloor, t = (s - sFloor) / d;
+      wrist = { x: hermite(wd.x, w1.x, 0, (w1b.x - w1.x) / e, t, d), y: hermite(wd.y, w1.y, 0, (w1b.y - w1.y) / e, t, d) };
     }
     return { wrist, angle: angAt(s), touching };
   };
@@ -145,9 +167,9 @@ export function createCrossover({ cycle, catchX, crest, posture, sway, angle, re
 
 export const crossoverHigh = createCrossover({
   cycle: 1.0, catchX: 42, crest: 185, posture: "low", sway: 2.4,
-  angle: { push: 16, follow: 8, catch: 20 }, ready: { x: -3, y: -6 },
+  angle: { push: 16, follow: 8, catch: 20 }, ready: { x: -3, y: -3 }, dip: 8,
 });
 export const crossoverLow = createCrossover({
-  cycle: 0.66, catchX: 34, crest: 216, posture: "deep", sway: 2.8,
-  angle: { push: 16, follow: 8, catch: 20 }, ready: { x: -2, y: -4 },
+  cycle: 0.66, catchX: 33, crest: 209, posture: "deep", sway: 2.8,
+  angle: { push: 16, follow: 8, catch: 20 }, ready: { x: -2, y: -2 }, dip: 6,
 });
