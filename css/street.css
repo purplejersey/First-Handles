@@ -335,6 +335,40 @@ button:focus-visible, input:focus-visible, [tabindex]:focus-visible {
 }
 .tile:active:not(.tile--locked) { transform: scale(0.99); }
 
+/* change-stars pencil on finished steps (sits over the row's right end) */
+.tile-list > li { position: relative; }
+.tile-list > li:has(.tile__edit) .tile { padding-right: 104px; }
+.tile__edit {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  display: flex; align-items: center; gap: 8px;
+  min-height: 44px; padding: 0 10px; border: 0; border-radius: 12px;
+  background: rgba(255, 255, 255, 0.07); color: inherit; cursor: pointer;
+}
+.tile__edit .tile__end { color: #7be6ae; letter-spacing: 0.04em; }
+.tile__edit svg { width: 16px; height: 16px; fill: none; stroke: rgba(255, 255, 255, 0.75); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@media (hover: hover) and (pointer: fine) { .tile__edit:hover { background: rgba(255, 255, 255, 0.16); } }
+.tile__edit:focus-visible { outline: 3px solid var(--secondary); outline-offset: 2px; }
+
+/* pop-up sheet (change stars) */
+.sheet {
+  position: fixed; inset: 0; z-index: 50;
+  display: grid; place-items: center; padding: 16px;
+  background: rgba(5, 4, 10, 0.72);
+  -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+}
+.sheet__card {
+  width: min(100%, 520px); max-height: 100%; overflow-y: auto;
+  padding: 18px; border-radius: 20px;
+  background: linear-gradient(180deg, #1d1729, #120e1b);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  display: flex; flex-direction: column; gap: 10px;
+}
+.sheet__kicker { margin: 0; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--secondary); }
+.sheet .review { width: 100%; }
+.sheet .review__title { font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: 1.6rem; }
+.sheet__actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
+.sheet__actions .btn { min-height: 56px; }
+
 /* header star chip + level header */
 .star-chip {
   margin-left: auto; flex: none; white-space: nowrap;
@@ -377,12 +411,13 @@ button:focus-visible, input:focus-visible, [tabindex]:focus-visible {
   .ball > span { font-size: 1.55rem; }
 }
 
-/* faint half-court lines behind the level lists */
+/* faint NBA half court behind the level lists (Dec 2: regulation lines, 1 ft = 10 units;
+   baseline at the bottom of the screen) */
 #app:has(.tile-list) { isolation: isolate; }
 #app:has(.tile-list)::after {
   content: ""; position: fixed; left: 50%; bottom: 0; z-index: -1; pointer-events: none;
-  width: min(100vw, 760px); aspect-ratio: 390 / 430; transform: translateX(-50%);
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 390 430' fill='none' stroke='white' stroke-opacity='0.06' stroke-width='2'%3E%3Cpath d='M10 430V160h370v270M135 430V250h120v180'/%3E%3Ccircle cx='195' cy='250' r='60'/%3E%3Cpath d='M40 430c0-150 70-230 155-230s155 80 155 230'/%3E%3C/svg%3E") bottom / 100% no-repeat;
+  width: min(100vw, 760px); aspect-ratio: 500 / 470; transform: translateX(-50%);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 500 470' fill='none' stroke='white' stroke-opacity='0.07' stroke-width='2.4'%3E%3Crect x='1.2' y='1.2' width='497.6' height='467.6'/%3E%3Crect x='170' y='280' width='160' height='190'/%3E%3Cpath d='M190 280a60 60 0 0 1 120 0'/%3E%3Cpath d='M190 280a60 60 0 0 0 120 0' stroke-dasharray='9 9'/%3E%3Cpath d='M30 470V328.0A237.5 237.5 0 0 1 470 328.0V470'/%3E%3Cpath d='M210 430v-12.5a40 40 0 0 1 80 0V430'/%3E%3Cpath d='M220 430h60'/%3E%3Ccircle cx='250' cy='417.5' r='7.5'/%3E%3Cpath d='M190 0a60 60 0 0 0 120 0M230 0a20 20 0 0 0 40 0'/%3E%3Cpath d='M170 400h-8M330 400h8M170 360h-6M330 360h6M170 330h-6M330 330h6M170 300h-6M330 300h6'/%3E%3Cpath d='M0 190h30M470 190h30'/%3E%3C/svg%3E") bottom / 100% no-repeat;
 }
 
 /* ---------- drill ---------- */
@@ -836,7 +871,7 @@ html:has(.drill) { scrollbar-gutter: stable; }
    Court fills the full screen height; a side column holds the step, a
    countdown ring, the tips and the buttons. Tablets (closer to square)
    trim the empty court edges so the column fits; the player is never cut. */
-.timer__ring, .timer__of { display: none; }
+.timer__ring { display: none; }
 .topbar--drill h1 { display: flex; flex-direction: column; }
 .topbar--drill .topbar__kicker { font-size: 0.62em; margin-bottom: 2px; }
 @media (orientation: landscape) and (min-height: 500px) {
@@ -866,7 +901,7 @@ html:has(.drill) { scrollbar-gutter: stable; }
     display: grid; grid-template-areas: "label" "ring"; justify-items: center; gap: 6px;
   }
   .drill .timer__label { grid-area: label; }
-  .drill .timer__ring, .drill .timer__value, .drill .timer__of { grid-area: ring; }
+  .drill .timer__ring, .drill .timer__value { grid-area: ring; }
   .drill[data-phase="running"] .timer__ring { display: block; width: var(--ring); height: var(--ring); transform: rotate(-90deg); }
   .timer__ring circle { fill: none; stroke: rgba(255, 255, 255, 0.1); stroke-width: 7; }
   .timer__ring .timer__arc {
@@ -874,8 +909,8 @@ html:has(.drill) { scrollbar-gutter: stable; }
     transition: stroke-dashoffset 1s linear, stroke 200ms ease;
   }
   .timer:has(.timer__value--final) .timer__arc { stroke: #ff5a6e; }
-  .drill[data-phase="running"] .timer__value { align-self: center; font-size: calc(var(--ring) * 0.4); margin-bottom: 0.12em; }
-  .drill[data-phase="running"] .timer__of { display: block; align-self: end; margin-bottom: calc(var(--ring) * 0.2); font-size: clamp(.75rem, 1vw, 1rem); font-weight: 700; color: var(--muted); }
+  /* number only, optically centred (Anton italic leans right and sits high in its line box) */
+  .drill[data-phase="running"] .timer__value { align-self: center; justify-self: center; font-size: calc(var(--ring) * 0.46); line-height: 1; transform: translate(-0.04em, 0.03em); }
 }
 @media (prefers-reduced-motion: reduce) { .timer__ring .timer__arc { transition: none; } }
 /* extra-wide screens (laptops with browser bars) use the same two columns:

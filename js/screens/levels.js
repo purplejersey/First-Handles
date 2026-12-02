@@ -1,4 +1,4 @@
-// Levels screen, generated from the data file.
+// Training screen (was "Levels"; renamed Dec 2), generated from the data file.
 
 import { levelGroups } from "../data/levels.js";
 import { isLevelUnlocked, isLevelComplete, isStepDone, getStars, getTotals } from "../progress.js";
@@ -37,7 +37,7 @@ export function renderLevels(root) {
   });
 
   root.innerHTML = `
-    ${header("Levels", "#/home", "topbar--levels", starChip(getTotals().stars))}
+    ${header("Training", "#/home", "topbar--levels", starChip(getTotals().stars))}
     <section class="stack levels-list">${levelList(items)}</section>`;
 
   wireList(root, (id) => {

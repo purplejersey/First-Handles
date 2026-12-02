@@ -83,7 +83,6 @@ export function renderDrill(root, stepId) {
           <span class="timer__label"></span>
           <svg class="timer__ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45" pathLength="100"/><circle class="timer__arc" cx="50" cy="50" r="45" pathLength="100"/></svg>
           <span class="timer__value">${step.seconds}</span>
-          <span class="timer__of">of ${step.seconds}s</span>
         </div>
         <div class="drill__actions">
           <p id="practice-duration" class="practice-duration">${step.seconds}-second set</p>

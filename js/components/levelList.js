@@ -2,7 +2,7 @@
 // basketball badges (Dec 2, design "A+"). A game-style path map can replace
 // this file without touching the data (parked in the brief).
 // items: [{ id, label, sublabel?, badge?, end?, progress? (0..1),
-//           state: "open"|"done"|"locked", current? }]
+//           state: "open"|"done"|"locked", current?, edit? (pencil button) }]
 
 import { escapeHtml } from "../ui.js";
 
@@ -29,8 +29,10 @@ export function levelList(items) {
               ${item.sublabel ? `<span class="tile__sub">${escapeHtml(item.sublabel)}</span>` : ""}
               ${item.progress != null ? `<span class="tile__bar" aria-hidden="true"><i style="width:${Math.round(item.progress * 100)}%"></i></span>` : ""}
             </span>
-            ${item.end ? `<span class="tile__end">${escapeHtml(item.end)}</span>` : ""}
+            ${item.end && !item.edit ? `<span class="tile__end">${escapeHtml(item.end)}</span>` : ""}
           </button>
+          ${item.edit ? `<button class="tile__edit" data-edit="${escapeHtml(item.id)}" aria-label="Change stars for ${escapeHtml(item.label)}">
+            <span class="tile__end">${escapeHtml(item.end)}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"/></svg></button>` : ""}
         </li>`).join("")}
     </ol>`;
 }

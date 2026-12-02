@@ -112,10 +112,13 @@ export function getStars(stepId) {
   return c ? c.stars || 1 : 0;
 }
 
-export function setStars(stepId, stars) {
+// exact: true sets the stars as picked, even lower (Dec 2: Jon wants him to be
+// able to fix an accidental tap or rethink a step from the level page).
+export function setStars(stepId, stars, exact = false) {
   const c = state.completions[stepId];
   if (!c) return 0;
-  c.stars = Math.max(c.stars || 1, Math.min(3, Math.max(1, Number(stars) || 1)));
+  const n = Math.min(3, Math.max(1, Number(stars) || 1));
+  c.stars = exact ? n : Math.max(c.stars || 1, n);
   save();
   return c.stars;
 }

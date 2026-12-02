@@ -66,7 +66,7 @@ export function renderNiceWork(root, stepId) {
 }
 
 // ---------- post-drill review ----------
-function reviewHtml(step) {
+export function reviewHtml(step, selected = 1, title = "How did it go?") {
   const challenges = DRILL_TIPS[step.drill]?.stars || {};
   const options = [
     { n: 1, text: "Finished the time" },
@@ -75,11 +75,11 @@ function reviewHtml(step) {
   ].filter((o) => o.text);
   return `
     <div class="review">
-      <h2 class="review__title">How did it go?</h2>
+      <h2 class="review__title">${escapeHtml(title)}</h2>
       <p class="review__hint">Tap the stars you earned</p>
       <div class="review__options" role="radiogroup" aria-label="Stars earned">
         ${options.map((o) => `
-          <button class="star-opt" role="radio" aria-checked="${o.n === 1}" data-stars="${o.n}">
+          <button class="star-opt" role="radio" aria-checked="${o.n === selected}" data-stars="${o.n}">
             <span class="star-opt__stars" aria-hidden="true">${starString(o.n)}</span>
             <span class="star-opt__text">${escapeHtml(o.text)}</span>
           </button>`).join("")}
