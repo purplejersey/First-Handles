@@ -13,31 +13,39 @@ export const BALL_R = 19;          // same ball size as the drills (motions.js R
 
 const arm = (ua, ul, fa, fl, h = 0, hp = "rest") => ({ u: [ua, ul], f: [fa, fl], h, hp });
 // hp: which hand shows (handsBack.js: set / release / follow on his right, guide on his left;
-// "rest" = the painted hanging hand). hold: 0..1, how much the ball rides in his right hand
+// "rest" = the painted hanging hand; "none" = hidden behind his body). hold: 0..1, how much the ball rides in his right hand
 // (1 = at the hand's own anchor, so any ball style sits in his fingers) vs the keyed carry.
 
+// Angles are written continuously (no jumps across +-180): a blend between two nearly equal
+// directions written as -170 and 175 took the long way round and whipped the forearm a full turn
+// (Jon, Dec 3: "the arms seem to flap around randomly"; check: tools/qa/back_motion.py). Each arm
+// makes one clean move per phase: no waving back and forth.
+// While the ball is held in front of his belly and chest (guides 1-6) his hands are completely
+// hidden by his body from behind: hp "none" (fingers peeking past the jersey's sides made hairline
+// seams, Dec 3). They come into view above his shoulders as the ball rises to the set point.
 export const GATHER = [
-  { t: 0.00, guide: 1, pose: { drop: 0, squash: 1, armL: arm(6, 1, -55, .7), armR: arm(-6, 1, 55, .7) }, hold: 0, ball: [0, 118] },
-  { t: 0.28, guide: 3, pose: { drop: 26, kneeOut: 13, squash: .88, armL: arm(-3, .97, -30, .55), armR: arm(3, .97, 30, .55) }, hold: 0, ball: [0, 192] },
-  { t: 0.50, guide: 5, pose: { drop: 3, kneeOut: 2, squash: .98, armL: arm(30, .85, -100, .75), armR: arm(-30, .85, 100, .75) }, hold: 0, ball: [0, 95] },
-  { t: 0.62, guide: 6, pose: { drop: 0, kneeOut: 0, squash: 1, armL: arm(60, .8, -150, .45), armR: arm(-60, .8, 150, .45) }, hold: 0, ball: [0, 48] },
-  { t: 0.72, guide: 7, pose: { armL: arm(60, .45, -125, 1, 0, "guide"), armR: arm(-55, .6, -170, .8, 0, "set") }, hold: .6, ball: [16, 40] },
+  { t: 0.00, guide: 1, pose: { drop: 0, squash: 1, armL: arm(6, 1, -55, .7, 0, "none"), armR: arm(-6, 1, -305, .7, 0, "none") }, hold: 0, ball: [0, 118] },
+  { t: 0.28, guide: 3, pose: { drop: 26, kneeOut: 13, squash: .88, armL: arm(-3, .97, -30, .55, 0, "none"), armR: arm(3, .97, -330, .55, 0, "none") }, hold: 0, ball: [0, 192] },
+  { t: 0.50, guide: 5, pose: { drop: 3, kneeOut: 2, squash: .98, armL: arm(30, .85, -100, 1.1, 0, "none"), armR: arm(-30, .85, -260, 1.1, 0, "none") }, hold: 0, ball: [0, 95] },
+  { t: 0.62, guide: 6, pose: { drop: 0, kneeOut: 0, squash: 1, armL: arm(55, .7, -115, 1.15, 0, "none"), armR: arm(-50, .7, -215, 1.15, 0, "none") }, hold: 0, ball: [0, 48] },   // forearms reach in: hands hidden behind him (a short forearm left the hand lying on the elbow)
+  { t: 0.72, guide: 7, pose: { armL: arm(62, .45, -120, 1, 0, "guide"), armR: arm(-62, .55, -176, .8, 0, "set") }, hold: .6, ball: [16, 40] },
   { t: 0.84, guide: 8, pose: { armL: arm(70, .3, -120, 1.1, 0, "guide"), armR: arm(-100, .3, -180, .9, 0, "set") }, hold: 1, ball: [31, 25] },
 ];
 
 export const SHOT = [
   { t: 0.00, guide: 8, pose: { lift: 0, armL: arm(70, .3, -120, 1.1, 0, "guide"), armR: arm(-100, .3, -180, .9, 0, "set") }, hold: 1, ball: [31, 25] },
-  { t: 0.12, guide: 10, pose: { lift: 10, squash: 1.01, armL: arm(160, .8, -170, 1, 0, "guide"), armR: arm(-140, .7, -178, .95, 30, "release") }, hold: 1, ball: [24, 2] },
-  { t: 0.24, guide: 12, release: true, pose: { lift: 22, squash: 1.02, head: { drop: -1 }, armL: arm(130, .8, 175, .8, 0, "guide"), armR: arm(-165, .95, -180, 1, 30, "release") }, hold: 1, ball: [14, -22] },
-  { t: 0.36, guide: 13, pose: { lift: 22, squash: 1.02, head: { drop: -1 }, armL: arm(125, .8, 175, .8, 0, "guide"), armR: arm(-165, .95, -180, 1, 0, "follow") } },
-  { t: 0.50, guide: 14, pose: { lift: 8, squash: 1, head: { drop: 0 }, armL: arm(55, .95, 45, .9), armR: arm(-165, .95, -180, .95, 0, "follow") } },
-  // the shooting arm comes down toward the hoop, not out to the side: from behind it shortens to a
-  // stub pointing at the hoop and flips from up to down while short (a straight angle blend
-  // windmilled it out through horizontal, Dec 3)
-  { t: 0.57, pose: { lift: 3, armR: arm(-186, .38, -186, .5, 0, "follow") } },
-  { t: 0.61, pose: { lift: 1, armR: arm(-6, .38, -8, .5) } },
-  { t: 0.68, guide: 15, pose: { lift: 0, drop: 10, kneeOut: 4, squash: .96, armL: arm(30, .95, 25, .95), armR: arm(-30, .9, -60, .6) } },
-  { t: 1.00, guide: 16, pose: { drop: 0, kneeOut: 0, squash: 1, stance: 2, armL: arm(23, 1, 18, 1), armR: arm(-22, 1, -18.7, 1) } },
+  { t: 0.12, guide: 10, pose: { lift: 10, squash: 1.01, armL: arm(140, .7, -175, 1, 0, "guide"), armR: arm(-140, .7, -180, .95, 30, "release") }, hold: 1, ball: [24, 2] },
+  { t: 0.24, guide: 12, release: true, pose: { lift: 22, squash: 1.02, head: { drop: -1 }, armL: arm(140, .78, -185, .85, 0, "guide"), armR: arm(-165, .95, -180, 1, 30, "release") }, hold: 1, ball: [14, -22] },
+  { t: 0.36, guide: 13, pose: { lift: 22, squash: 1.02, head: { drop: -1 }, armL: arm(135, .8, -190, .8, 0, "guide"), armR: arm(-166, .95, -181, 1, 0, "follow") } },
+  { t: 0.50, guide: 14, pose: { lift: 8, squash: 1, head: { drop: 0 }, armL: arm(110, .85, -215, .85), armR: arm(-168, .95, -182, .95, 0, "follow") } },
+  // the shooting arm comes down toward the hoop: from behind it folds inward behind his back
+  // (covered by the jersey and head) and comes out hanging, one continuous turn, no flip, spread
+  // over the landing so it never whips (back_motion: <= 18 deg per frame)
+  { t: 0.58, pose: { lift: 2, armR: arm(-215, .45, -225, .55, 0, "follow") } },
+  { t: 0.66, pose: { lift: 0, armR: arm(-285, .3, -295, .4) } },
+  { t: 0.68, guide: 15, pose: { lift: 0, drop: 10, kneeOut: 4, squash: .96, armL: arm(35, .95, -320, .95), armR: arm(-300, .35, -310, .42) } },
+  { t: 0.76, pose: { armR: arm(-345, .65, -360, .6) } },
+  { t: 1.00, guide: 16, pose: { drop: 0, kneeOut: 0, squash: 1, stance: 2, armL: arm(23, 1, -342, 1), armR: arm(-382, 1, -378.7, 1) } },
 ];
 export const RELEASE_T = SHOT.find((k) => k.release).t;
 
@@ -87,16 +95,38 @@ function monotone(ts, ys, t) {
 // Every key carries the full pose (missing fields filled from the key before), so each
 // channel has a value at every key.
 const HAND_FADE = 0.05;      // s: the held ball glides from one hand's anchor to the next (the drawings swap at once)
+// A key that leaves a field out gets it from the keys either side, in proportion to time (it used
+// to copy the previous value, so an in-between key for one arm froze the other arm, which then
+// snapped to catch up: back_motion, Dec 3). Before the first key that sets a field: the rest pose.
 function filled(keys, rest) {
-  let prev = flatten(rest);
-  return keys.map((k) => {
-    const f = { ...prev, ...flatten(k.pose) };
+  const own = keys.map((k) => {
+    const f = flatten(k.pose);
     for (const s of ["L", "R"]) delete f[`arm${s}.hp`];   // hand ids are not numbers: handled as steps
-    if (k.ball) { f["ball.0"] = k.ball[0]; f["ball.1"] = k.ball[1]; }
-    f.hold = k.hold ?? prev.hold ?? 0;
-    prev = f;
     return f;
   });
+  const chans = new Set([...Object.keys(flatten(rest)), ...own.flatMap((f) => Object.keys(f))]);
+  const r0 = flatten(rest);
+  const out = keys.map(() => ({}));
+  for (const ch of chans) {
+    if (ch.endsWith(".hp")) continue;
+    const set = own.map((f, i) => (ch in f ? i : -1)).filter((i) => i >= 0);
+    keys.forEach((k, i) => {
+      if (ch in own[i]) { out[i][ch] = own[i][ch]; return; }
+      const a = [...set].reverse().find((j) => j < i), b = set.find((j) => j > i);
+      if (a === undefined && b === undefined) out[i][ch] = r0[ch] ?? 0;
+      else if (a === undefined) out[i][ch] = r0[ch] ?? own[b][ch];
+      else if (b === undefined) out[i][ch] = own[a][ch];
+      else out[i][ch] = own[a][ch] + (own[b][ch] - own[a][ch]) * (k.t - keys[a].t) / (keys[b].t - keys[a].t);
+    });
+  }
+  let ball = null, hold = 0;
+  keys.forEach((k, i) => {
+    if (k.ball) ball = k.ball;
+    hold = k.hold ?? hold;
+    if (ball) { out[i]["ball.0"] = ball[0]; out[i]["ball.1"] = ball[1]; }
+    out[i].hold = hold;
+  });
+  return out;
 }
 const handAt = (keys, side, i) => keys[i].pose[`arm${side}`]?.hp ?? "rest";
 const cache = new WeakMap();

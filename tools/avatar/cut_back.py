@@ -336,8 +336,8 @@ for sd, arm in (("L", armL), ("R", armR)):
     cols = fill_hidden(up, up_ext)
     save("upper" + sd, cols, np.maximum(alpha * up, up_ext * 1.0), shp, seg_angle(shp, el), fill=up_ext)
     wr_r = float(ndi.distance_transform_edt(arm)[wr[1] - 10: wr[1] + 11, wr[0] - 10: wr[0] + 11].max())
-    fo = arm & (tf > -22) & ((tf < Lf - 2) | disc(wr, wr_r))     # rounded wrist end (straight cut showed as the hand turns)
-    save("fore" + sd, rgb, alpha * fo * ramp(tf, -22, 2), el, seg_angle(el, wr))
+    fo = arm & (tf > -14) & ((tf < Lf - 2) | disc(wr, wr_r))     # rounded wrist end (straight cut showed as the hand turns)
+    save("fore" + sd, rgb, alpha * fo * ramp(tf, -14, 0), el, seg_angle(el, wr))
     hd = arm & (tf > Lf - 14)
     save("hand" + sd, rgb, alpha * hd * ramp(tf, Lf - 14, Lf - 6), wr, seg_angle(el, wr))
 

@@ -77,7 +77,7 @@ monotone curves (no overshoot). The shooting arm comes down toward the hoop (a s
 
 **Scene** (`js/components/shotScene.js`, `tools/scene/court_scene.py --ang --d --f --hc --feet --layer`):
 game camera f 300, 10 ft behind him, 3.8 ft up (room for the arc), feet at y 290; five spots
-(lc -70°, lw -35°, top, rw 35°, rc 70°) each rendered as **back** (court) + **front** (the hoop's front
+(Dec 3 per Jon: free-throw line, left/right elbow 1.5 ft behind the foul line, left/right three at 25 ft, all lined up with the key) each rendered as **back** (court) + **front** (the hoop's front
 rim and front net) so a make drops inside the net. Ball flight: real parabola, apex 12.5 ft, makes go
 through the net and bounce; misses kick off the rim back toward him and away.
 

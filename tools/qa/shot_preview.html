@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- Shot game preview: court spot + back puppet + jump shot + ball flight, as the game screen will draw it.
-     Serve the repo root.  ?spot=lc|lw|top|rw|rc&result=make|short|long|left|right&jersey=..&trim=..&num=..&name=..
+     Serve the repo root.  ?spot=ftc|lel|rel|l3|r3&result=make|short|long|left|right&jersey=..&trim=..&num=..&name=..
      QA hooks: renderScene(phase, t) with phase "gather" | "shot" (t = s since release press), sceneInfo(). -->
 <html><head><meta charset="utf-8"><title>Shot preview</title>
 <style>
@@ -15,9 +15,10 @@
   import { backAvatarMarkup, backRigRefs, poseBack, restPoseBack, applyBackTeamColors } from "../../js/components/avatarBack.js";
   import { GATHER, SHOT, BALL_R, RELEASE_T, sampleKeys } from "../../js/components/shotMotion.js";
   import { ballSprite, setBallFrame } from "../../js/components/ball.js";
-  import { CAM, K, BALL_R_FT, RIM, project, artToWorld, puppetTransform, courtLayer, makeFlight } from "../../js/components/shotScene.js";
+  import { CAM, K, BALL_R_FT, project, artToWorld, puppetTransform, courtLayer, makeFlight, spotById, rimFor } from "../../js/components/shotScene.js";
   const q = new URLSearchParams(location.search);
-  const spot = q.get("spot") || "top", result = q.get("result") || "make";
+  const spot = q.get("spot") || "ftc", result = q.get("result") || "make";
+  const SP = spotById(spot), RIM = rimFor(SP);
   const s = document.getElementById("s");
   s.innerHTML = `
     <image href="${courtLayer(spot, "back")}" width="400" height="300" preserveAspectRatio="none"/>
@@ -70,7 +71,7 @@
       held.style.display = "none";
       if (!flight) {
         if (!releaseWorld) { const rb = drawPuppet(SHOT, RELEASE_T); releaseWorld = artToWorld(rb[0], rb[1]); drawPuppet(SHOT, Math.min(t, 1)); }
-        flight = makeFlight(releaseWorld, result);
+        flight = makeFlight(releaseWorld, result, SP);
       }
       showFlying(flight.at(t - RELEASE_T));
     }

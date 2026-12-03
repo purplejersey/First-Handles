@@ -1,7 +1,8 @@
 // Camera, court spots and ball flight for the shot game (camera behind the shooter, facing the hoop).
 //
-// The court images are rendered by tools/scene/court_scene.py with the same camera:
-//   --d 10 --f 300 --hc 3.8 --s 13 --feet 290 --ang <spot> --layer back|front
+// The court images are rendered by tools/scene/court_scene.py with the same camera, per spot:
+//   --d 10 --f 300 --hc 3.8 --feet 290 --ang <spot.ang> --s <spot.s> --layer back|front
+//   (tools/scene/render_shot_spots.py does all five)
 // "back" is everything but the hoop's front rim and front net; "front" is only those, drawn over the
 // ball once it's beyond them, so a make drops into the net. A new court or hoop style = re-render
 // both layers with the same camera (docs/LAYER_BOUNDS.md "Gear slots": scene swaps keep the camera).
@@ -10,20 +11,29 @@
 
 import { BALL_R } from "./shotMotion.js";
 
-export const CAM = { f: 300, d: 10, hc: 3.8, feet: 290, s: 13, w: 400, h: 300 };   // hc 3.8: room above the rim for the arc (Dec 3)
+export const CAM = { f: 300, d: 10, hc: 3.8, feet: 290, w: 400, h: 300 };   // hc 3.8: room above the rim for the arc (Dec 3)
 export const ART_UNITS_PER_FT = 58.5;                       // back puppet: 257 units head to floor = a 4.4 ft kid
 export const K = CAM.f / CAM.d / ART_UNITS_PER_FT;           // puppet scale on screen
 export const BALL_R_FT = BALL_R / ART_UNITS_PER_FT;          // so the flying ball is exactly the held ball's size
 const YH = CAM.feet - (CAM.f * CAM.hc) / CAM.d;             // horizon
 
-export const RIM = { x: 0, y: 10, z: CAM.d + CAM.s, r: 0.75 };
+// Where he shoots from, on the court (feet from the rim's centre: x = his right, z = toward the
+// free-throw line). Jon (Dec 3): behind the foul line, lined up with different spots of the key,
+// and behind the 3-point line. NBA lines as drawn: free-throw line 13.75 ft, key 16 ft wide
+// (lane lines x +-8), arc 23.75 ft. The camera stays behind him facing the rim, so each spot is
+// rendered at its own angle and distance (court_scene.py --ang --s).
+const FT_BACK = 13.75 + 1.5, ARC_BACK = 25;
+const spot = (id, label, x, z) => ({ id, label, x, z, ang: Math.round((Math.atan2(x, z) * 180) / Math.PI * 10) / 10, s: Math.round(Math.hypot(x, z) * 100) / 100 });
 export const SPOTS = [
-  { id: "lc", ang: -70, label: "Left corner" },
-  { id: "lw", ang: -35, label: "Left wing" },
-  { id: "top", ang: 0, label: "Top" },
-  { id: "rw", ang: 35, label: "Right wing" },
-  { id: "rc", ang: 70, label: "Right corner" },
+  spot("ftc", "Free-throw line", 0, FT_BACK),
+  spot("lel", "Left elbow", -8, FT_BACK),
+  spot("rel", "Right elbow", 8, FT_BACK),
+  spot("l3", "Left three", -8, Math.sqrt(ARC_BACK ** 2 - 64)),
+  spot("r3", "Right three", 8, Math.sqrt(ARC_BACK ** 2 - 64)),
 ];
+export const spotById = (id) => SPOTS.find((p) => p.id === id) || SPOTS[0];
+/** The rim in world space for a spot (straight ahead of the camera). */
+export const rimFor = (sp) => ({ x: 0, y: 10, z: CAM.d + sp.s, r: 0.75 });
 export const courtLayer = (spot, layer) => new URL(`../../assets/scene/shot/${layer}_${spot}.webp`, import.meta.url).href;
 
 /** World point -> screen [x, y, units per foot there]. */
@@ -44,7 +54,11 @@ const G = 32;                                                // ft/s^2
  * result: "make" (through the centre), or a miss: "short" | "long" | "left" | "right"
  * Returns { dur, at(t) -> { x, y, z, spin } } with t in seconds since release.
  */
-export function makeFlight(from, result = "make", apex = 12.5) {   // apex: the frame top is ~13.4 ft at mid-flight; higher leaves the screen (Dec 3)
+export function makeFlight(from, result = "make", sp = SPOTS[0]) {
+  const RIM = rimFor(sp);
+  // a longer shot arcs higher; capped so the ball stays on screen at mid-flight (it left the top, Dec 3)
+  const zMid = (from[2] + RIM.z) / 2, top = CAM.hc + (YH / CAM.f) * zMid - BALL_R_FT - 0.6;
+  const apex = Math.min(11.5 + 0.1 * sp.s, top);
   const miss = { make: [0, 0], short: [0, -1.05], long: [0, 1.0], left: [-1.0, 0], right: [1.0, 0] }[result] || [0, 0];
   const target = [RIM.x + miss[0], RIM.y, RIM.z + miss[1]];
   const up = Math.max(0.5, apex - from[1]), down = Math.max(0.3, apex - target[1]);
