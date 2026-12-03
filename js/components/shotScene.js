@@ -48,51 +48,140 @@ export function artToWorld(ax, ay) {
 export const puppetTransform = () => `translate(${CAM.w / 2},${CAM.feet - 258 * K}) scale(${K})`;
 
 const G = 32;                                                // ft/s^2
+const FLOOR = BALL_R_FT;                                     // ball centre on the floor
+const REST = 0.5;                                            // floor bounce: half the speed back
+
+// Results. Makes: swish (clean), rimin (front rim, pop, drops in), bank (off the board, in).
+// Misses: short (front rim brick), long (back iron), left / right (rim out), rattle (front rim, back
+// rim, out), board (backboard brick), airball (touches nothing). "make" = swish (older callers).
+export const MAKES = ["swish", "rimin", "bank"];
+export const MISSES = ["short", "long", "left", "right", "rattle", "board", "airball"];
+export const isMake = (r) => r === "make" || MAKES.includes(r);
+
+// a ballistic path made of arcs: each arc starts at p with velocity v; contacts are events
+function arcs() {
+  const list = [], events = [];
+  let t = 0;
+  const api = {
+    list, events,
+    get t() { return t; },
+    add(p, v, dur, ev) { list.push({ t0: t, p, v, dur }); t += dur; if (ev) events.push({ t, ...ev }); return api.end(); },
+    end() { const a = list[list.length - 1]; return a ? posAt(a, a.dur) : null; },
+    vel() { const a = list[list.length - 1]; return { x: a.v.x, y: a.v.y - G * a.dur, z: a.v.z }; },
+    // a straight, slowed segment (through the net): from p to q over dur, gravity off
+    line(p, q, dur, ev) { list.push({ t0: t, p, q, dur }); t += dur; if (ev) events.push({ t, ...ev }); return q; },
+    at(tt) {
+      const a = list.find((x) => tt < x.t0 + x.dur) || list[list.length - 1];
+      // before the first arc (negative t): the arc traced back in time (the ball rolling off the
+      // fingertips onto its path uses it)
+      return posAt(a, a === list[0] ? Math.min(tt - a.t0, a.dur) : Math.min(Math.max(tt - a.t0, 0), a.dur));
+    },
+  };
+  return api;
+}
+function posAt(a, u) {
+  if (a.q) { const k = u / a.dur; return { x: a.p.x + (a.q.x - a.p.x) * k, y: a.p.y + (a.q.y - a.p.y) * k, z: a.p.z + (a.q.z - a.p.z) * k }; }
+  return { x: a.p.x + a.v.x * u, y: a.p.y + a.v.y * u - 0.5 * G * u * u, z: a.p.z + a.v.z * u };
+}
+// time for a ball at height y moving up at vy to fall to height y1
+const fallTime = (y, vy, y1) => (vy + Math.sqrt(Math.max(0, vy * vy + 2 * G * (y - y1)))) / G;
+
+// from p with velocity v: fall to the floor, then bounce twice (events "floor"), then roll a little
+function toFloor(A, p, v, bounces = 2, damp = 0.7) {
+  let pos = p, vel = v;
+  const d = fallTime(pos.y, vel.y, FLOOR);
+  pos = A.add(pos, vel, d, { type: "floor", strength: Math.min(1, Math.abs(vel.y - G * d) / 22) });
+  let vy = Math.abs(vel.y - G * d) * REST;
+  for (let i = 0; i < bounces; i++) {
+    const db = (2 * vy) / G;
+    vel = { x: vel.x * damp, y: 0, z: vel.z * damp };
+    pos = A.add(pos, { x: vel.x, y: vy, z: vel.z }, db, { type: "floor", strength: Math.min(1, vy / 22) });
+    vy *= REST;
+  }
+  A.line(pos, { x: pos.x + vel.x * 0.18, y: FLOOR, z: pos.z + vel.z * 0.18 }, 0.35);      // rolls to a stop
+}
 
 /**
- * Ball flight from the release point to a target near the rim.
- * result: "make" (through the centre), or a miss: "short" | "long" | "left" | "right"
- * Returns { dur, at(t) -> { x, y, z, spin } } with t in seconds since release.
+ * Ball flight from the release point (world feet) for a result (above) at a spot.
+ * Returns { dur, release (s to the first contact), at(t) -> { x, y, z, spin }, events: [{ t, type:
+ * "rim" | "board" | "net" | "floor", strength }], result, made }. t: seconds since release.
  */
 export function makeFlight(from, result = "make", sp = SPOTS[0]) {
-  const RIM = rimFor(sp);
+  if (result === "make") result = "swish";
+  const RIM = rimFor(sp), BOARD_Z = RIM.z + 1.25, R = RIM.r;
   // a longer shot arcs higher; capped so the ball stays on screen at mid-flight (it left the top, Dec 3)
   const zMid = (from[2] + RIM.z) / 2, top = CAM.hc + (YH / CAM.f) * zMid - BALL_R_FT - 0.6;
   const apex = Math.min(11.5 + 0.1 * sp.s, top);
-  const miss = { make: [0, 0], short: [0, -1.05], long: [0, 1.0], left: [-1.0, 0], right: [1.0, 0] }[result] || [0, 0];
-  const target = [RIM.x + miss[0], RIM.y, RIM.z + miss[1]];
-  const up = Math.max(0.5, apex - from[1]), down = Math.max(0.3, apex - target[1]);
-  const t1 = Math.sqrt((2 * up) / G), t2 = Math.sqrt((2 * down) / G), T = t1 + t2;   // to the rim's height
-  const vy = G * t1;
-  const vx = (target[0] - from[0]) / T, vz = (target[2] - from[2]) / T;
-  const pre = (t) => ({ x: from[0] + vx * t, y: from[1] + vy * t - 0.5 * G * t * t, z: from[2] + vz * t });
-
-  let after;
-  if (result === "make") {
-    // through the net (slowed by it), then a drop to the floor and a small bounce under the hoop
-    const tn = 0.16, netDrop = 1.6;
-    const bottom = { x: target[0] + vx * tn * 0.3, y: target[1] - netDrop, z: target[2] + vz * tn * 0.3 };
-    const fall = Math.sqrt((2 * (bottom.y - BALL_R_FT)) / G);
-    after = (t) => {
-      if (t < tn) { const k = t / tn; return { x: target[0] + (bottom.x - target[0]) * k, y: target[1] - netDrop * k, z: target[2] + (bottom.z - target[2]) * k }; }
-      t -= tn;
-      if (t < fall) return { ...bottom, y: bottom.y - 0.5 * G * t * t };
-      t -= fall;
-      const v = G * fall * 0.45, b = v / G;                 // bounce: 45% back
-      return { ...bottom, y: BALL_R_FT + Math.max(0, v * Math.min(t, 2 * b) - 0.5 * G * Math.min(t, 2 * b) ** 2) };
-    };
-    return { dur: T + tn + fall + (2 * G * fall * 0.45) / G, release: T, at: (t) => ({ ...(t < T ? pre(t) : after(t - T)), spin: t }), result };
-  }
-  // misses: off the rim, bouncing away from it and dropping to the floor
-  // off the rim the ball kicks back toward the shooter (never into the board), long ones higher;
-  // side misses kick out sideways (a long one bounced into the backboard and vanished, Dec 3)
-  // (a weak kick fell back through the rim and read as a make: misses must clearly leave the hoop)
-  const out = { short: [0.15, -1], long: [0.3, -1], left: [-1, -0.35], right: [1, -0.35] }[result];
-  const hit = pre(T), bv = 11, bvy = result === "long" ? 8 : 5;
-  const fall = (bvy + Math.sqrt(bvy * bvy + 2 * G * (hit.y - BALL_R_FT))) / G;
-  after = (t) => {
-    const tt = Math.min(t, fall);
-    return { x: hit.x + out[0] * bv * tt * 0.6, y: Math.max(BALL_R_FT, hit.y + bvy * tt - 0.5 * G * tt * tt), z: hit.z + out[1] * bv * tt * 0.6 };
+  // where the arc first arrives (rim height unless said otherwise)
+  const aim = {
+    swish: [0, 0], rimin: [0, -0.62], bank: [0.35, 0], short: [0, -1.05], long: [0, 1.0], left: [-1.0, 0], right: [1.0, 0],
+    rattle: [0.1, -0.66], board: [-0.45, 0], airball: [0, -2.6],
+  }[result] || [0, 0];
+  let target = { x: RIM.x + aim[0], y: RIM.y, z: RIM.z + aim[1] };
+  if (result === "bank" || result === "board") target = { x: RIM.x + aim[0], y: result === "bank" ? 11.1 : 11.9, z: BOARD_Z - BALL_R_FT };
+  if (result === "airball") target.y = RIM.y - 1.6;
+  const up = Math.max(0.5, apex - from[1]), down = Math.max(0.3, apex - target.y);
+  const t1 = Math.sqrt((2 * up) / G), t2 = Math.sqrt((2 * down) / G), T = t1 + t2;
+  const v0 = { x: (target.x - from[0]) / T, y: G * t1, z: (target.z - from[2]) / T };
+  const A = arcs();
+  const start = { x: from[0], y: from[1], z: from[2] };
+  const firstHit = { swish: "net", bank: "board", board: "board", airball: null }[result];
+  let p = A.add(start, v0, T, { type: firstHit === undefined ? "rim" : firstHit, strength: 1 });
+  let made = isMake(result);
+  const hoopCentre = { x: RIM.x, y: RIM.y, z: RIM.z };
+  // through the net (slowed), then down to the floor under the hoop
+  const throughNet = (q, ev = { type: "net", strength: 0.8 }) => {
+    const bottom = { x: q.x, y: q.y - 1.6, z: q.z + 0.05 };
+    A.line(q, bottom, 0.16, ev.type === "net" ? null : null);
+    if (ev.type !== "net") A.events.push({ t: A.t - 0.16, ...ev });
+    toFloor(A, bottom, { x: 0, y: -3, z: 0.2 });
   };
-  return { dur: T + fall + 0.2, release: T, at: (t) => ({ ...(t < T ? pre(t) : after(t - T)), spin: t }), result };
+  switch (result) {
+    case "swish":
+      throughNet(p, { type: "net-done", strength: 0 });
+      break;
+    case "rimin": {                                    // front rim, small pop, drops through the middle
+      const d = 0.34, vz = (hoopCentre.z - p.z) / d, vy = (G * d) / 2 - 0.2 / d;
+      p = A.add(p, { x: (hoopCentre.x - p.x) / d, y: vy, z: vz }, d, { type: "net", strength: 0.55 });
+      throughNet({ ...p, x: hoopCentre.x, z: hoopCentre.z }, { type: "net-done", strength: 0 });
+      break;
+    }
+    case "bank": {                                     // off the board, down into the rim
+      const d = 0.26, q = { x: hoopCentre.x + 0.1, y: RIM.y, z: hoopCentre.z };
+      const v = { x: (q.x - p.x) / d, y: (q.y - p.y + 0.5 * G * d * d) / d, z: (q.z - p.z) / d };
+      p = A.add(p, v, d, { type: "net", strength: 0.7 });
+      throughNet(p, { type: "net-done", strength: 0 });
+      break;
+    }
+    case "rattle": {                                   // front rim, up and over to the back rim, out the side
+      const d = 0.4, back = { x: RIM.x + 0.25, y: RIM.y, z: RIM.z + R - 0.05 };
+      const v = { x: (back.x - p.x) / d, y: (back.y - p.y + 0.5 * G * d * d) / d, z: (back.z - p.z) / d };
+      p = A.add(p, v, d, { type: "rim", strength: 0.6 });
+      toFloor(A, p, { x: 6.5, y: 5, z: -4 });
+      break;
+    }
+    case "board": {                                    // off the board, down onto the front of the rim, out
+      const d = 0.3, q = { x: p.x * 0.6, y: RIM.y, z: RIM.z - R + 0.1 };
+      const v = { x: (q.x - p.x) / d, y: (q.y - p.y + 0.5 * G * d * d) / d, z: (q.z - p.z) / d };
+      p = A.add(p, v, d, { type: "rim", strength: 0.8 });
+      toFloor(A, p, { x: -3, y: 6, z: -7 });
+      break;
+    }
+    case "airball": {
+      const v = A.vel();
+      toFloor(A, p, v, 2, 0.35);
+      break;
+    }
+      break;
+    default: {
+      // off the rim the ball kicks back toward the shooter (never into the board), long ones higher;
+      // side misses kick out sideways (a long one bounced into the backboard and vanished, Dec 3)
+      // (a weak kick fell back through the rim and read as a make: misses must clearly leave the hoop)
+      const out = { short: [0.15, -1], long: [0.3, -1], left: [-1, -0.35], right: [1, -0.35] }[result] || [0.15, -1];
+      const bv = 11 * 0.6, bvy = result === "long" ? 8 : 5;
+      toFloor(A, p, { x: out[0] * bv, y: bvy, z: out[1] * bv });
+    }
+  }
+  const events = A.events.filter((e) => e.type && e.type !== "net-done").sort((a, b) => a.t - b.t);
+  return { dur: A.t, release: T, at: (t) => ({ ...A.at(t), spin: t }), events, result, made };
 }

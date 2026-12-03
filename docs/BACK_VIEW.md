@@ -53,6 +53,8 @@ Rig rules (Dec 3 review): an arm bone pointing at or away from the camera is nev
 
 Decided: hold to gather, release in the timing window (Hoop Jones style); 10 shots, 2 from each of 5 spots around the arc.
 
+Built (Dec 3, milestone 3): playable from Training (`#/shot/hot-shot`); see the brief's status for the details. Control as decided: press starts the shot, let go at the top (the meter runs from the press to the release frame).
+
 ### First sketch
 
 "Hot Shot", a bonus round unlocked after Level 2, before Level 3: five spots around the arc on the court we already have (the camera behind him, the hoop ahead). Hold to gather, release in the meter's window (the set point to release timing); the ball arcs into the hoop in the court's perspective: swish, rim-in or miss. Ten shots per round, stars for the score, replayable (feeds "replay stars → upgrades").

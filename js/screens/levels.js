@@ -1,7 +1,7 @@
 // Training screen (was "Levels"; renamed Dec 2), generated from the data file.
 
-import { levelGroups } from "../data/levels.js";
-import { isLevelUnlocked, isLevelComplete, isStepDone, getStars, getTotals } from "../progress.js";
+import { levelGroups, BONUS } from "../data/levels.js";
+import { isLevelUnlocked, isLevelComplete, isStepDone, getStars, getTotals, getBonus, isBonusUnlocked, getLevel } from "../progress.js";
 import { levelList, wireList } from "../components/levelList.js";
 import { showToast } from "../components/toast.js";
 import { go, header, starChip, wireNav } from "../ui.js";
@@ -36,11 +36,30 @@ export function renderLevels(root) {
     };
   });
 
+  // bonus games sit right after the level they follow
+  for (const bonus of [...BONUS].reverse()) {
+    const after = getLevel(bonus.after);
+    const at = items.findIndex((it) => it.id === String(after?.num));
+    if (at === -1) continue;
+    const open = isBonusUnlocked(bonus), b = getBonus(bonus.id);
+    items.splice(at + 1, 0, {
+      id: `bonus:${bonus.id}`, badge: "\u2605", label: bonus.name, bonus: true,
+      sublabel: !open ? `Bonus game \u2013 finish Level ${after.num} to play` : b.plays ? `Bonus game \u2013 best ${b.best}/${bonus.spots.length}` : `Bonus game \u2013 ${bonus.spots.length} shots`,
+      end: !open ? "" : b.stars ? `\u2605 ${b.stars}` : "Play \u203a",
+      state: open ? (b.stars ? "done" : "open") : "locked",
+    });
+  }
+
   root.innerHTML = `
     ${header("Training", "#/home", "topbar--levels", starChip(getTotals().stars))}
     <section class="stack levels-list">${levelList(items)}</section>`;
 
   wireList(root, (id) => {
+    if (id.startsWith("bonus:")) {
+      const bonus = BONUS.find((b) => `bonus:${b.id}` === id);
+      if (!isBonusUnlocked(bonus)) return showToast(`Finish Level ${getLevel(bonus.after)?.num} to play`);
+      return go(`#/${bonus.game}/${bonus.id}`);
+    }
     const group = groups.find((g) => String(g.num) === id);
     if (!group.levels.some((l) => l.steps.length)) return showToast("Coming soon!");
     go(`#/level/${id}`);

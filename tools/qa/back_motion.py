@@ -36,6 +36,9 @@ per arm segment (upper arm, forearm, hand), measures in screen space:
            depth    there the thigh's on-screen length is <= 0.8 of its rest length (the bend shown as
                     compression: knees forward, shorts hems closer to the calves)
            landing  pelvis travel after first contact >= 17 (forefoot first and heel settle: legs above)
+  lean     Dec 3 (Jon: "add the suggested small forward lean during the dip"): at the deepest dip
+           (F12-F20) the back's height on screen (neck to pelvis) <= 0.87 of standing (a hip hinge seen
+           from behind foreshortens the back); upright again (>= 0.98) by F36, before the release
   stance   Dec 3 review: "Narrow and slightly stagger the shooting stance": at F0 and the final idle
            pose each ankle within 11 units outside its hip; the right foot 1.5-5 units higher on
            screen (slightly ahead, toward the hoop)
@@ -243,6 +246,10 @@ kn["landing_travel"] = round(spec["landing_drop"], 1)
 for name, J in (("start", frames[0][2]), ("idle", frames[-1][2])):
     kn[f"{name}_width"] = round(max(abs(J["an" + k][0] - J["hip" + k][0]) for k in "LR"), 1)
     kn[f"{name}_stagger"] = round(J["anL"][1] - J["anR"][1], 1)
+bh = lambda J: J["pelvis"][1] - J["neck"][1]
+kn["lean_dip"] = round(min(bh(J) for _, t, J in frames if 12 / 60 - 1e-6 <= t <= 20 / 60 + 1e-6) / bh(R0), 3)
+kn["lean_upright_F36"] = round(next(bh(J) for _, t, J in frames if t >= 36 / 60 - 1e-6) / bh(R0), 3)
+if kn["lean_dip"] > 0.87 or kn["lean_upright_F36"] < 0.98: fails.append("lean")
 print("knees/stance:", "  ".join(f"{k} {v}" for k, v in kn.items()))
 if kn["gather_lateral"] > 2.5 or kn["landing_lateral"] > 2.5 or kn["gather_thigh"] > 0.8 or kn["landing_thigh"] > 0.8: fails.append("knees")
 if kn["landing_travel"] < 17: fails.append("landing-travel")

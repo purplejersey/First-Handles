@@ -1,7 +1,7 @@
 // Saved profile + progress, kept in this browser only (no sync in v1).
 // Completions are recorded per step so rewards can attach to them later.
 
-import { LEVELS } from "./data/levels.js";
+import { LEVELS, BONUS } from "./data/levels.js";
 
 const KEY = "firstHandles.v1";
 
@@ -126,12 +126,33 @@ export function setStars(stepId, stars, exact = false) {
 /** Totals for the player card: steps finished, stars earned, reps (times finished). */
 export function getTotals() {
   const all = Object.values(state.completions);
+  const bonusStars = Object.values(state.bonus || {}).reduce((n, b) => n + (b.stars || 0), 0);
   return {
     steps: all.length,
-    stars: all.reduce((n, c) => n + (c.stars || 1), 0),
+    stars: all.reduce((n, c) => n + (c.stars || 1), 0) + bonusStars,
     reps: all.reduce((n, c) => n + (c.count || 1), 0),
   };
 }
+
+// ---------- bonus games (best score + stars, never go down) ----------
+export function getBonus(id) {
+  return (state.bonus && state.bonus[id]) || { best: 0, stars: 0, plays: 0 };
+}
+export function isBonusUnlocked(bonus) {
+  if (isDevMode()) return true;
+  const level = getLevel(bonus.after);
+  return Boolean(level && isLevelComplete(level));
+}
+/** Saves a finished round; returns { best, stars, plays, newBest }. */
+export function saveBonusRound(id, score, stars) {
+  state.bonus ||= {};
+  const prev = getBonus(id);
+  const next = { best: Math.max(prev.best, score), stars: Math.max(prev.stars, stars), plays: prev.plays + 1 };
+  state.bonus[id] = next;
+  save();
+  return { ...next, newBest: score > prev.best };
+}
+export const bonusById = (id) => BONUS.find((b) => b.id === id) || null;
 
 // ---------- developer mode (testing only) ----------
 // Opens playable levels and steps and shows a Skip button in drills.
@@ -157,5 +178,6 @@ export function setMusicOn(on) {
 // For testing on devices. Parent controls come later.
 export function resetProgress() {
   state.completions = {};
+  state.bonus = {};
   save();
 }

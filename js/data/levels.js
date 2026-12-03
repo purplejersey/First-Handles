@@ -115,6 +115,24 @@ export function levelGroups() {
 }
 export const groupOf = (level) => levelGroups().find((g) => g.levels.includes(level));
 
+// Bonus games, shown in Training after the level they follow (`after`: a level id; it unlocks when
+// that level is done). Hot Shot (Dec 3, Jon: "a Hoop Jones style with 10 shots from 5 spots"):
+// hold to shoot, let go at the top of the jump. Tuning lives here:
+//   spots: the order of the ten shots (shotScene.js SPOTS ids), two from each, nearest first
+//   window: half the green zone on the meter per spot (meter 0..1 = press to the release frame);
+//           a release within 45% of it is a swish
+//   target: where the perfect release sits on the meter (0.86 = just before the top of the jump)
+//   stars: makes needed for 1, 2, 3 stars
+export const BONUS = [
+  {
+    id: "hot-shot", after: "2", name: "Hot Shot", game: "shot",
+    spots: ["ftc", "ftc", "lel", "lel", "rel", "rel", "l3", "l3", "r3", "r3"],
+    window: { ftc: 0.1, lel: 0.09, rel: 0.09, l3: 0.08, r3: 0.08 },
+    target: 0.86,
+    stars: [3, 6, 8],
+  },
+];
+
 // Animation settings per drill (Chunk C). view: "mirror" shows the dribbling
 // hand on the same screen side as his hand (copy what you see); "true" shows
 // the avatar facing him, so his left hand appears on the screen's right.

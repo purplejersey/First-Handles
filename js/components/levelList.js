@@ -21,7 +21,7 @@ export function levelList(items) {
     <ol class="tile-list">
       ${items.map((item) => `
         <li>
-          <button class="tile tile--${item.state}${item.current ? " tile--current" : ""}" data-id="${escapeHtml(item.id)}"
+          <button class="tile tile--${item.state}${item.current ? " tile--current" : ""}${item.bonus ? " tile--bonus" : ""}" data-id="${escapeHtml(item.id)}"
             ${item.state === "locked" ? 'aria-disabled="true"' : ""}>
             ${ballBadge(item.state, item.badge ?? "")}
             <span class="tile__body">

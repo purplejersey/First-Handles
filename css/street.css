@@ -930,3 +930,96 @@ html:has(.drill) { scrollbar-gutter: stable; }
 @media (orientation: landscape) and (min-height: 500px) and (max-height: 650px) {
   .drill[data-phase]:not([data-phase="intro"]) .practice-tips { display: none; }
 }
+
+/* ---------- Hot Shot (bonus shot game): the look ----------
+   Quiet HUD around the court; the one loud moment is the make stamp (SWISH! / BUCKET!).
+   Fixed meanings across team colours: go green = the meter's good zone, chalk = perfect,
+   make gold = scored, rim orange = a miss. */
+.shot { --make: #FFC93C; --go: #4BE08A; --chalk: #F7F3EA; --rim: #FF6A3D; --ink-dark: #160e1f; }
+.shot__stage { background: #120d1a; box-shadow: 0 0 0 1px var(--line), 0 18px 40px rgba(0, 0, 0, .45); }
+.shot__stage:focus-visible { outline: 3px solid var(--secondary); outline-offset: 3px; }
+.shot__svg { transition: opacity .16s ease; }
+.shot__svg.is-moving { opacity: 0; }
+
+/* HUD: a dark scrim at the top so it reads on any court */
+.shot__hud { background: linear-gradient(180deg, rgba(10, 6, 16, .72), rgba(10, 6, 16, 0)); padding-bottom: 22px; }
+.shot__score b { font-family: var(--display); font-weight: 400; font-style: italic; font-size: 1.9rem; color: var(--chalk); }
+.shot__score span { font-family: var(--display); font-style: italic; font-size: 1rem; color: var(--muted); margin-left: 1px; }
+.shot__pips li { border: 2px solid rgba(255, 255, 255, .45); background: transparent; transition: background .2s, border-color .2s, transform .2s; }
+.shot__pips li.is-current { border-color: var(--chalk); box-shadow: 0 0 0 3px rgba(255, 255, 255, .16); }
+.shot__pips li.is-make { background: var(--make); border-color: var(--make); box-shadow: 0 0 8px color-mix(in srgb, var(--make) 70%, transparent); }
+.shot__pips li.is-miss { border-color: color-mix(in srgb, var(--rim) 80%, transparent); background: color-mix(in srgb, var(--rim) 25%, transparent); transform: scale(.8); }
+.shot__spot { font: 700 .82rem/1 system-ui, sans-serif; color: var(--chalk); opacity: .85; }
+
+/* the meter: a slim tube beside him that fills as he rises; green = good, chalk band = perfect */
+.shot__tube { border-radius: 999px; background: rgba(12, 8, 20, .62); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .38), 0 2px 10px rgba(0, 0, 0, .4); overflow: visible; }
+.shot__zone { background: color-mix(in srgb, var(--go) 82%, transparent); border-radius: 3px; }
+.shot__perfect { background: var(--chalk); border-radius: 2px; left: 2px !important; right: 2px !important; box-shadow: 0 0 8px rgba(255, 255, 255, .7); }
+.shot__fill { border-radius: 999px; background: linear-gradient(0deg, color-mix(in srgb, var(--secondary) 55%, transparent), rgba(255, 255, 255, .5)); }
+.shot__mark { background: var(--chalk); border-radius: 3px; box-shadow: 0 0 0 2px var(--ink-dark); }
+.shot__meter { opacity: .55; transition: opacity .15s; }
+.shot[data-phase="aim"] .shot__meter, .shot[data-phase="flight"] .shot__meter { opacity: 1; }
+.shot__timing { font: 800 .74rem/1 system-ui, sans-serif; color: var(--chalk); text-shadow: 0 1px 3px rgba(0, 0, 0, .8); }
+.shot__timing.is-perfect { color: var(--chalk); }
+.shot__timing.is-good { color: var(--go); }
+.shot__timing.is-off { color: color-mix(in srgb, var(--rim) 70%, white); }
+
+/* the make stamp and the miss call */
+.shot__flash-word { font-family: var(--display); font-weight: 400; font-style: italic; text-transform: uppercase; line-height: .95; letter-spacing: .01em; paint-order: stroke fill; }
+.shot__flash.is-make .shot__flash-word {
+  font-size: clamp(2.8rem, 10vw, 5.4rem); color: var(--make);
+  -webkit-text-stroke: 4px var(--ink-dark);
+  text-shadow: 0 6px 0 var(--ink-dark), 0 0 30px color-mix(in srgb, var(--primary) 85%, transparent), 0 0 60px color-mix(in srgb, var(--make) 45%, transparent);
+}
+.shot__flash.is-miss .shot__flash-word { font-size: clamp(1.6rem, 5.5vw, 2.6rem); color: var(--chalk); -webkit-text-stroke: 3px var(--ink-dark); text-shadow: 0 4px 0 var(--ink-dark); }
+.shot__flash-sub { margin-top: 6px; font: 800 .8rem/1 system-ui, sans-serif; color: var(--chalk); text-shadow: 0 1px 3px rgba(0, 0, 0, .9); }
+.shot__flash.is-make .shot__flash-sub { color: var(--make); font-size: .9rem; }
+.shot__flash .shot__flash-word, .shot__flash .shot__flash-sub { opacity: 0; }
+.shot__flash.is-on.is-make .shot__flash-word { animation: shot-stamp 1.25s cubic-bezier(.2, 1.35, .35, 1) both; }
+.shot__flash.is-on.is-miss .shot__flash-word { animation: shot-call 1.2s ease-out both; }
+.shot__flash.is-on .shot__flash-sub { animation: shot-call 1.2s ease-out .08s both; }
+@keyframes shot-stamp {
+  0% { opacity: 0; transform: scale(1.9) rotate(-11deg); }
+  14% { opacity: 1; transform: scale(.94) rotate(-6deg); }
+  22% { transform: scale(1) rotate(-6deg); }
+  78% { opacity: 1; transform: translateY(0) rotate(-6deg); }
+  100% { opacity: 0; transform: translateY(-20px) rotate(-6deg); }
+}
+@keyframes shot-call {
+  0% { opacity: 0; transform: translateY(8px); }
+  15%, 75% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(-6px); }
+}
+/* a make: a short gold glow along the stage edge */
+.shot__stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 0 0 transparent; }
+.shot.is-scored .shot__stage::after { animation: shot-glow .7s ease-out; }
+@keyframes shot-glow {
+  0% { box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--make) 90%, transparent), inset 0 0 50px color-mix(in srgb, var(--make) 35%, transparent); }
+  100% { box-shadow: inset 0 0 0 0 transparent, inset 0 0 0 transparent; }
+}
+
+/* the hint: small, low, out of the way; fades once he has the idea */
+.shot__hint { padding: 6px 11px; border-radius: 999px; background: rgba(10, 6, 16, .6); color: var(--chalk); font: 700 .78rem/1 system-ui, sans-serif; transition: opacity .4s; }
+.shot__hint svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.shot__hint.is-hidden { opacity: 0; }
+.shot[data-phase="aim"] .shot__hint { opacity: .35; }
+
+/* results */
+.shot__results { background: rgba(8, 5, 14, .66); backdrop-filter: blur(3px); }
+.shot__card { background: linear-gradient(160deg, color-mix(in srgb, var(--primary) 55%, #120d1a), #120d1a 70%); box-shadow: 0 0 0 1px var(--line), 0 24px 50px rgba(0, 0, 0, .55); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%); }
+.shot__stars { margin: 0; font-size: 2.1rem; letter-spacing: .12em; color: rgba(255, 255, 255, .22); }
+.shot__stars .is-on { color: var(--make); text-shadow: 0 0 14px color-mix(in srgb, var(--make) 60%, transparent); }
+.shot__final { margin: 4px 0 0; }
+.shot__final b { font-weight: 400; font-size: 4.2rem; color: var(--chalk); }
+.shot__final span { font-size: 1.6rem; color: var(--muted); }
+.shot__best { margin: 2px 0 0; font: 800 .9rem/1.2 system-ui, sans-serif; color: var(--make); }
+.shot__goal { margin: 6px 0 0; font: 600 .82rem/1.3 system-ui, sans-serif; color: var(--muted); }
+
+/* the Training tile for a bonus game: gold badge */
+.tile--bonus .ball { background: radial-gradient(circle at 35% 30%, #ffe08a, var(--make, #FFC93C) 55%, #c88a12); color: #2a1a04; }
+
+@media (prefers-reduced-motion: reduce) {
+  .shot__flash.is-on.is-make .shot__flash-word, .shot__flash.is-on.is-miss .shot__flash-word, .shot__flash.is-on .shot__flash-sub { animation: shot-call 1.2s linear both; }
+  .shot.is-scored .shot__stage::after { animation: none; }
+  .shot__svg { transition: none; }
+}

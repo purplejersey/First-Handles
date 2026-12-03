@@ -1,5 +1,5 @@
 // Router: turns the URL hash into a screen.
-// #/setup  #/edit  #/home  #/levels  #/level/1  #/drill/1-1  #/done/1-1
+// #/setup  #/edit  #/home  #/levels  #/level/1  #/drill/1-1  #/done/1-1  #/shot/hot-shot
 
 import { getProfile } from "./progress.js";
 import { applyTheme } from "./theme.js";
@@ -9,6 +9,7 @@ import { renderLevels } from "./screens/levels.js";
 import { renderLevel } from "./screens/level.js";
 import { renderDrill } from "./screens/drill.js";
 import { renderNiceWork } from "./screens/nicework.js";
+import { renderShotGame } from "./screens/shot.js";
 import { initMusic } from "./music.js";
 import { showTitleScreen } from "./components/titleScreen.js";
 
@@ -54,6 +55,7 @@ function showRoute() {
     level: () => renderLevel(app, arg),
     drill: () => renderDrill(app, arg),
     done: () => renderNiceWork(app, arg),
+    shot: () => renderShotGame(app, arg),
   };
 
   const render = screens[name];

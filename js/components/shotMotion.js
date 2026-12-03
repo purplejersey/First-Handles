@@ -56,12 +56,12 @@ export const GATHER = [];        // (kept for older callers: the shot is one mot
 // shot_handoff.py.
 export const SHOT = [
   { t: F(0), guide: 1, pose: { drop: 0, squash: 1, heel: 0, stance: -8, armL: guide(6, 1, -80, 1.1), armR: arm(-8, 1, 15, .55, 0, "none") }, hold: 0, ball: [21, 126] },
-  { t: F(8), pose: { drop: 9, kneeOut: .6, squash: .95 }, hold: 0, ball: [21, 133] },
-  { t: F(16), guide: 2, pose: { drop: 20, kneeOut: 1.5, squash: .9, armL: guide(6, 1, -80, 1.1), armR: arm(-7, 1, 20, .6, 0, "none") }, hold: 0, ball: [21, 140] },
+  { t: F(8), pose: { drop: 9, kneeOut: .6, squash: 0.92, head: { drop: 1 } }, hold: 0, ball: [21, 136] },
+  { t: F(16), guide: 2, pose: { drop: 20, kneeOut: 1.5, squash: 0.84, head: { drop: 3 }, armL: guide(6, 1, -80, 1.1), armR: arm(-7, 1, 20, .6, 0, "none") }, hold: 0, ball: [21, 146] },
   // first push: four frames off the bottom, hips and ball are both already rising
-  { t: F(20), pose: { drop: 15, kneeOut: 1.2, squash: .92, armR: arm(-8, .98, 35, .7, 0, "none") }, hold: 0, ball: [21, 128] },
-  { t: F(26), guide: 3, pose: { drop: 8, kneeOut: 0.8, squash: .96, armL: guide(20, .85, -110, 1.05), armR: arm(-11, .8, 95, .85, 0, "none") }, hold: 0, ball: [20, 100] },
-  { t: F(32), pose: { drop: 2, kneeOut: 0.2, squash: 1, heel: .5, armL: guide(60, .62, -130, 1, "none", 1, .25), armR: arm(-8, .25, 160, .6, 0, "none") }, hold: .3, ball: [17, 62] },
+  { t: F(20), pose: { drop: 15, kneeOut: 1.2, squash: 0.87, head: { drop: 2.2 }, armR: arm(-8, .98, 35, .7, 0, "none") }, hold: 0, ball: [21, 133] },
+  { t: F(26), guide: 3, pose: { drop: 8, kneeOut: 0.8, squash: 0.94, head: { drop: 1 }, armL: guide(20, .85, -110, 1.05), armR: arm(-11, .8, 95, .85, 0, "none") }, hold: 0, ball: [20, 102] },
+  { t: F(32), pose: { drop: 2, kneeOut: 0.2, squash: 1, head: { drop: 0 }, heel: .5, armL: guide(60, .62, -130, 1, "none", 1, .25), armR: arm(-8, .25, 160, .6, 0, "none") }, hold: .3, ball: [17, 62] },
   { t: F(34), pose: { armL: guide(80, .7, -138, 1, "none", 1, -.2) } },
   { t: F(36), guide: 4, pose: { drop: 0, kneeOut: 0, heel: 1, lift: 0, armL: guide(100, .8, -145, 1, "guide", 1, -.6), armR: arm(5, -.3, 180, .55, 0, "set") }, hold: 1, ball: [18, 24] },
   { t: F(39), pose: { lift: 3, armL: guide(105, .95, -147, 1, "guide", 1, -1), armR: arm(5, -.45, 180, .65, 10, "set") }, hold: 1, ball: [19, 14] },
@@ -86,7 +86,7 @@ export const SHOT = [
   { t: F(63), pose: { armL: arm(166, 0.41, -164, 0.66, 0, "guide", 0.60) } },
   { t: F(64), pose: { armL: arm(166, 0.35, -160, 0.60, 0, "guide", 0.53) } },
   { t: F(65), pose: { armL: arm(166, 0.30, -152, 0.54, 0, "guide", 0.45) } },
-  { t: F(66), pose: { armL: arm(165, 0.24, -143, 0.48, 0, "guide", 0.38), drop: 17.5, kneeOut: 1.2, squash: .92, heel: 0, armR: arm(4, -.96, 180, 1, 0, "flick") } },
+  { t: F(66), pose: { armL: arm(165, 0.24, -143, 0.48, 0, "guide", 0.38), drop: 17.5, kneeOut: 1.2, squash: 0.89, head: { drop: 2 }, heel: 0, armR: arm(4, -.96, 180, 1, 0, "flick") } },
   // recovery: he rises out of the landing; the shooting arm lowers a beat behind the guide arm
   { t: F(67), pose: { armL: arm(163, 0.18, -131, 0.43, 0, "guide", 0.32) } },
   { t: F(68), pose: { armL: arm(158, 0.12, -118, 0.38, 0, "rest", 0.26) } },
@@ -96,7 +96,7 @@ export const SHOT = [
   { t: F(72), pose: { armR: arm(4, -0.92, 180, 0.96, 0, "flick", 0.95), armL: arm(19, 0.15, -59, 0.25, 0, "rest", 0.15) } },
   { t: F(73), pose: { armL: arm(16, 0.21, -44, 0.25, 0, "rest", 0.16) } },
   { t: F(74), pose: { armR: arm(2, -0.82, 175, 0.83, 0, "flick", 0.80), armL: arm(15, 0.28, -30, 0.26, 0, "rest", 0.18) } },
-  { t: F(75), pose: { armL: arm(15, 0.35, -17, 0.27, 0, "rest", 0.21), drop: 9, kneeOut: 0.6, squash: .96 } },
+  { t: F(75), pose: { armL: arm(15, 0.35, -17, 0.27, 0, "rest", 0.21), drop: 9, kneeOut: 0.6, squash: 0.95, head: { drop: 0.8 } } },
   { t: F(76), pose: { armR: arm(-1, -0.66, 163, 0.60, 0, "flick", 0.60), armL: arm(15, 0.41, -5, 0.29, 0, "rest", 0.26) } },
   { t: F(77), pose: { armR: arm(-2, -0.57, 154, 0.48, 0, "flick", 0.49), armL: arm(16, 0.48, 4, 0.32, 0, "rest", 0.32) } },
   { t: F(78), pose: { armR: arm(-5, -0.47, 144, 0.37, 0, "flick", 0.38), armL: arm(17, 0.54, 12, 0.35, 0, "rest", 0.38) } },
