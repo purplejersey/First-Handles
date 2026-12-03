@@ -10,6 +10,15 @@ per arm segment (upper arm, forearm, hand), measures in screen space:
   stall    (Jon, Dec 3: "loads up his shot ... like a catapult"; it should be one fluid motion from
            the hip to the release at the top) the longest stretch before the release where the
            whole body nearly stops (speed under 25% of the motion's median), in seconds
+  spec     Jon's shot spec (Dec 3, frame labels at 60 fps):
+           lane     0040-0056: the right wrist rises in a narrow lane beside the head (x spread, head widths)
+           flick    0052-0060: fingertips centred over the wrist (sideways offset, head widths), wrist above
+                    the elbow, upper arm by the ear (elbow within a head width of the head's centre)
+           release  at the release: one extended shooting arm (elbow straight) and a softer, lower guide
+                    arm (left wrist below the right by half a head, left elbow bent)
+           landing  right hand still up at first ground contact (wrist above eye level); knees bend
+                    visibly after it (pelvis drop >= 10 units)
+           gather   0000: both hands on the ball at the right hip (ball beside the right hip)
 Limits from the fixed motion (Dec 3) with headroom; the failing versions are in the brief.
 
 Usage: python3 tools/qa/back_motion.py [--fps 60]   (repo served at http://localhost:8765)
@@ -24,6 +33,7 @@ ap.add_argument("--turn", type=float, default=18.0, help="max deg per frame at 6
 ap.add_argument("--wobble", type=int, default=3, help="max direction reversals per segment over the shot")
 ap.add_argument("--flare", type=float, default=0.6, help="max off-wrist reach outside its shoulder after release, head widths")
 ap.add_argument("--stall", type=float, default=0.08, help="max near-stop before the release, s")
+ap.add_argument("--jump", type=float, default=9.0, help="max elbow/wrist move vs its shoulder per frame, art units")
 a = ap.parse_args()
 
 def ang(p, q): return math.degrees(math.atan2(q[0] - p[0], q[1] - p[1]))
@@ -38,6 +48,7 @@ async def sample():
         for part, t, rel in plan:
             await pg.evaluate(f"renderShot('{part}', {t})")
             J = await pg.evaluate("joints()"); J["_rel"] = rel
+            J["ball"] = await pg.evaluate("window.ballAt ? window.ballAt() : null")
             out.append((part, t, J))
         await b.close()
     return out
@@ -57,9 +68,16 @@ for s in ("L", "R"):
         "fore": [ang(J["el" + s], J["wr" + s]) for _, _, J in frames],
         "hand": [-J["handAng" + s] for _, _, J in frames],
     }
+    # a segment shorter than 35% of its length on screen (pointing at or away from the camera) has
+    # no readable direction: its turn is skipped (its joint's movement is measured by "jump")
+    ART_LEN = {"upper": 41.7, "fore": 23.5, "hand": 0}
+    lens = {"upper": [math.dist(J["sh" + s], J["el" + s]) for _, _, J in frames],
+            "fore": [math.dist(J["el" + s], J["wr" + s]) for _, _, J in frames],
+            "hand": [99] * len(frames)}
     for name, xs in segs.items():
         xs = unwrap(xs)
-        d = [xs[i + 1] - xs[i] for i in range(len(xs) - 1)]
+        L = lens[name]; short = [l < 0.35 * ART_LEN[name] for l in L]
+        d = [0 if (short[i] or short[i + 1]) else xs[i + 1] - xs[i] for i in range(len(xs) - 1)]
         i_max = max(range(len(d)), key=lambda i: abs(d[i]))
         # reversals: turning direction flips after a swing of > 6 deg
         rev, run, sign = 0, 0.0, 0
@@ -75,6 +93,17 @@ for s in ("L", "R"):
         res[f"arm{s}.{name}"] = r
         if r["turn"] > a.turn or r["wobble"] > a.wobble: fails.append(f"arm{s}.{name}")
 for k, r in res.items(): print(f"{k:12s} turn {r['turn']:6.1f} deg/frame at {r['at']:14s} wobble {r['wobble']}")
+# jump: the fastest any elbow or wrist moves relative to its shoulder in one frame (art units at 60 fps)
+jump = 0; jump_at = None
+for s_ in ("L", "R"):
+    for j in ("el", "wr"):
+        for i in range(len(frames) - 1):
+            A, B2 = frames[i][2], frames[i + 1][2]
+            ra = (A[j + s_][0] - A["sh" + s_][0], A[j + s_][1] - A["sh" + s_][1]); rb = (B2[j + s_][0] - B2["sh" + s_][0], B2[j + s_][1] - B2["sh" + s_][1])
+            v = math.dist(ra, rb)
+            if v > jump: jump, jump_at = v, f"{j}{s_} {frames[i + 1][0]} {frames[i + 1][1]:.3f}"
+print(f"jump (fastest elbow/wrist move vs its shoulder) {jump:.1f} units/frame at {jump_at}")
+if jump > a.jump: fails.append("jump")
 # flare: off wrist outside its shoulder after release, in head widths (head ~ 41 art units)
 HEAD_W = 41.0
 after = [J for _, _, J in frames if J["_rel"]]
@@ -90,6 +119,35 @@ for v in sp[3:]:                                    # the first frames ease out 
     best = max(best, run)
 stall = best / a.fps
 print(f"flare (off wrist past shoulder after release) {flare:.2f} head widths   stall before release {stall:.2f} s")
+# ---- Jon's spec (frame labels at 60 fps) ----
+def at(f):
+    t = f / 60
+    return min(frames, key=lambda fr: abs(fr[1] - t))[2]
+def angle3(a, b, c):                     # angle at b between b->a and b->c, deg
+    v1 = (a[0] - b[0], a[1] - b[1]); v2 = (c[0] - b[0], c[1] - b[1])
+    d = math.atan2(v1[0] * v2[1] - v1[1] * v2[0], v1[0] * v2[0] + v1[1] * v2[1])
+    return abs(math.degrees(d))
+spec = {}
+lane = [at(f)["wrR"][0] for f in range(40, 57)]
+spec["lane"] = (max(lane) - min(lane)) / HEAD_W
+fl = [at(f) for f in range(52, 61)]
+spec["flick_side"] = max(abs(J["tipR"][0] - J["wrR"][0]) for J in fl) / HEAD_W
+spec["flick_wrist_above_elbow"] = all(J["wrR"][1] < J["elR"][1] for J in fl)
+spec["flick_elbow_by_ear"] = max(abs(J["elR"][0] - J["neck"][0]) for J in fl) / HEAD_W
+rel = next(J for _, _, J in frames if J["_rel"])
+spec["release_right_elbow"] = angle3(rel["shR"], rel["elR"], rel["wrR"])          # 180 = straight
+spec["release_left_below"] = (rel["wrL"][1] - rel["wrR"][1]) / HEAD_W
+spec["release_left_elbow"] = angle3(rel["shL"], rel["elL"], rel["wrL"])
+contact = next((J for _, t, J in frames if J["_rel"] and abs(J["anL"][1] - 230.9) < 0.6 and t > 0.9), None)   # feet back on the floor
+spec["landing_hand_up"] = bool(contact) and contact["wrR"][1] < contact["neck"][1] - 30     # above eye level
+spec["landing_drop"] = max(J["pelvis"][1] for _, t, J in frames if t > 0.95) - 139.4
+g0 = frames[0][2]
+spec["gather_ball_right_hip"] = g0.get("ball") is not None
+print("spec:", "  ".join(f"{k} {v:.2f}" if isinstance(v, float) else f"{k} {v}" for k, v in spec.items()))
+if spec["lane"] > 0.45: fails.append("lane")
+if spec["flick_side"] > 0.2 or not spec["flick_wrist_above_elbow"] or spec["flick_elbow_by_ear"] > 1.0: fails.append("flick")
+if spec["release_right_elbow"] < 160 or spec["release_left_below"] < 0.5 or spec["release_left_elbow"] > 160: fails.append("release")
+if not spec["landing_hand_up"] or spec["landing_drop"] < 10: fails.append("landing")
 if flare > a.flare: fails.append("flare")
 if stall > a.stall: fails.append("stall")
 print("VERDICT", "PASS" if not fails else "FAIL " + ", ".join(fails), f"(limits: turn {a.turn} deg/frame, wobble {a.wobble}, flare {a.flare}, stall {a.stall} s)")

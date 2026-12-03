@@ -11,7 +11,8 @@
 
 export const BALL_R = 19;          // same ball size as the drills (motions.js R), so every ball style fits both
 
-const arm = (ua, ul, fa, fl, h = 0, hp = "rest") => ({ u: [ua, ul], f: [fa, fl], h, hp });
+const arm = (ua, ul, fa, fl, h = 0, hp = "rest", hl = 1) => ({ u: [ua, ul], f: [fa, fl], h, hp, hl });
+const F = (n) => n / 60;          // Jon's frame labels (60 fps) as timing anchors
 // hp: which hand shows (handsBack.js: set / release / follow on his right, guide on his left;
 // "rest" = the painted hanging hand; "none" = hidden behind his body). hold: 0..1, how much the ball rides in his right hand
 // (1 = at the hand's own anchor, so any ball style sits in his fingers) vs the keyed carry.
@@ -21,31 +22,50 @@ const arm = (ua, ul, fa, fl, h = 0, hp = "rest") => ({ u: [ua, ul], f: [fa, fl],
 // (Jon, Dec 3: "the arms seem to flap around randomly"; check: tools/qa/back_motion.py). Each arm
 // makes one clean move per phase: no waving back and forth.
 //
-// One fluid motion (Jon, Dec 3: "it needs to be a fluid motion: he begins with the ball from his hip
-// ... to the point where he jumps slightly and releases at the top of his shot"; it used to load at
-// the set point and wait, like a catapult; check: back_motion stall). He starts with the ball at
-// his right hip, dips as the ball comes to the middle, rises without stopping, jumps a little and
-// releases at the top of the jump. The off hand comes off the ball and folds down close to his body
-// (it used to swing out to the side; check: back_motion flare). While the ball is in front of his
-// belly and chest his hands are hidden by his body (hp "none").
+// Arms that swing forward toward the hoop and up (or back down) use a negative 2D length: from behind
+// the arm shortens to a point at the shoulder and grows the other way, flipped along its length (the
+// right picture for a forward swing: its outer side stays outer). Swinging the angle round instead
+// threw the elbow out sideways like a wing (back_motion, Dec 3).
+// Jon's shot spec (Dec 3; target: his eight-pose sheet). Right-handed, camera straight behind him.
+// One continuous motion from a two-handed gather at the right hip to a compact release above the
+// right eyebrow; frame labels at 60 fps are the timing anchors (F(n)). Checks: back_motion.py spec.
+//  0000-0016 gather and dip: both hands on the ball just in front of the right hip (hidden by his
+//            body from behind; a sliver of orange beside the hip), elbows close to the ribs, hips and
+//            knees bend together into a short dip
+//  0016-0036 lift from the hip: the ball rises the instant the legs straighten, passing the right
+//            ribs, chest and chin to the right eyebrow, behind his torso and head; the right elbow
+//            comes forward (short on screen) and under the wrist; no stop at the set point
+//  0036-0048 jump and release: heels up, off the floor, right arm extends up and slightly forward;
+//            the left hand stays on the ball until the right elbow straightens, then opens; release
+//            near the apex (F(46))
+//  0048-0064 wrist flick and hold: forearm and fingers aimed at the hoop (into the screen): the hand
+//            folds toward it, so from behind it shortens with the fingertips over the wrist (hl),
+//            wrist above the elbow, upper arm by the ear; the left hand stays by the face, then
+//            relaxes first; the shooting hand holds as the feet come down
+//  0064-0096 land and recover: forefeet near the takeoff point, knees bend to absorb, right hand
+//            still up at first contact, then the arm folds down as he straightens to a ready stance
 export const GATHER = [];        // (kept for older callers: the shot is one motion now)
 
 export const SHOT = [
-  { t: 0.00, guide: 1, pose: { drop: 0, squash: 1, armL: arm(20, 1, 18, 1, 0, "rest"), armR: arm(-12, 1, 30, .55, 0, "none") }, hold: 0, ball: [28, 140] },
-  { t: 0.16, pose: { drop: 10, kneeOut: 4, squash: .95, armL: arm(12, .98, -30, .75, 0, "none"), armR: arm(-5, .98, 40, .65, 0, "none") }, hold: 0, ball: [14, 145] },
-  { t: 0.30, guide: 3, pose: { drop: 18, kneeOut: 8, squash: .9, armL: arm(8, .97, -60, .9, 0, "none"), armR: arm(-8, .97, 70, .9, 0, "none") }, hold: 0, ball: [6, 128] },
-  { t: 0.44, guide: 5, pose: { drop: 6, kneeOut: 3, squash: .97, armL: arm(32, .85, -100, 1.1, 0, "none"), armR: arm(-32, .85, 100, 1.1, 0, "none") }, hold: 0, ball: [8, 86] },
-  { t: 0.54, guide: 6, pose: { drop: 0, kneeOut: 0, squash: 1, lift: 1, armL: arm(58, .55, -118, 1.1, 0, "none"), armR: arm(-58, .6, 145, 1, 0, "none") }, hold: 0, ball: [16, 50] },
-  { t: 0.64, guide: 8, pose: { lift: 4, squash: 1.01, armL: arm(70, .32, -120, 1.1, 0, "guide"), armR: arm(-100, .3, 180, .9, 0, "set") }, hold: 1, ball: [31, 25] },
-  { t: 0.74, guide: 10, pose: { lift: 10, squash: 1.02, armL: arm(130, .7, -172, 1, 0, "guide"), armR: arm(-140, .7, 180, .95, 30, "release") }, hold: 1, ball: [24, 2] },
-  { t: 0.82, guide: 12, release: true, pose: { lift: 13, squash: 1.02, head: { drop: -1 }, armL: arm(138, .78, -185, .85, 0, "guide"), armR: arm(-165, .95, 180, 1, 30, "release") }, hold: 1, ball: [14, -22] },
-  { t: 0.94, guide: 13, pose: { lift: 9, armL: arm(128, .78, -165, .8, 0, "guide"), armR: arm(-166, .95, 179, 1, 0, "follow") } },
-  // both arms come down by folding in close to his body (behind his head and back): no flare, no flip
-  { t: 1.06, guide: 14, pose: { lift: 2, squash: 1, head: { drop: 0 }, armL: arm(80, .45, -95, .7), armR: arm(-168, .95, 178, .95, 0, "follow") } },
-  { t: 1.12, guide: 15, pose: { lift: 0, drop: 8, kneeOut: 3, squash: .96, armL: arm(40, .75, -50, .8), armR: arm(-215, .45, 135, .55, 0, "follow") } },
-  { t: 1.20, pose: { armL: arm(30, .92, -10, .9), armR: arm(-285, .3, 65, .4) } },
-  { t: 1.30, pose: { drop: 3, armL: arm(24, .98, 12, .98), armR: arm(-345, .65, 0, .6) } },
-  { t: 1.60, guide: 16, pose: { drop: 0, kneeOut: 0, squash: 1, stance: 2, armL: arm(23, 1, 18, 1), armR: arm(-382, 1, -18.7, 1) } },
+  { t: F(0), guide: 1, pose: { drop: 0, squash: 1, armL: arm(6, 1, -80, 1.1, 0, "none"), armR: arm(-8, 1, 15, .55, 0, "none") }, hold: 0, ball: [21, 140] },
+  { t: F(8), pose: { drop: 8, kneeOut: 3, squash: .97 }, hold: 0, ball: [21, 146] },
+  { t: F(16), guide: 2, pose: { drop: 16, kneeOut: 7, squash: .92, armL: arm(5, 1, -82, 1.1, 0, "none"), armR: arm(-7, 1, 20, .6, 0, "none") }, hold: 0, ball: [21, 152] },
+  { t: F(22), pose: { drop: 10, kneeOut: 4, squash: .95, armL: arm(12, .9, -95, 1.1, 0, "none"), armR: arm(-10, .95, 60, .8, 0, "none") }, hold: 0, ball: [20, 116] },
+  { t: F(28), guide: 3, pose: { drop: 4, kneeOut: 1, squash: .99, armL: arm(12, .4, -118, 1.1, 0, "none"), armR: arm(-12, .75, 120, .9, 0, "none") }, hold: 0, ball: [17, 86] },
+  // elbows travel forward and up: through the shoulder point, no sideways sweep
+  { t: F(32), pose: { drop: 1, kneeOut: 0, squash: 1, armL: arm(-12, -.18, -134, 1.05, 0, "none"), armR: arm(-8, .25, 165, .6, 0, "none") }, hold: .5, ball: [16, 56] },
+  { t: F(36), guide: 4, pose: { drop: 0, lift: 2, armL: arm(-25, -.45, -145, 1.05, 0, "guide"), armR: arm(5, -.3, 180, .55, 0, "set") }, hold: 1, ball: [18, 22] },
+  { t: F(42), pose: { lift: 8, squash: 1.01, armL: arm(-25, -.6, -150, 1, 0, "guide"), armR: arm(5, -.62, 180, .8, 20, "release") }, hold: 1, ball: [20, 0] },
+  { t: F(46), guide: 5, release: true, pose: { lift: 12, squash: 1.02, head: { drop: -1 }, armL: arm(-50, -.62, -150, .75, 0, "guide"), armR: arm(5, -.95, 180, .97, 20, "release") }, hold: 1, ball: [16, -18] },
+  { t: F(52), guide: 6, pose: { lift: 9, armL: arm(-55, -.62, -145, .75, 0, "guide"), armR: arm(4, -.95, 180, 1, 0, "release", .45) } },
+  // the left hand relaxes first: it comes down in front of him, through the shoulder point
+  { t: F(58), pose: { lift: 4, head: { drop: 0 }, armL: arm(-30, -.35, -105, .72), armR: arm(4, -.95, 180, 1, 0, "release", .45) } },
+  { t: F(64), guide: 7, pose: { lift: 0, drop: 2, squash: 1, armL: arm(5, .3, -70, .78), armR: arm(4, -.95, 180, 1, 0, "release", .45) } },
+  // the shooting arm comes down in front of him (toward the hoop) as he straightens
+  { t: F(72), pose: { drop: 14, kneeOut: 6, squash: .93, armL: arm(22, .82, -25, .9), armR: arm(2, -.6, 175, .85, 0, "release", .6) } },
+  { t: F(80), pose: { drop: 9, kneeOut: 4, squash: .96, armL: arm(25, .96, 5, .97), armR: arm(-4, -.05, 120, .5) } },
+  { t: F(88), pose: { drop: 4, kneeOut: 2, squash: .99, armR: arm(-14, .62, 40, .6) } },
+  { t: F(96), guide: 8, pose: { drop: 0, kneeOut: 0, squash: 1, stance: 2, armL: arm(23, 1, 18, 1), armR: arm(-22, 1, -18.7, 1) } },
 ];
 export const RELEASE_T = SHOT.find((k) => k.release).t;
 

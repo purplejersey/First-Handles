@@ -20,9 +20,12 @@
   const refs = backRigRefs(s), ballEl = s.querySelector(".ballpos");
   let J = {};
   const parts = { gather: GATHER, shot: SHOT };
+  let lastBall = null;
+  window.ballAt = () => lastBall;
   function draw({ pose, ball, hold }) {
     J = poseBack(refs, pose);
     if (ball && hold > 0 && J.ballR) ball = [ball[0] + (J.ballR[0] - ball[0]) * hold, ball[1] + (J.ballR[1] - ball[1]) * hold];
+    lastBall = ball || null;
     if (ball) ballEl.setAttribute("transform", `translate(${ball[0]},${ball[1]})`);
     ballEl.style.display = ball ? "" : "none";
   }

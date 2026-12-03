@@ -166,6 +166,7 @@ export function applyBackTeamColors(svgRoot, colors = teamColors()) {
 //          h: hand turn relative to the forearm
 // Positions come out in the art's frame (pelvis x 0, floor y 258).
 const DEG = 180 / Math.PI;
+const HAND_LEN = 24;            // wrist to fingertips, art units (shot hands and the painted hand)
 const segAngle = (dx, dy) => Math.atan2(-dx, dy) * DEG;
 const dirOf = (a) => [-Math.sin(a / DEG), Math.cos(a / DEG)];   // unit vector of a bone at angle a
 const r2 = (n) => Math.round(n * 100) / 100;
@@ -247,7 +248,12 @@ export function poseBack(refs, pose) {
     set("upper" + s, boneT(sh, ua, ul, P["upper" + s].rest));
     set("fore" + s, boneT(el, fa, fl, P["fore" + s].rest));
     set("elbowDisc" + s, `translate(${r2(el[0])},${r2(el[1])})`);
-    set("hand" + s, `translate(${r2(wr[0])},${r2(wr[1])}) rotate(${r2(fa + (arm.h || 0) - P["hand" + s].rest)})`);
+    // hl: hand length on screen. A wrist flexing toward the hoop (into the screen) shows the back of
+    // the hand foreshortened with the fingertips over the wrist (Jon's flick, Dec 3), so the hand
+    // shortens along itself instead of drooping sideways.
+    const hl = arm.hl ?? 1, ha = fa + (arm.h || 0);
+    set("hand" + s, `translate(${r2(wr[0])},${r2(wr[1])}) rotate(${r2(ha)}) scale(1,${r2(hl)}) rotate(${r2(-P["hand" + s].rest)})`);
+    { const d = dirOf(ha); J["tip" + s] = [wr[0] + d[0] * HAND_LEN * hl, wr[1] + d[1] * HAND_LEN * hl]; }
     Object.assign(J, { ["sh" + s]: sh, ["el" + s]: el, ["wr" + s]: wr, ["handAng" + s]: fa + (arm.h || 0) });
     // which hand shows: arm.hp; arm.hpFrom + arm.mix (0..1) only blend where the held ball sits
     const hp = arm.hp || "rest", from = arm.hpFrom || hp, mix = arm.mix ?? 1;
@@ -261,8 +267,10 @@ export function poseBack(refs, pose) {
     const anchor = (name) => {
       const hv = HANDS_BACK[name];
       if (!hv || !hv.ball) return null;
-      const ang = (fa + (arm.h || 0) - hv.rest) / DEG, c = Math.cos(ang), sn = Math.sin(ang);
-      return [wr[0] + hv.ball[0] * c - hv.ball[1] * sn, wr[1] + hv.ball[0] * sn + hv.ball[1] * c];
+      // same transform as the hand drawing: turn the art's forearm to straight down, shorten, turn to the forearm
+      const r0 = -hv.rest / DEG, x0 = hv.ball[0] * Math.cos(r0) - hv.ball[1] * Math.sin(r0), y0 = (hv.ball[0] * Math.sin(r0) + hv.ball[1] * Math.cos(r0)) * hl;
+      const r1 = ha / DEG;
+      return [wr[0] + x0 * Math.cos(r1) - y0 * Math.sin(r1), wr[1] + x0 * Math.sin(r1) + y0 * Math.cos(r1)];
     };
     const aTo = anchor(hp), aFrom = anchor(from) || aTo;
     if (aTo) J["ball" + s] = hp === from ? aTo : [aFrom[0] + (aTo[0] - aFrom[0]) * mix, aFrom[1] + (aTo[1] - aFrom[1]) * mix];
