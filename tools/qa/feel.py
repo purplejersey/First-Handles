@@ -457,6 +457,9 @@ async def main_async(drill, out):
         res["arm_hidden"] = await arm_hidden(pg)
         res["spurs"] = await spurs(pg)
         res["shoulders"] = await shoulder_drop(pg)
+        import bounds as _bounds   # layer bounds map (docs/LAYER_BOUNDS.md)
+        v, detail = _bounds.verdict_of(await _bounds.measure(pg, [i / 16 for i in range(16)]))
+        res["bounds"] = {"value": detail, "verdict": v}
         await pg.close()
         res.update(await render_checks(b, drill))
         await b.close()

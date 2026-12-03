@@ -25,7 +25,7 @@ python3 -m http.server 8765    # from the repo root
 ES modules won't load from `file://`.
 
 ## Testing
-- **Before showing Jon any animation change, follow `docs/ANIMATION_QA.md`:** run `python3 tools/qa/review.py <drill>`, read `report.txt` (VERDICT must be PASS, no FEEL fails), then score `eye_test.md` by looking at the pack (keys, joints, realsize, colors, half-speed clip). When Jon spots a problem the playbook missed, add a check for it first, then fix it. Read the "Animation rules learned" section of `docs/BRIEF.md` first.
+- **Before showing Jon any animation change, follow `docs/ANIMATION_QA.md`:** run `python3 tools/qa/review.py <drill>`, read `report.txt` (VERDICT must be PASS, no FEEL fails), then score `eye_test.md` by looking at the pack (keys, joints, realsize, colors, half-speed clip). When Jon spots a problem the playbook missed, add a check for it first, then fix it. Read the "Animation rules learned" section of `docs/BRIEF.md` first, and `docs/LAYER_BOUNDS.md` before adding a piece of art, attire or a new move.
 - Headless checks live in `tools/test/` (Python + Playwright + Chrome). See `tools/README.md`.
   - `screens.py` screenshots every screen at phone and laptop sizes.
   - `app_check.py` checks drill fit at 9 sizes, motion, freeze on Lost it, reduced motion and frame cost.
