@@ -1,0 +1,40 @@
+<!doctype html>
+<!-- Shot motion studio: the back puppet posed by shotMotion.js. Serve the repo root.
+     Hooks for QA scripts: renderShot("gather"|"shot", t), renderKey("gather"|"shot", i), joints(). -->
+<html><head><meta charset="utf-8"><title>Shot studio</title>
+<style>
+  @font-face { font-family: "Anton"; src: url("../../assets/fonts/anton.woff") format("woff"); }
+  :root { --display: "Anton", Impact, sans-serif; --jersey: #4B2E83; --jersey-trim: #DFF21B; }
+  html, body { margin: 0; background: #15111f; }
+  svg { display: block; width: 100vw; height: 100vh; }
+</style></head>
+<body>
+<svg id="s" viewBox="-150 -60 300 330" preserveAspectRatio="xMidYMid meet"></svg>
+<script type="module">
+  import { backAvatarMarkup, backRigRefs, poseBack, restPoseBack, applyBackTeamColors } from "../../js/components/avatarBack.js";
+  import { GATHER, SHOT, BALL_R, RELEASE_T, sampleKeys } from "../../js/components/shotMotion.js";
+  import { ballSprite } from "../../js/components/ball.js";
+  const q = new URLSearchParams(location.search);
+  const s = document.getElementById("s");
+  s.innerHTML = `<rect x="-150" y="258" width="300" height="1" fill="#555"/>` + backAvatarMarkup({ number: q.get("num") ?? "23", name: q.get("name") ?? "", slot: `<g class="ballpos">${ballSprite(BALL_R)}</g>` });
+  const refs = backRigRefs(s), ballEl = s.querySelector(".ballpos");
+  let J = {};
+  const parts = { gather: GATHER, shot: SHOT };
+  function draw({ pose, ball }) {
+    J = poseBack(refs, pose);
+    if (ball) ballEl.setAttribute("transform", `translate(${ball[0]},${ball[1]})`);
+    ballEl.style.display = ball ? "" : "none";
+  }
+  window.renderShot = (part, t) => {
+    const r = sampleKeys(parts[part], t, restPoseBack());
+    if (part === "shot" && t > RELEASE_T + 1e-6) r.ball = null;      // in flight: the game draws it
+    draw(r);
+  };
+  window.renderKey = (part, i) => window.renderShot(part, parts[part][i].t);
+  window.joints = () => J;
+  window.keys = () => Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, v.map((x) => ({ t: x.t, guide: x.guide }))]));
+  window.renderShot("gather", 0);
+  const done = q.get("jersey") ? applyBackTeamColors(s, { jersey: q.get("jersey"), trim: q.get("trim") || "#fff" }) : Promise.resolve();
+  Promise.all([done, document.fonts.ready]).then(() => { window.ready = true; });
+</script>
+</body></html>

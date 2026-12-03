@@ -12,14 +12,14 @@
 // (they reach forward, away from us), head, legs, shorts, and the jersey on top, so the
 // collar covers the neck and the armhole straps cover the tops of the arms.
 
-import { PIECES_BACK as P, BACK_BODY as B, BACK_PRINT, RECOLOR_REFS_BACK } from "./puppetRigBack.js";
+import { PIECES_BACK as P, BACK_BODY as B, BACK_PRINT, RECOLOR_REFS_BACK, BACK_JOINTS } from "./puppetRigBack.js";
 import { jerseyNumberSVG } from "./jerseyNumber.js";
 import { recolorImage, teamColors } from "./recolor.js";
 
 const ASSET = (name) => new URL(`../../assets/avatar/back/${name}.webp`, import.meta.url).href;
 
 // Which joint each piece hangs on.
-const PIVOT = { head: "neck", torso: "pelvis", hips: "pelvis" };
+const PIVOT = { head: "neck", torso: "pelvis", hips: "pelvis", pitL: "pelvis", pitR: "pelvis" };
 for (const s of ["L", "R"]) {
   Object.assign(PIVOT, {
     ["upper" + s]: "sh" + s, ["fore" + s]: "el" + s, ["hand" + s]: "wr" + s,
@@ -28,6 +28,7 @@ for (const s of ["L", "R"]) {
 }
 
 export const BACK_ORDER = [
+  "pitL", "pitR",                     // side of the body at the armpits (rides on the torso, under the arms)
   "upperL", "upperR", "foreL", "foreR", "handL", "handR",
   "head",
   "thighL", "thighR", "shinL", "shinR", "footL", "footR",
@@ -95,14 +96,25 @@ function numberMarkup(number) {
 export function backAvatarMarkup({ number = "", name = "", slot = "", gear = {} } = {}) {
   const fill = (id) => (id === "print" ? `${nameMarkup(name)}${numberMarkup(number)}` : gear[id] || "");
   const slots = (ids = []) => ids.map((id) => `<g data-slot="${id}">${fill(id)}</g>`).join("");
-  const parts = BACK_ORDER.map((n) => {
+  const parts = BACK_ORDER.filter((n) => P[n]).map((n) => {
     const [jx, jy] = B[PIVOT[n]];
     const g = GEAR_SLOTS[n] || {};
     const img = g.replace && gear[g.replace] ? `<g data-slot="${g.replace}">${gear[g.replace]}</g>` : pieceImage(n);
     const scale = n === "head" ? ` scale(${HEAD_SCALE_BACK})` : "";
-    return `<g data-j="${n}" transform="translate(${jx},${jy})${scale}">${slots(g.under)}${img}${slots(g.over)}</g>`;
+    const piece = `<g data-j="${n}" transform="translate(${jx},${jy})${scale}">${slots(g.under)}${img}${slots(g.over)}</g>`;
+    return n === "upperR" ? piece + elbowDisc("L") + elbowDisc("R") : piece;   // discs between upper arms and forearms
   }).join("");
   return `<g class="avb"><g data-slot="ball">${slot || gear.ball || ""}</g>${parts}</g>`;
+}
+
+// Skin-tone disc at the elbow (measured from the art), shaded like the front puppet's, so a
+// sharp bend never shows the chopped corner where the upper arm and forearm fade out.
+function elbowDisc(side) {
+  const { r, color } = BACK_JOINTS["el" + side];
+  const [x, y] = B["el" + side];
+  return `<g data-j="elbowDisc${side}" transform="translate(${x},${y})"><defs><radialGradient id="avb-el-${side}" cx="0.45" cy="0.42" r="0.6">
+      <stop offset="0" stop-color="${color}"/><stop offset="0.75" stop-color="${color}"/><stop offset="1" stop-color="${color}" stop-opacity="0.85"/>
+    </radialGradient></defs><circle r="${r}" fill="url(#avb-el-${side})"/></g>`;
 }
 
 /** Put gear markup into a slot (or clear it with ""), in that piece's art frame. */
@@ -128,4 +140,99 @@ export function applyBackTeamColors(svgRoot, colors = teamColors()) {
       .catch(() => {});
   });
   return Promise.all(jobs);
+}
+
+// ---------- posing ----------
+// A back pose (all optional; units are the rig's, angles in degrees):
+//   drop   pelvis down (dip), lift: whole body up (jump), sway: pelvis sideways
+//   squash torso height (forward lean foreshortens the back from behind), tilt: torso turn
+//   head   { tilt, drop }   kneeOut: knees apart (squat), stance: feet apart (+ = wider)
+//   armL / armR { u: [angle, len], f: [angle, len], h: angle }   upper arm, forearm, hand
+//          angle: bone direction (0 = straight down, + = toward screen left, - = screen right)
+//          len: 2D length / art length (an arm reaching toward the hoop foreshortens)
+//          h: hand turn relative to the forearm
+// Positions come out in the art's frame (pelvis x 0, floor y 258).
+const DEG = 180 / Math.PI;
+const segAngle = (dx, dy) => Math.atan2(-dx, dy) * DEG;
+const dirOf = (a) => [-Math.sin(a / DEG), Math.cos(a / DEG)];   // unit vector of a bone at angle a
+const r2 = (n) => Math.round(n * 100) / 100;
+const len = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1]];
+
+const ART = {
+  upperL: len(B.shL, B.elL), upperR: len(B.shR, B.elR), foreL: len(B.elL, B.wrL), foreR: len(B.elR, B.wrR),
+  thighL: len(B.hipL, B.knL), thighR: len(B.hipR, B.knR), shinL: len(B.knL, B.anL), shinR: len(B.knR, B.anR),
+};
+/** The art's own pose, as a pose object (everything at rest). */
+export function restPoseBack() {
+  const arm = (s) => {
+    const sh = B["sh" + s], el = B["el" + s], wr = B["wr" + s];
+    return { u: [segAngle(...sub(el, sh)), 1], f: [segAngle(...sub(wr, el)), 1], h: 0 };
+  };
+  return { drop: 0, lift: 0, sway: 0, squash: 1, tilt: 0, head: { tilt: 0, drop: 0 }, kneeOut: 0, stance: 0, armL: arm("L"), armR: arm("R") };
+}
+
+/** Collect the joint groups once, so posing each frame is cheap. */
+export function backRigRefs(svgRoot) {
+  const refs = {};
+  svgRoot.querySelectorAll(".avb [data-j]").forEach((el) => { refs[el.dataset.j] = el; });
+  return refs;
+}
+
+// transform for a piece hung at `p`, its bone turned to `a` and stretched to `s` along itself
+const boneT = (p, a, s, rest) => `translate(${r2(p[0])},${r2(p[1])}) rotate(${r2(a)}) scale(1,${r2(s)}) rotate(${r2(-rest)})`;
+
+/**
+ * Pose the back puppet. Returns the joint positions (for the ball, shadow and checks).
+ */
+export function poseBack(refs, pose) {
+  const P0 = restPoseBack();
+  const q = { ...P0, ...pose, head: { ...P0.head, ...(pose.head || {}) } };
+  const set = (k, t) => refs[k] && refs[k].setAttribute("transform", t);
+  const J = {};
+
+  // pelvis, hips (shorts move rigidly with the pelvis)
+  const pel = [B.pelvis[0] + q.sway, B.pelvis[1] + q.drop - q.lift];
+  J.pelvis = pel;
+  set("hips", `translate(${r2(pel[0])},${r2(pel[1])}) rotate(${r2(q.tilt * 0.4)})`);
+
+  // torso: turns about the pelvis and shortens with lean; shoulders and neck ride on it
+  const tc = Math.cos(q.tilt / DEG), ts = Math.sin(q.tilt / DEG);
+  const onTorso = (pt) => {
+    const dx = pt[0] - B.pelvis[0], dy = (pt[1] - B.pelvis[1]) * q.squash;
+    return [pel[0] + dx * tc - dy * ts, pel[1] + dx * ts + dy * tc];
+  };
+  const torsoT = `translate(${r2(pel[0])},${r2(pel[1])}) rotate(${r2(q.tilt)}) scale(1,${r2(q.squash)})`;
+  set("torso", torsoT); set("pitL", torsoT); set("pitR", torsoT);
+  J.neck = onTorso(B.neck);
+  set("head", `translate(${r2(J.neck[0])},${r2(J.neck[1] + q.head.drop)}) rotate(${r2(q.tilt + q.head.tilt)}) scale(${HEAD_SCALE_BACK})`);
+
+  // legs: ankles stay planted (or rise with the jump); the dip is taken up in depth, so the
+  // thigh foreshortens and the shin stays near upright; knees can spread for a squat
+  for (const s of ["L", "R"]) {
+    const side = s === "L" ? -1 : 1;
+    const hip = [pel[0] + (B["hip" + s][0] - B.pelvis[0]), pel[1]];
+    const an = [B["an" + s][0] + side * q.stance, B["an" + s][1] - q.lift];
+    const restShin = sub(B["kn" + s], B["an" + s]);                  // ankle -> knee in the art
+    const kn = [an[0] + restShin[0] + side * q.kneeOut, an[1] + restShin[1] * (1 - 0.12 * Math.max(0, q.drop) / 20)];
+    const th = sub(kn, hip), sh = sub(an, kn);
+    set("thigh" + s, boneT(hip, segAngle(...th), Math.hypot(...th) / ART["thigh" + s], P["thigh" + s].rest));
+    set("shin" + s, boneT(kn, segAngle(...sh), Math.hypot(...sh) / ART["shin" + s], P["shin" + s].rest));
+    set("foot" + s, `translate(${r2(an[0])},${r2(an[1])})`);
+    Object.assign(J, { ["hip" + s]: hip, ["kn" + s]: kn, ["an" + s]: an });
+  }
+
+  // arms: hung from the shoulders on the torso, each bone at its keyed angle and 2D length
+  for (const s of ["L", "R"]) {
+    const arm = q["arm" + s], sh = onTorso(B["sh" + s]);
+    const ua = arm.u[0], ul = arm.u[1], fa = arm.f[0], fl = arm.f[1];
+    const du = dirOf(ua), el = [sh[0] + du[0] * ART["upper" + s] * ul, sh[1] + du[1] * ART["upper" + s] * ul];
+    const df = dirOf(fa), wr = [el[0] + df[0] * ART["fore" + s] * fl, el[1] + df[1] * ART["fore" + s] * fl];
+    set("upper" + s, boneT(sh, ua, ul, P["upper" + s].rest));
+    set("fore" + s, boneT(el, fa, fl, P["fore" + s].rest));
+    set("elbowDisc" + s, `translate(${r2(el[0])},${r2(el[1])})`);
+    set("hand" + s, `translate(${r2(wr[0])},${r2(wr[1])}) rotate(${r2(fa + (arm.h || 0) - P["hand" + s].rest)})`);
+    Object.assign(J, { ["sh" + s]: sh, ["el" + s]: el, ["wr" + s]: wr, ["handAng" + s]: fa + (arm.h || 0) });
+  }
+  return J;
 }

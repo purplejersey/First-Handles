@@ -136,22 +136,57 @@ armL = component(side, J["elL"]); armR = component(side, J["elR"])
 def ramp(t, t0, t1): return np.clip((t - t0) / (t1 - t0), 0, 1)
 def seg_angle(a, b): return math.degrees(math.atan2(-(b[0] - a[0]), b[1] - a[1]))
 def fill_hidden(vis, extend):
-    """Paint the hidden extension (under another piece) from the nearest solid piece pixel."""
-    src = vis & ndi.binary_erosion(vis, iterations=3)
+    """Paint the hidden extension (under another piece) from the piece's own solid colour:
+    sampled well inside (clear of the outline's dark shading), then smoothed into an even
+    tone, so a turned limb never shows streaks where it comes out from under the jersey."""
+    src = vis & ndi.binary_erosion(vis, iterations=7)
+    if src.sum() < 50: src = vis & ndi.binary_erosion(vis, iterations=3)
     if src.sum() < 50: src = vis
     _, (iy, ix) = ndi.distance_transform_edt(~src, return_indices=True)
-    out = rgb.copy(); m = extend & ~vis; out[m] = rgb[iy[m], ix[m]]; return out
+    out = rgb.copy(); m = extend & ~vis
+    fillc = rgb[iy, ix]
+    w = ndi.gaussian_filter(m.astype(np.float32), 5) + 1e-6
+    for c in range(3):
+        sm = ndi.gaussian_filter(np.where(m, fillc[..., c], 0).astype(np.float32), 5) / w
+        out[..., c] = np.where(m, sm, out[..., c])
+    return out
+
+def shrink(ext, vis, px=2):
+    """Pull a hidden extension's outer edge in, so it never reaches the soft outline of the
+    piece that covers it (that edge showed as dark whiskers, Dec 3); keep the join with vis."""
+    return ext & ndi.binary_erosion(ext | vis, iterations=px)
+
 pieces, FILL = {}, {}
 REFS = {}
 def save(name, colors, a, pivot, rest=0.0, recolor=False, fill=None):
     a = np.clip(a, 0, 1)
     if name[:4] in ("uppe", "fore", "hand", "head"):   # head: collar pixels would peek out once the head is scaled
+        # keep only the limb's solid body: thin strands (outline pixels of the jersey and shorts
+        # stripes that touched the limb) would trail along when it moves (Dec 3)
+        core = ndi.binary_opening(a > 0.3, iterations=3)
+        lab, k = ndi.label(core)
+        if k > 1:
+            sizes = ndi.sum(core, lab, range(1, k + 1)); core = lab == (1 + int(np.argmax(sizes)))
+        a = a * (ndi.binary_dilation(core, iterations=3) & (a > 0))
         # arms aren't recoloured: drop strap / shorts-stripe pixels they picked up (lime, its
         # olive shadow line, purple); the jersey and shorts pieces draw that trim themselves
         c = colors.astype(np.float32); r_, g_, b_ = c[..., 0], c[..., 1], c[..., 2]
         trimc = ((g_ > r_ - 10) & (g_ > b_ + 50)) | ((np.minimum(r_, g_) > b_ + 30) & (np.abs(r_ - g_) < 30)) | ((b_ > g_ + 25) & (g_ < 110))
-        trimc = ndi.binary_dilation(trimc, iterations=1)
-        a = a * ~trimc
+        # plus the strip that touched the jersey: the painting's contact shadow lives there and
+        # stays on the limb when it turns (dark lines and whiskers, Dec 3)
+        touch = ndi.binary_dilation(cloth, iterations=4)
+        bad = (ndi.binary_dilation(trimc, iterations=1) | touch) & (a > 0)
+        # repaint with the limb's own skin, sampled clear of the strip and smoothed (never cut
+        # them out: a hole along the old strap line shows as a dark slit as the arm turns)
+        good = (a > 0.5) & ~ndi.binary_dilation(bad, iterations=3)
+        if good.sum() > 50:
+            _, (iy, ix) = ndi.distance_transform_edt(~good, return_indices=True)
+            fillc = colors[iy, ix].astype(np.float32)
+            w = ndi.gaussian_filter(bad.astype(np.float32), 4) + 1e-6
+            colors = colors.astype(np.float32).copy()
+            for c in range(3):
+                sm = ndi.gaussian_filter(np.where(bad, fillc[..., c], 0), 4) / w
+                colors[..., c] = np.where(bad, sm, colors[..., c])
     ys, xs = np.where(a > 0.01)
     x0, x1, y0, y1 = max(xs.min() - 2, 0), xs.max() + 3, max(ys.min() - 2, 0), ys.max() + 3
     rgba = np.dstack([colors, a[..., None] * 255])[y0:y1, x0:x1].astype(np.uint8)
@@ -193,6 +228,7 @@ neck_ext = np.zeros_like(head_vis)
 for x in neck_cols:
     neck_ext[collar_y - 6: collar_y + 70, x] = True
 neck_ext &= ~head_vis
+neck_ext = shrink(neck_ext, head_vis)
 cols = fill_hidden(head_vis, neck_ext)
 # soften the hidden neck's sides only: blur it together with the head so the seam row stays solid
 a_head = np.maximum(alpha * head_vis, neck_ext * ndi.gaussian_filter((neck_ext | head_vis).astype(np.float32), 1.2).clip(0, 1))
@@ -212,6 +248,7 @@ shorts_vis = cloth & fig & ~torso_vis & (yy > 760) & (yy < 1120)
 crotch_y = 985
 hips_vis = shorts_vis & (yy < crotch_y)
 hips_ext = poly([(360, 780), (716, 780), (720, crotch_y), (356, crotch_y)]) & torso_vis   # the waistband under the jersey
+hips_ext = shrink(hips_ext, hips_vis)
 cols = fill_hidden(hips_vis, hips_ext)
 save("hips", cols, alpha * hips_vis + hips_ext * (1 - alpha * hips_vis), J["pelvis"], recolor=True, fill=hips_ext)
 
@@ -228,6 +265,7 @@ for sd in ("L", "R"):
     edge_in = ndi.distance_transform_edt(legfig)
     th &= ~((edge_in < KNEE_TUCK * ramp(ts, 2, 10)) & (ts > 0))
     top_ext = legfig & poly([(hip[0] - 120, crotch_y - 150), (hip[0] + 120, crotch_y - 150), (hip[0] + 120, crotch_y), (hip[0] - 120, crotch_y)]) & hips_vis
+    top_ext = shrink(top_ext, th)
     cols = fill_hidden(th, top_ext)
     a_th = np.maximum(alpha * th, top_ext * 1.0)
     save("thigh" + sd, cols, a_th, hip, seg_angle(hip, kn), recolor=True, fill=top_ext)
@@ -242,13 +280,53 @@ for sd in ("L", "R"):
 for sd, arm in (("L", armL), ("R", armR)):
     shp, el, wr = J["sh" + sd], J["el" + sd], J["wr" + sd]
     tu, ou, Lu = proj(shp, el); tf, of, Lf = proj(el, wr)
-    up = arm & (tu < Lu + 16)
-    # top of the arm runs up under the jersey's armhole strap: hidden extension
-    up_ext = poly([(shp[0] - 60, shp[1] - 70), (shp[0] + 60, shp[1] - 70), (shp[0] + 60, shp[1] + 40), (shp[0] - 60, shp[1] + 40)]) & torso_vis
-    up_ext &= ndi.binary_dilation(arm, iterations=30)
+    yy1, xx1 = np.ogrid[:img.shape[0], :img.shape[1]]
+    disc = lambda c, r: (xx1 - c[0]) ** 2 + (yy1 - c[1]) ** 2 <= r ** 2
+    # elbow end: rounded to the arm's width at the joint (a straight cut showed on sharp bends)
+    el_r = float(ndi.distance_transform_edt(arm)[el[1] - 12: el[1] + 13, el[0] - 12: el[0] + 13].max())
+    up = arm & ((tu < Lu) | disc(el, el_r))
+    # the top of the arm runs up under the strap as a ball joint: a disc the arm's width centred
+    # on the shoulder, so it looks the same at any angle (a rectangle swung out under the
+    # armpit as a flat block once the arm was raised, Dec 3)
+    sh_r = float(ndi.distance_transform_edt(up)[int(shp[1] + 0.3 * (el[1] - shp[1])), :].max())
+    ball = disc(shp, sh_r * 1.0)
+    up_ext = ball & ~up
+    # near the shoulder the painted edge is a cut line through skin (where the arm met the
+    # jersey): smooth the outline there into one clean curve with the ball (ragged armpit, Dec 3)
+    near = disc(shp, sh_r * 2.8)
+    clean = ndi.gaussian_filter((up | ball).astype(np.float32), 2.5) > 0.5
+    up_clean = (up & ~near) | (clean & near & (tu < Lu))
+    up_ext = up_ext | (up_clean & ~up)
+    up = up & up_clean
+    # around the shoulder: only skin counts as arm art (the strap's dark outline came along
+    # and showed as a seam line), and a strong cleanup drops the armpit fold of the torso side
+    # (a ~20 px strand; the arm itself is ~80 px wide and survives, Dec 3)
+    skin_px = (R > G + 12) & (R > 120)                 # shaded skin passes; the strap's olive outline (R ~ G) doesn't
+    up_before = up.copy()
+    up = (up & ~near) | (up & near & skin_px)
+    core = ndi.binary_opening(up | up_ext, iterations=14)
+    lab, k = ndi.label(core)
+    if k > 1: core = lab == (1 + int(np.argmax(ndi.sum(core, lab, range(1, k + 1)))))
+    keep = (~near) | ndi.binary_dilation(core, iterations=1)
+    up &= keep; up_ext &= keep
+    up_ext |= ball & near & ~up
+    # the skin the cleanup dropped is the side of his body (armpit), seen between the arm and the
+    # strap at rest: it becomes its own piece riding on the torso, under the arms (like the
+    # front puppet's pit pieces), so the gap is filled whichever way the arm moves (Dec 3)
+    pit = up_before & ~up & ~up_ext & near & (tu > 0.25 * Lu) & (R > G + 30) & (R > 150)   # real skin, below the joint only
+    pit = ndi.binary_opening(pit, iterations=1)
+    lab, k = ndi.label(pit)
+    if k: pit = np.isin(lab, 1 + np.where(ndi.sum(pit, lab, range(1, k + 1)) > 40)[0])
+    if pit.sum() > 40:
+        save("pit" + sd, rgb, alpha * pit, J["pelvis"], 0.0)
+    # what the jersey covers at rest never shows at rest: give it the smooth skin fill, which
+    # also removes the seam line along the old strap edge (shows once the arm turns, Dec 3)
+    under = up & ndi.binary_dilation(torso_vis, iterations=3)
+    up_ext = up_ext | under; up = up & ~under
     cols = fill_hidden(up, up_ext)
     save("upper" + sd, cols, np.maximum(alpha * up, up_ext * 1.0), shp, seg_angle(shp, el), fill=up_ext)
-    fo = arm & (tf > -22) & (tf < Lf + 2)
+    wr_r = float(ndi.distance_transform_edt(arm)[wr[1] - 10: wr[1] + 11, wr[0] - 10: wr[0] + 11].max())
+    fo = arm & (tf > -22) & ((tf < Lf - 2) | disc(wr, wr_r))     # rounded wrist end (straight cut showed as the hand turns)
     save("fore" + sd, rgb, alpha * fo * ramp(tf, -22, 2), el, seg_angle(el, wr))
     hd = arm & (tf > Lf - 14)
     save("hand" + sd, rgb, alpha * hd * ramp(tf, Lf - 14, Lf - 6), wr, seg_angle(el, wr))
@@ -270,6 +348,19 @@ PRINT = {"name": {"x": round((nl + nr) / 2 * S - pc[0] * S, 3), "y": round((NAME
          "number": {"x": round((ml + mr) / 2 * S - pc[0] * S, 3), "y": round((NUM_Y - pc[1]) * S, 3),
                     "maxWidth": round((mr - ml) * 0.62 * S, 3), "height": round(150 * S, 3)}}
 
+# joint discs: limb half-width and skin tone at each elbow, so a sharp bend never shows a
+# chopped corner (same fix as the front puppet's elbow disc)
+JOINTS = {}
+for sd, arm in (("L", armL), ("R", armR)):
+    el = J["el" + sd]
+    dt = ndi.distance_transform_edt(arm)
+    win = dt[el[1] - 12: el[1] + 13, el[0] - 12: el[0] + 13]
+    half = float(win.max())
+    yy0, xx0 = np.ogrid[:img.shape[0], :img.shape[1]]
+    disc = ((xx0 - el[0]) ** 2 + (yy0 - el[1]) ** 2 <= (half * 0.6) ** 2) & arm
+    c = np.median(img[disc], axis=0)
+    JOINTS["el" + sd] = {"r": round(half * 0.9 * S, 3), "color": "#%02x%02x%02x" % tuple(int(v) for v in c)}
+
 if "--js" in sys.argv:
     js = sys.argv[sys.argv.index("--js") + 1]
     lines = ["// Generated by tools/avatar/cut_back.py from art/source/back/rig_v2.png. Don't edit by hand:",
@@ -281,6 +372,8 @@ if "--js" in sys.argv:
     lines += [f"  {k}: [{v[0]}, {v[1]}]," for k, v in body.items()]
     lines += ["};", "", "// Where the name and number print on the jersey back, relative to the pelvis (torso pivot).",
               f"export const BACK_PRINT = {json.dumps(PRINT)};", "",
+              "// Elbow discs: limb half-width (r) and skin tone measured at each elbow in the art.",
+              f"export const BACK_JOINTS = {json.dumps(JOINTS)};", "",
               "// Recolor: the art's own fabric tones (mean luminance) under each mask, per piece.",
               f"export const RECOLOR_REFS_BACK = {json.dumps(REFS)};", ""]
     open(js, "w").write("\n".join(lines))

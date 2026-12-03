@@ -3,21 +3,21 @@
 // each piece's size (w, h), top-left (x, y) relative to its pivot joint, and rest angle.
 
 export const PIECES_BACK = {
-  head: { w: 36.735, h: 57.815, x: -20.925, y: -47.585, rest: 0.0 },
+  head: { w: 36.58, h: 57.505, x: -20.77, y: -47.43, rest: 0.0 },
   torso: { w: 56.42, h: 84.785, x: -27.9, y: -91.45, rest: 0.0 },
-  hips: { w: 64.325, h: 32.395, x: -31.93, y: -19.685, rest: 0.0 },
-  thighL: { w: 36.425, h: 63.86, x: -23.405, y: -7.285, rest: 14.83 },
+  hips: { w: 64.325, h: 32.085, x: -31.93, y: -19.375, rest: 0.0 },
+  thighL: { w: 36.115, h: 63.55, x: -23.405, y: -6.975, rest: 14.83 },
   shinL: { w: 27.435, h: 52.855, x: -18.445, y: -5.58, rest: 5.48 },
   footL: { w: 26.66, h: 30.535, x: -16.12, y: -2.945, rest: 0.0 },
-  thighR: { w: 36.115, h: 64.17, x: -13.33, y: -7.285, rest: -14.51 },
+  thighR: { w: 35.805, h: 63.86, x: -13.02, y: -6.975, rest: -14.51 },
   shinR: { w: 27.59, h: 53.01, x: -8.835, y: -5.735, rest: -7.52 },
   footR: { w: 26.815, h: 30.535, x: -11.78, y: -2.945, rest: 0.0 },
-  upperL: { w: 33.635, h: 57.97, x: -24.025, y: -11.78, rest: 23.09 },
-  foreL: { w: 29.605, h: 31.0, x: -12.555, y: -5.425, rest: 17.97 },
-  handL: { w: 26.04, h: 27.125, x: -7.595, y: -3.875, rest: 17.97 },
-  upperR: { w: 32.55, h: 58.125, x: -9.455, y: -11.47, rest: -21.95 },
-  foreR: { w: 28.985, h: 31.155, x: -16.43, y: -5.425, rest: -18.67 },
-  handR: { w: 25.42, h: 26.97, x: -18.135, y: -3.72, rest: -18.67 },
+  upperL: { w: 29.295, h: 57.505, x: -23.25, y: -11.16, rest: 23.09 },
+  foreL: { w: 19.22, h: 33.325, x: -13.02, y: -4.65, rest: 17.97 },
+  handL: { w: 15.655, h: 26.97, x: -7.595, y: -3.72, rest: 17.97 },
+  upperR: { w: 28.365, h: 57.195, x: -5.89, y: -11.005, rest: -21.95 },
+  foreR: { w: 19.53, h: 33.325, x: -6.2, y: -4.65, rest: -18.67 },
+  handR: { w: 15.655, h: 26.97, x: -8.37, y: -3.72, rest: -18.67 },
 };
 
 // Joints in the art (drill box units, floor at y 258).
@@ -41,5 +41,8 @@ export const BACK_BODY = {
 // Where the name and number print on the jersey back, relative to the pelvis (torso pivot).
 export const BACK_PRINT = {"name": {"x": 0.31, "y": -70.215, "maxWidth": 24.329, "height": 4.65}, "number": {"x": -0.078, "y": -51.615, "maxWidth": 26.812, "height": 23.25}};
 
+// Elbow discs: limb half-width (r) and skin tone measured at each elbow in the art.
+export const BACK_JOINTS = {"elL": {"r": 5.312, "color": "#fca980"}, "elR": {"r": 5.294, "color": "#fba981"}};
+
 // Recolor: the art's own fabric tones (mean luminance) under each mask, per piece.
-export const RECOLOR_REFS_BACK = {"torso": {"jersey": 37.36, "trim": 194.49}, "hips": {"jersey": 34.87, "trim": 210.61}, "thighL": {"jersey": 33.55, "trim": 206.96}, "footL": {"jersey": 50.17, "trim": 187.97}, "thighR": {"jersey": 33.56, "trim": 206.99}, "footR": {"jersey": 50.16, "trim": 187.68}};
+export const RECOLOR_REFS_BACK = {"torso": {"jersey": 37.36, "trim": 194.49}, "hips": {"jersey": 34.98, "trim": 212.89}, "thighL": {"jersey": 33.91, "trim": 204.17}, "footL": {"jersey": 50.17, "trim": 187.97}, "thighR": {"jersey": 33.92, "trim": 203.82}, "footR": {"jersey": 50.16, "trim": 187.68}};
