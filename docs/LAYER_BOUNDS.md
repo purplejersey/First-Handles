@@ -39,6 +39,25 @@ Caps and discs sit **under** the pieces they join and only show where those piec
 | Nothing that was hidden behind another piece in the painting shows | `fake` / filler (`check.py`) |
 | Pieces stay near the angle they were painted at | rig limits (`check.py`) |
 
+## The head is a swappable slot
+
+Jon (Dec 2): *"We have to be aware though that the head will change given our future installments of features such as a generated image to illustration."*
+
+So no body bound depends on today's head. The neck seam (#7) is set by the jersey collar, not the head, and a new head is held to this contract instead (`head_slot` in `tools/qa/bounds.py`, run in every review):
+
+| Contract | Why | Today's head | Limit |
+|---|---|---|---|
+| The neck reaches under the collar | A short neck leaves a gap above the collar when the head nods and leans | 12-13 units under | at least 2 units at its shallowest |
+| No background between the neck and the collar opening | A narrow neck leaves see-through slivers at the sides of the collar | 1-8 px (soft edges) | at most 20 px |
+| Head size matches the body | Keeps the body's proportions (and every bound measured with them) true | 61.2 units, hair top to neck base | within ±10% |
+
+What a new head needs (photo → illustration feature, avatar locker):
+1. A transparent head image facing front, lit like the body (top left), in the same painted style.
+2. The neck extended straight down under the collar, as wide as the neck itself (what `cut.py` does today for the painted head: `neck_ext`).
+3. The hair as its own piece on top, cross-faded with the head through the bangs (so the small hair bounce never shows a seam).
+4. Aligned on the neck pivot (the point where the neck meets the collar) and scaled to today's head height.
+5. Run the review: `head_slot` and `bounds` must PASS on every drill before it ships.
+
 ## Adding a new piece (attire from the locker, a new move)
 
 1. Decide its **slot** in the layer order (which piece is under it and which is over it) and its **parent joint** (it moves with that limb).

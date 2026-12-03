@@ -150,6 +150,66 @@ async def measure(pg, phases, two=None, debug=None):
                 worst[key] = w
     return worst
 
+# ---------- head slot (Dec 2, Jon: "the head will change given our future
+# installments of features such as a generated image to illustration") ----------
+# The head is a swappable slot. Any head (painted today, generated later) must
+# meet this contract; the body's bounds don't depend on today's head.
+HEAD_SLOT = {
+    "neck_tuck_min": 2.0,      # units the neck reaches under the collar's top edge, at its shallowest
+    "collar_gap_max": 20,      # 2x px of background between the neck and the collar opening (today 1-8: soft edges)
+    "scale_range": (0.9, 1.1),     # head height (hair to neck base under the collar) relative to today's head
+}
+HEAD_SCALE_REF = 61.2          # today's head height in rig units (hair top to neck base; measured Dec 2, same on every drill)
+
+async def _alpha(pg, parts):
+    import feel
+    await feel.show_only(pg, parts)
+    return await feel.alpha_frame(pg, CLIP)
+
+async def head_slot(pg, phases):
+    """Neck tuck under the collar, gaps between the neck and the collar opening,
+    and head scale against the torso, worst over the phases."""
+    import feel
+    worst = {"neck_tuck": 99.0, "collar_gap": 0, "scale": None}
+    for ph in phases:
+        await pg.evaluate(f"renderAt({ph}, 0)")
+        P = await pg.evaluate(JS_PIVOTS)
+        scale = next(iter(P.values()))[2] * DPR
+        H = await _alpha(pg, ["head", "hair"]) > 0.5
+        T = await _alpha(pg, ["torso"]) > 0.5
+        F = await _alpha(pg, ["head", "hair", "torso", "pitL", "pitR", "upperL", "upperR"]) > 0.5
+        await feel.show_only(pg, None)
+        hx = int((P["head"][0] - CLIP["x"]) * DPR)
+        band = slice(max(hx - int(3 * scale), 0), hx + int(3 * scale))
+        tcols = T[:, band]
+        if not tcols.any(): continue
+        collar_top = np.where(tcols.any(1))[0].min()
+        hcols = H[:, band]
+        neck_bottom = np.where(hcols.any(1))[0].max()
+        worst["neck_tuck"] = min(worst["neck_tuck"], round(float((neck_bottom - collar_top) / scale), 2))
+        # gap: background inside the collar opening, in the rows just above the collar's lowest point
+        rows = slice(collar_top, collar_top + int(4 * scale))
+        opening = np.zeros_like(F); 
+        for y in range(rows.start, min(rows.stop, F.shape[0])):
+            xs = np.where(T[y])[0]
+            left, right = xs[xs < hx], xs[xs > hx]
+            if len(left) and len(right): opening[y, left.max() + 1: right.min()] = True
+        gap = int((opening & ~F).sum())
+        worst["collar_gap"] = max(worst["collar_gap"], gap)
+        # head height in rig units (the rig unit never changes with pose; the torso squashes on
+        # leans and the shins tilt, so neither is a steady yardstick)
+        hy = np.where(H.any(1))[0]
+        worst["scale"] = round(float((hy.max() - hy.min()) / scale), 2)
+    return worst
+
+def head_verdict(w):
+    ok_tuck = w["neck_tuck"] >= HEAD_SLOT["neck_tuck_min"]
+    ok_gap = w["collar_gap"] <= HEAD_SLOT["collar_gap_max"]
+    rel = (w["scale"] / HEAD_SCALE_REF) if (HEAD_SCALE_REF and w["scale"]) else 1.0
+    ok_scale = HEAD_SLOT["scale_range"][0] <= rel <= HEAD_SLOT["scale_range"][1]
+    w = {**w, "scale_vs_today": round(rel, 3)}
+    return ("PASS" if ok_tuck and ok_gap and ok_scale else "FAIL"), w
+
 def verdict_of(worst):
     lim = {r[0]: r[4] for r in RULES}
     bad = {k: v for k, v in worst.items() if v["reach"] > lim[k]}

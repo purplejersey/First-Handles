@@ -460,6 +460,8 @@ async def main_async(drill, out):
         import bounds as _bounds   # layer bounds map (docs/LAYER_BOUNDS.md)
         v, detail = _bounds.verdict_of(await _bounds.measure(pg, [i / 16 for i in range(16)]))
         res["bounds"] = {"value": detail, "verdict": v}
+        hv, hdetail = _bounds.head_verdict(await _bounds.head_slot(pg, [i / 8 for i in range(8)]))
+        res["head_slot"] = {"value": hdetail, "verdict": hv}
         await pg.close()
         res.update(await render_checks(b, drill))
         await b.close()
