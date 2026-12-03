@@ -174,8 +174,9 @@ button:focus-visible, input:focus-visible, [tabindex]:focus-visible {
 @keyframes titleOut { to { opacity: 0; transform: scale(1.06); } }
 
 /* ---------- screen transition ---------- */
-#app.screen-in > * { animation: screenIn 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-@keyframes screenIn { from { opacity: 0; transform: translateX(18px); } }
+/* screen changes: a quick crossfade from the old screen to the new one (app.js,
+   View Transitions), never a blank frame (Dec 2; replaced the fade-in from invisible) */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 180ms; animation-timing-function: ease-out; }
 
 /* ---------- home ---------- */
 .home { display: flex; flex-direction: column; align-items: center; gap: var(--gap); text-align: center; }

@@ -15,7 +15,24 @@ import { showTitleScreen } from "./components/titleScreen.js";
 const app = document.getElementById("app");
 let cleanup = null;
 
+// (Dec 2, Jon: "a stutter... that follows the clicks... almost feels like a
+// browser page loading") the old screen used to vanish at once and every block of
+// the new one faded in from invisible, so the first frame after a tap was empty.
+// Now the browser crossfades the old screen straight into the new one (View
+// Transitions); older browsers just switch instantly. Reduced motion: no fade.
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+let firstRoute = true;
 function route() {
+  const canFade = !firstRoute && document.startViewTransition && !reduceMotion.matches;
+  firstRoute = false;
+  if (!canFade) { showRoute(); return; }
+  // a second tap or a redirect mid-fade makes the browser skip the first fade
+  // and reject its promises: that's expected, so keep it out of the console
+  const t = document.startViewTransition(showRoute);
+  t.ready.catch(() => {}); t.finished.catch(() => {});
+}
+
+function showRoute() {
   if (cleanup) { cleanup(); cleanup = null; }
   document.getElementById("overlay-root").innerHTML = "";
 
@@ -45,7 +62,6 @@ function route() {
     return;
   }
   cleanup = render() || null;
-  app.classList.remove("screen-in"); void app.offsetWidth; app.classList.add("screen-in");
   window.scrollTo(0, 0);
   const heading = app.querySelector("h1, h2");
   if (heading) { heading.setAttribute("tabindex", "-1"); heading.focus({ preventScroll: true }); }
