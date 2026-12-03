@@ -1,0 +1,26 @@
+<!doctype html>
+<!-- Back-view puppet preview (shot game). Serve the repo root, open /tools/qa/back_preview.html.
+     ?jersey=%23123A7A&trim=%23F2F2F2&num=23&name=Jordan  — or no params for the painted colors. -->
+<html><head><meta charset="utf-8"><title>Back puppet preview</title>
+<style>
+  @font-face { font-family: "Anton"; src: url("../../assets/fonts/anton.woff") format("woff"); }
+  :root { --display: "Anton", Impact, sans-serif; --jersey: #4B2E83; --jersey-trim: #DFF21B; }
+  html, body { margin: 0; background: #15111f; }
+  svg { display: block; width: 100vw; height: 100vh; }
+</style></head>
+<body>
+<svg id="s" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid meet"></svg>
+<script type="module">
+  import { backAvatarMarkup, applyBackTeamColors } from "../../js/components/avatarBack.js";
+  const q = new URLSearchParams(location.search);
+  const root = document.documentElement.style;
+  if (q.get("jersey")) root.setProperty("--jersey", q.get("jersey"));
+  if (q.get("trim")) root.setProperty("--jersey-trim", q.get("trim"));
+  const court = new URL("../../assets/scene/court.webp", import.meta.url).href;
+  const s = document.getElementById("s");
+  s.innerHTML = `${q.has("nocourt") ? "" : `<image href="${court}" width="400" height="300" preserveAspectRatio="none"/>`}
+    <g transform="translate(200,0)">${backAvatarMarkup({ number: q.get("num") ?? "7", name: q.get("name") ?? "Jon" })}</g>`;
+  const done = q.get("jersey") ? applyBackTeamColors(s, { jersey: q.get("jersey"), trim: q.get("trim") || "#FFFFFF" }) : Promise.resolve();
+  Promise.all([done, document.fonts.ready]).then(() => { window.__ready = true; });
+</script>
+</body></html>

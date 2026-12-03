@@ -140,17 +140,46 @@ def fill_hidden(vis, extend):
     _, (iy, ix) = ndi.distance_transform_edt(~src, return_indices=True)
     out = rgb.copy(); m = extend & ~vis; out[m] = rgb[iy[m], ix[m]]; return out
 pieces, FILL = {}, {}
+REFS = {}
 def save(name, colors, a, pivot, rest=0.0, recolor=False, fill=None):
     a = np.clip(a, 0, 1)
+    if name[:4] in ("uppe", "fore", "hand"):
+        # arms aren't recoloured: drop strap / shorts-stripe pixels they picked up (lime, its
+        # olive shadow line, purple); the jersey and shorts pieces draw that trim themselves
+        c = colors.astype(np.float32); r_, g_, b_ = c[..., 0], c[..., 1], c[..., 2]
+        trimc = ((g_ > r_ - 10) & (g_ > b_ + 50)) | ((np.minimum(r_, g_) > b_ + 30) & (np.abs(r_ - g_) < 30)) | ((b_ > g_ + 25) & (g_ < 110))
+        trimc = ndi.binary_dilation(trimc, iterations=1)
+        a = a * ~trimc
     ys, xs = np.where(a > 0.01)
     x0, x1, y0, y1 = max(xs.min() - 2, 0), xs.max() + 3, max(ys.min() - 2, 0), ys.max() + 3
     rgba = np.dstack([colors, a[..., None] * 255])[y0:y1, x0:x1].astype(np.uint8)
     Image.fromarray(rgba, "RGBA").save(f"{OUT}/{name}.webp", "WEBP", quality=90, method=6)
     if recolor:
-        jw = (purple & (a > 0)).astype(np.float32); tw = (lime & (a > 0)).astype(np.float32)
-        jw = ndi.gaussian_filter(jw, 0.8); tw = ndi.gaussian_filter(tw, 0.8)
+        # masks reach the blended edge pixels (lime mixed with purple, or with the shadow line)
+        # so no painted lime is left as a fringe; never onto skin or white sock/laces
+        # judge the saved colours (edges were swapped for the inside colour), not the raw painting
+        R, G, B = colors[..., 0].astype(np.float32), colors[..., 1].astype(np.float32), colors[..., 2].astype(np.float32)
+        purple = (B > G + 25) & (R < B + 60) & (G < 110) & (a > 0)
+        lime = (G > 170) & (R > 130) & (B < 140) & (G > B + 60) & (a > 0)
+        skin = (G < 0.86 * R) & (R > B + 40) & (R > 140)     # lime-skin blends are as green as red: not skin
+        light = (colors.min(-1) > 175) & (colors.max(-1) - colors.min(-1) < 40)
+        keep = (a > 0) & ~skin & ~light
+        jw = (ndi.binary_dilation(purple, iterations=2) & keep).astype(np.float32)
+        tw = (ndi.binary_dilation(lime, iterations=2) & keep).astype(np.float32)
+        olive = (np.minimum(R, G) > B + 30) & (np.abs(R - G) < 30) & keep   # the trim's dark shadow line
+        tw[olive] = 1
+        tw[lime] = 1; jw[lime] = 0; jw[purple] = 1; tw[purple] = 0
+        both = (jw > 0) & (tw > 0)                      # an edge between the two: split by hue
+        gl = np.clip((np.minimum(R, G) - B) / 40.0, 0, 1)   # trim (lime/olive) has blue well below red and green; purple the reverse
+        tw[both] = gl[both]; jw[both] = 1 - gl[both]
+        # soften, normalised by coverage so the silhouette edge keeps its full weight
+        inside = (a > 0).astype(np.float32); cov = np.maximum(ndi.gaussian_filter(inside, 0.7), 1e-3)
+        jw = ndi.gaussian_filter(jw, 0.7) / cov * inside; tw = ndi.gaussian_filter(tw, 0.7) / cov * inside
+        jw, tw = np.clip(jw, 0, 1), np.clip(tw, 0, 1)
         m = np.dstack([jw * a * 255, tw * a * 255, np.zeros_like(a), a * 255])[y0:y1, x0:x1].astype(np.uint8)
         Image.fromarray(m, "RGBA").save(f"{OUT}/{name}_mask.webp", "WEBP", lossless=True)
+        L = 0.2126 * colors[..., 0] + 0.7152 * colors[..., 1] + 0.0722 * colors[..., 2]
+        REFS[name] = {k: round(float((L * w * a).sum() / max((w * a).sum(), 1e-6)), 2) for k, w in (("jersey", jw), ("trim", tw))}
     if fill is not None: FILL[name] = (fill & (a > 0.05))[y0:y1, x0:x1]
     pieces[name] = {"w": round((x1 - x0) * S, 3), "h": round((y1 - y0) * S, 3),
                     "x": round((x0 - pivot[0]) * S, 3), "y": round((y0 - pivot[1]) * S, 3), "rest": round(rest, 2)}
@@ -226,4 +255,31 @@ body = {k: [round(v, 3) for v in rig(p)] for k, p in J.items()}
 with open(f"{OUT}/rig_back.json", "w") as f:
     json.dump({"scale": S, "floor_px": FLOOR_PX, "cx": CX, "pieces": pieces, "body": body}, f, indent=1)
 np.savez_compressed(f"{OUT}/fill_back.npz", **FILL)
+
+# ---------- back print zone: name across the shoulder blades, number below, between the trim ----------
+def purple_span(y):
+    xs = np.where(purple[y] & torso_vis[y])[0]
+    return xs.min(), xs.max()
+NAME_Y, NUM_Y = 452, 572                  # source rows: shoulder-blade line, mid back
+nl, nr = purple_span(NAME_Y); ml, mr = purple_span(NUM_Y)
+pc = J["pelvis"]
+PRINT = {"name": {"x": round((nl + nr) / 2 * S - pc[0] * S, 3), "y": round((NAME_Y - pc[1]) * S, 3),
+                  "maxWidth": round((nr - nl) * 0.72 * S, 3), "height": round(30 * S, 3)},
+         "number": {"x": round((ml + mr) / 2 * S - pc[0] * S, 3), "y": round((NUM_Y - pc[1]) * S, 3),
+                    "maxWidth": round((mr - ml) * 0.62 * S, 3), "height": round(150 * S, 3)}}
+
+if "--js" in sys.argv:
+    js = sys.argv[sys.argv.index("--js") + 1]
+    lines = ["// Generated by tools/avatar/cut_back.py from art/source/back/rig_v2.png. Don't edit by hand:",
+             "// re-run the script if the art changes. Same units and conventions as puppetRig.js:",
+             "// each piece's size (w, h), top-left (x, y) relative to its pivot joint, and rest angle.",
+             "", "export const PIECES_BACK = {"]
+    lines += [f"  {k}: {{ w: {v['w']}, h: {v['h']}, x: {v['x']}, y: {v['y']}, rest: {v['rest']} }}," for k, v in pieces.items()]
+    lines += ["};", "", "// Joints in the art (drill box units, floor at y 258).", "export const BACK_BODY = {"]
+    lines += [f"  {k}: [{v[0]}, {v[1]}]," for k, v in body.items()]
+    lines += ["};", "", "// Where the name and number print on the jersey back, relative to the pelvis (torso pivot).",
+              f"export const BACK_PRINT = {json.dumps(PRINT)};", "",
+              "// Recolor: the art's own fabric tones (mean luminance) under each mask, per piece.",
+              f"export const RECOLOR_REFS_BACK = {json.dumps(REFS)};", ""]
+    open(js, "w").write("\n".join(lines))
 print(json.dumps({k: pieces[k] for k in list(pieces)[:3]}, indent=0)[:400])
