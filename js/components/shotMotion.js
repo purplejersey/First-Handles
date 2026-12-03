@@ -11,7 +11,9 @@
 
 export const BALL_R = 19;          // same ball size as the drills (motions.js R), so every ball style fits both
 
-const arm = (ua, ul, fa, fl, h = 0, hp = "rest", hl = 1) => ({ u: [ua, ul], f: [fa, fl], h, hp, hl });
+const arm = (ua, ul, fa, fl, h = 0, hp = "rest", hl = 1, ik = 0) => ({ u: [ua, ul], f: [fa, fl], h, hp, hl, ik });
+// guide arm locked onto the ball's side (avatarBack.js poseBack: the hand's ball point on the ball)
+const guide = (ua, ul, fa, fl, hp = "none", ik = 1, bend = 1) => ({ ...arm(ua, ul, fa, fl, 0, hp, 1, ik), bend });
 const F = (n) => n / 60;          // Jon's frame labels (60 fps) as timing anchors
 // hp: which hand shows (handsBack.js: set / release / follow on his right, guide on his left;
 // "rest" = the painted hanging hand; "none" = hidden behind his body). hold: 0..1, how much the ball rides in his right hand
@@ -46,26 +48,42 @@ const F = (n) => n / 60;          // Jon's frame labels (60 fps) as timing ancho
 //            still up at first contact, then the arm folds down as he straightens to a ready stance
 export const GATHER = [];        // (kept for older callers: the shot is one motion now)
 
+// Dec 3 review of shot_reel4: the legs finished the dip before the ball lifted (a knee bob, then an
+// arm raise); take-off and landing looked like standing; the guide hand left the ball; the release
+// hand stayed open. Keys from the revision brief: the ball rises with the hips from the bottom of the
+// dip (F16 -> F20), heels peel (F32-F39), a readable flight (apex F49), release still rising (F45),
+// compact flick drawing, forefeet first then compression (F61 -> F66). Checks: back_motion.py review,
+// shot_handoff.py.
 export const SHOT = [
-  { t: F(0), guide: 1, pose: { drop: 0, squash: 1, armL: arm(6, 1, -80, 1.1, 0, "none"), armR: arm(-8, 1, 15, .55, 0, "none") }, hold: 0, ball: [21, 140] },
-  { t: F(8), pose: { drop: 8, kneeOut: 3, squash: .97 }, hold: 0, ball: [21, 146] },
-  { t: F(16), guide: 2, pose: { drop: 16, kneeOut: 7, squash: .92, armL: arm(5, 1, -82, 1.1, 0, "none"), armR: arm(-7, 1, 20, .6, 0, "none") }, hold: 0, ball: [21, 152] },
-  { t: F(22), pose: { drop: 10, kneeOut: 4, squash: .95, armL: arm(12, .9, -95, 1.1, 0, "none"), armR: arm(-10, .95, 60, .8, 0, "none") }, hold: 0, ball: [20, 116] },
-  { t: F(28), guide: 3, pose: { drop: 4, kneeOut: 1, squash: .99, armL: arm(12, .4, -118, 1.1, 0, "none"), armR: arm(-12, .75, 120, .9, 0, "none") }, hold: 0, ball: [17, 86] },
-  // elbows travel forward and up: through the shoulder point, no sideways sweep
-  { t: F(32), pose: { drop: 1, kneeOut: 0, squash: 1, armL: arm(-12, -.18, -134, 1.05, 0, "none"), armR: arm(-8, .25, 165, .6, 0, "none") }, hold: .5, ball: [16, 56] },
-  { t: F(36), guide: 4, pose: { drop: 0, lift: 2, armL: arm(-25, -.45, -145, 1.05, 0, "guide"), armR: arm(5, -.3, 180, .55, 0, "set") }, hold: 1, ball: [18, 22] },
-  { t: F(42), pose: { lift: 8, squash: 1.01, armL: arm(-25, -.6, -150, 1, 0, "guide"), armR: arm(5, -.62, 180, .8, 20, "release") }, hold: 1, ball: [20, 0] },
-  { t: F(46), guide: 5, release: true, pose: { lift: 12, squash: 1.02, head: { drop: -1 }, armL: arm(-50, -.62, -150, .75, 0, "guide"), armR: arm(5, -.95, 180, .97, 20, "release") }, hold: 1, ball: [16, -18] },
-  { t: F(52), guide: 6, pose: { lift: 9, armL: arm(-55, -.62, -145, .75, 0, "guide"), armR: arm(4, -.95, 180, 1, 0, "release", .45) } },
-  // the left hand relaxes first: it comes down in front of him, through the shoulder point
-  { t: F(58), pose: { lift: 4, head: { drop: 0 }, armL: arm(-30, -.35, -105, .72), armR: arm(4, -.95, 180, 1, 0, "release", .45) } },
-  { t: F(64), guide: 7, pose: { lift: 0, drop: 2, squash: 1, armL: arm(5, .3, -70, .78), armR: arm(4, -.95, 180, 1, 0, "release", .45) } },
-  // the shooting arm comes down in front of him (toward the hoop) as he straightens
-  { t: F(72), pose: { drop: 14, kneeOut: 6, squash: .93, armL: arm(22, .82, -25, .9), armR: arm(2, -.6, 175, .85, 0, "release", .6) } },
-  { t: F(80), pose: { drop: 9, kneeOut: 4, squash: .96, armL: arm(25, .96, 5, .97), armR: arm(-4, -.05, 120, .5) } },
-  { t: F(88), pose: { drop: 4, kneeOut: 2, squash: .99, armR: arm(-14, .62, 40, .6) } },
-  { t: F(96), guide: 8, pose: { drop: 0, kneeOut: 0, squash: 1, stance: 2, armL: arm(23, 1, 18, 1), armR: arm(-22, 1, -18.7, 1) } },
+  { t: F(0), guide: 1, pose: { drop: 0, squash: 1, heel: 0, stance: 0, armL: guide(6, 1, -80, 1.1), armR: arm(-8, 1, 15, .55, 0, "none") }, hold: 0, ball: [21, 126] },
+  { t: F(8), pose: { drop: 9, kneeOut: 3, squash: .95 }, hold: 0, ball: [21, 133] },
+  { t: F(16), guide: 2, pose: { drop: 20, kneeOut: 9, squash: .9, armL: guide(6, 1, -80, 1.1), armR: arm(-7, 1, 20, .6, 0, "none") }, hold: 0, ball: [21, 140] },
+  // first push: four frames off the bottom, hips and ball are both already rising
+  { t: F(20), pose: { drop: 15, kneeOut: 7, squash: .92, armR: arm(-8, .98, 35, .7, 0, "none") }, hold: 0, ball: [21, 128] },
+  { t: F(26), guide: 3, pose: { drop: 8, kneeOut: 4, squash: .96, armL: guide(20, .85, -110, 1.05), armR: arm(-11, .8, 95, .85, 0, "none") }, hold: 0, ball: [20, 100] },
+  { t: F(32), pose: { drop: 2, kneeOut: 1, squash: 1, heel: .5, armL: guide(60, .62, -130, 1, "none", 1, .25), armR: arm(-8, .25, 160, .6, 0, "none") }, hold: .3, ball: [17, 62] },
+  { t: F(34), pose: { armL: guide(80, .7, -138, 1, "none", 1, -.2) } },
+  { t: F(36), guide: 4, pose: { drop: 0, kneeOut: 0, heel: 1, lift: 0, armL: guide(100, .8, -145, 1, "guide", 1, -.6), armR: arm(5, -.3, 180, .55, 0, "set") }, hold: 1, ball: [18, 24] },
+  { t: F(39), pose: { lift: 3, armL: guide(105, .95, -147, 1, "guide", 1, -1), armR: arm(5, -.45, 180, .65, 10, "set") }, hold: 1, ball: [19, 14] },
+  { t: F(41), pose: { armL: guide(108, 1, -150, 1, "guide", 1, -1) } },
+  // final push: the shooting hand takes over, the guide fingertips peel off the ball's side
+  { t: F(42), pose: { lift: 10, squash: 1.01, stance: 0, armL: guide(190, .95, -135, .92, "guide", .5, -1), armR: arm(5, -.65, 180, .8, 20, "release") }, hold: 1, ball: [20, 0] },
+  // release shortly before the apex, the arm still extending (an arm stopping at the release made the ball pop)
+  { t: F(45), guide: 5, release: true, pose: { lift: 15, squash: 1.02, head: { drop: -1 }, armL: guide(160, .7, -110, .8, "guide", 0, -1), armR: arm(5, -.86, 180, .93, 22, "release") }, hold: 1, ball: [16, -18] },
+  { t: F(48), guide: 6, pose: { lift: 16.5, stance: -2, armL: guide(150, .7, -100, .78, "guide", 0, -1), armR: arm(4, -.95, 180, 1, 0, "flick") } },
+  { t: F(52), pose: { lift: 15.5, armL: arm(135, .72, -90, .76), armR: arm(4, -.96, 180, 1, 0, "flick") } },
+  { t: F(56), pose: { lift: 9, stance: -1, head: { drop: 0 }, armL: arm(118, .7, -75, .76), armR: arm(4, -.96, 180, 1, 0, "flick") } },
+  { t: F(60), pose: { lift: 2.5, stance: 0, armR: arm(4, -.96, 180, 1, 0, "flick") } },
+  // forefeet first, then the heels settle as the hips keep sinking
+  { t: F(61), guide: 7, pose: { lift: 0, heel: 1, drop: 2, squash: 1, armL: arm(100, .7, -65, .8), armR: arm(4, -.96, 180, 1, 0, "flick") } },
+  { t: F(66), pose: { drop: 16, kneeOut: 7, squash: .92, heel: 0, armL: arm(72, .78, -42, .85), armR: arm(4, -.9, 172, .92, 0, "flick") } },
+  { t: F(70), pose: { drop: 13, kneeOut: 6, armR: arm(2, -.7, 165, .85, 0, "flick") } },
+  // recovery: he rises out of the landing; the shooting arm lowers a beat behind the guide arm
+  { t: F(75), pose: { drop: 9, kneeOut: 4, squash: .96, armL: arm(38, .92, -8, .95), armR: arm(0, -.4, 148, .65, 0, "flick") } },
+  { t: F(80), pose: { armR: arm(-3, -.05, 118, .52) } },
+  { t: F(85), pose: { drop: 3, kneeOut: 1, squash: .99, armL: arm(26, .98, 10, .98), armR: arm(-9, .45, 45, .6) } },
+  { t: F(90), pose: { drop: 1, armR: arm(-17, .85, -2, .85) } },
+  { t: F(96), guide: 8, pose: { drop: 0, kneeOut: 0, squash: 1, armL: arm(23, 1, 18, 1), armR: arm(-22, 1, -18.7, 1) } },
 ];
 export const RELEASE_T = SHOT.find((k) => k.release).t;
 
@@ -139,23 +157,38 @@ function filled(keys, rest) {
       else out[i][ch] = own[a][ch] + (own[b][ch] - own[a][ch]) * (k.t - keys[a].t) / (keys[b].t - keys[a].t);
     });
   }
-  let ball = null, hold = 0;
+  // the ball and its hold weight fill the same way (copying froze the ball for two frames, then it
+  // jumped 24 units, Dec 3); after the last key that has a ball, there is no held ball
+  const withBall = keys.map((k, i) => (k.ball ? i : -1)).filter((i) => i >= 0);
+  const lastBall = withBall[withBall.length - 1];
   keys.forEach((k, i) => {
-    if (k.ball) ball = k.ball;
-    hold = k.hold ?? hold;
-    if (ball) { out[i]["ball.0"] = ball[0]; out[i]["ball.1"] = ball[1]; }
-    out[i].hold = hold;
+    if (i > lastBall) { out[i].hold = 0; return; }
+    const a = [...withBall].reverse().find((j) => j <= i), b = withBall.find((j) => j >= i);
+    const f = a === b || a === undefined ? 0 : (k.t - keys[a].t) / (keys[b].t - keys[a].t);
+    const A = keys[a ?? b], Bk = keys[b];
+    out[i]["ball.0"] = A.ball[0] + (Bk.ball[0] - A.ball[0]) * f;
+    out[i]["ball.1"] = A.ball[1] + (Bk.ball[1] - A.ball[1]) * f;
+    out[i].hold = (A.hold ?? 0) + ((Bk.hold ?? 0) - (A.hold ?? 0)) * f;
   });
   return out;
 }
-const handAt = (keys, side, i) => keys[i].pose[`arm${side}`]?.hp ?? "rest";
+// a key that doesn't mention an arm keeps that arm's hand (it used to reset to "rest", so a legs-only
+// or guide-only key flashed the painted hand into view and broke the held ball's anchor, Dec 3)
+const handAt = (keys, side, i) => {
+  for (let j = i; j >= 0; j--) { const hp = keys[j].pose[`arm${side}`]?.hp; if (hp) return hp; }
+  return "rest";
+};
 const cache = new WeakMap();
 /** Pose (plus ball centre while held) at time t seconds into a key list. */
 export function sampleKeys(keys, t, rest) {
   if (!cache.has(keys)) cache.set(keys, filled(keys, rest));
   const fk = cache.get(keys), ts = keys.map((k) => k.t), out = {};
-  for (const ch of Object.keys(fk[fk.length - 1])) {
-    out[ch] = monotone(ts, fk.map((f) => f[ch] ?? fk[0][ch]), t);
+  const chans = new Set(fk.flatMap((f) => Object.keys(f)));
+  for (const ch of chans) {
+    // a channel that stops (the held ball after its last key) only covers the keys that have it
+    const idx = fk.map((f, i) => (ch in f ? i : -1)).filter((i) => i >= 0);
+    if (t > ts[idx[idx.length - 1]] + 1e-9) continue;
+    out[ch] = monotone(idx.map((i) => ts[i]), idx.map((i) => fk[i][ch]), t);
   }
   const u = unflatten(out);
   const { ball, hold, ...pose } = u;

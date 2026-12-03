@@ -333,6 +333,15 @@ for sd, arm in (("L", armL), ("R", armR)):
     # also removes the seam line along the old strap edge (shows once the arm turns, Dec 3)
     under = up & ndi.binary_dilation(torso_vis, iterations=3)
     up_ext = up_ext | under; up = up & ~under
+    # the painted dark outline along that inner edge ended up inside the extension, and the extension's
+    # own outer edge was blocky: both show once the arm swings forward and that side faces out (a
+    # chewed, speckled edge on the guide arm at release, Dec 3). The outline strip joins the smooth
+    # fill, and the extension's edge is rounded off.
+    inner = body_side & (tu > 0.15 * Lu) & (tu < Lu)
+    rim = up & ~ndi.binary_erosion(up, iterations=3) & inner
+    up_ext = up_ext | rim; up = up & ~rim
+    sm = ndi.gaussian_filter(ndi.binary_opening(up | up_ext, iterations=2).astype(np.float32), 3) > 0.5
+    up_ext = np.where(inner, sm & ~up, up_ext)
     cols = fill_hidden(up, up_ext)
     save("upper" + sd, cols, np.maximum(alpha * up, up_ext * 1.0), shp, seg_angle(shp, el), fill=up_ext)
     wr_r = float(ndi.distance_transform_edt(arm)[wr[1] - 10: wr[1] + 11, wr[0] - 10: wr[0] + 11].max())

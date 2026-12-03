@@ -30,13 +30,12 @@
   const refs = backRigRefs(s), held = s.querySelector(".held"), heldInner = held.querySelector("[data-ball-inner]");
   const fly = { far: s.querySelector(".fly.far"), near: s.querySelector(".fly.near") };
   const shadow = s.querySelector(".shadow");
-  let releaseWorld = null, flight = null, info = {};
+  let releaseWorld = null, flight = null, preFlight = null, info = {};
 
   function drawPuppet(keys, t) {
     const { pose, ball, hold } = sampleKeys(keys, t, restPoseBack());
-    const J = poseBack(refs, pose);
-    let b = ball;
-    if (b && hold > 0 && J.ballR) b = [b[0] + (J.ballR[0] - b[0]) * hold, b[1] + (J.ballR[1] - b[1]) * hold];
+    const J = poseBack(refs, { ...pose, ball, hold });
+    const b = J.ball;
     const lift = pose.lift || 0;
     shadow.setAttribute("rx", (44 - lift * 0.5).toFixed(2)); shadow.setAttribute("opacity", (0.35 - lift * 0.006).toFixed(3));
     return b;
@@ -64,21 +63,50 @@
     }
     const b = drawPuppet(SHOT, Math.min(t, SHOT[SHOT.length - 1].t));
     if (t <= RELEASE_T) {
-      held.style.display = ""; held.setAttribute("transform", `translate(${b[0]},${b[1]})`);
-      fly.far.style.display = fly.near.style.display = "none";
+      // the last frames before release: the ball rolls off the fingertips onto its flight path (the
+      // path traced back in time), so it leaves at flight speed (it popped from 1.4 to 9.8 units a
+      // frame at separation, Dec 3)
+      const W = 4 / 60;
+      if (t > RELEASE_T - W) {
+        if (!preFlight) {
+          const rb = drawPuppet(SHOT, RELEASE_T); preFlight = makeFlight(artToWorld(rb[0], rb[1]), result, SP);
+          drawPuppet(SHOT, t);
+        }
+        const u = (t - (RELEASE_T - W)) / W, k = u * u;
+        const hx = CAM.w / 2 + b[0] * K, hy = CAM.feet - 258 * K + b[1] * K;
+        const p = preFlight.at(t - RELEASE_T), [fx, fy, fk] = project(p.x, p.y, p.z);
+        const x = hx + (fx - hx) * k, y = hy + (fy - hy) * k, sc = (BALL_R * K + (BALL_R_FT * fk - BALL_R * K) * k) / (BALL_R_FT * 100);
+        held.style.display = "none"; fly.far.style.display = "none"; fly.near.style.display = "";
+        fly.near.setAttribute("transform", `translate(${x.toFixed(2)},${y.toFixed(2)}) scale(${sc.toFixed(4)})`);
+        setBallFrame(fly.near.querySelector("[data-ball-inner]"), -p.spin * 90);
+      } else {
+        held.style.display = ""; held.setAttribute("transform", `translate(${b[0]},${b[1]})`);
+        fly.far.style.display = fly.near.style.display = "none";
+      }
       releaseWorld = artToWorld(b[0], b[1]);
       flight = null;
     } else {
       held.style.display = "none";
       if (!flight) {
         if (!releaseWorld) { const rb = drawPuppet(SHOT, RELEASE_T); releaseWorld = artToWorld(rb[0], rb[1]); drawPuppet(SHOT, Math.min(t, 1)); }
-        flight = makeFlight(releaseWorld, result, SP);
+        flight = preFlight || makeFlight(releaseWorld, result, SP);
       }
       showFlying(flight.at(t - RELEASE_T));
     }
     info = { flightDur: flight?.dur, release: releaseWorld };
   };
   window.sceneInfo = () => info;
+  window.releaseT = () => RELEASE_T;
+  // the visible ball on screen [x, y, r] in the 400x300 frame (handoff check)
+  window.ballScreen = () => {
+    for (const el of [held, fly.far, fly.near]) {
+      if (el.style.display === "none") continue;
+      const m = el.getCTM(), s0 = s.getCTM().inverse().multiply(m);
+      const inner = el.querySelector("[data-ball-inner]"), r = +inner.getAttribute("width") / 2;
+      return [s0.e, s0.f, r * Math.hypot(s0.a, s0.b)];
+    }
+    return null;
+  };
   window.renderScene("shot", 0);
   const done = q.get("jersey") ? applyBackTeamColors(s, { jersey: q.get("jersey"), trim: q.get("trim") || "#fff" }) : Promise.resolve();
   Promise.all([done, document.fonts.ready]).then(() => { window.ready = true; });

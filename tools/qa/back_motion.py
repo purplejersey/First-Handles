@@ -19,6 +19,17 @@ per arm segment (upper arm, forearm, hand), measures in screen space:
            landing  right hand still up at first ground contact (wrist above eye level); knees bend
                     visibly after it (pelvis drop >= 10 units)
            gather   0000: both hands on the ball at the right hip (ball beside the right hip)
+  review   the Dec 3 review of shot_reel4 ("the legs finish the dip before the ball starts its lift ...
+           reads as two actions: a knee bob, then an arm raise"):
+           sync     F16-F32: ball centre and waistband start rising within 2 frames of each other and
+                    keep rising together
+           legs     grounded shoes stay on their takeoff marks; heels peel up (heel >= 0.6 by F36);
+                    both feet clear the floor (lift >= 14); the pelvis keeps sinking >= 3 frames after
+                    first contact
+           guide    F20-F41: the guide hand belongs to the ball (its anchor within 4 units of the ball);
+                    it peels off at F42 as the shooting hand takes over
+           flick    the shooting hand is the compact folded drawing within 4 frames of the release
+                    (tip <= 0.45 head widths from the wrist)
 Limits from the fixed motion (Dec 3) with headroom; the failing versions are in the brief.
 
 Usage: python3 tools/qa/back_motion.py [--fps 60]   (repo served at http://localhost:8765)
@@ -33,7 +44,7 @@ ap.add_argument("--turn", type=float, default=18.0, help="max deg per frame at 6
 ap.add_argument("--wobble", type=int, default=3, help="max direction reversals per segment over the shot")
 ap.add_argument("--flare", type=float, default=0.6, help="max off-wrist reach outside its shoulder after release, head widths")
 ap.add_argument("--stall", type=float, default=0.08, help="max near-stop before the release, s")
-ap.add_argument("--jump", type=float, default=9.0, help="max elbow/wrist move vs its shoulder per frame, art units")
+ap.add_argument("--jump", type=float, default=9.0, help="max elbow/wrist move vs its shoulder per frame, art units (or the carried ball's own speed)")
 a = ap.parse_args()
 
 def ang(p, q): return math.degrees(math.atan2(q[0] - p[0], q[1] - p[1]))
@@ -101,9 +112,12 @@ for s_ in ("L", "R"):
             A, B2 = frames[i][2], frames[i + 1][2]
             ra = (A[j + s_][0] - A["sh" + s_][0], A[j + s_][1] - A["sh" + s_][1]); rb = (B2[j + s_][0] - B2["sh" + s_][0], B2[j + s_][1] - B2["sh" + s_][1])
             v = math.dist(ra, rb)
-            if v > jump: jump, jump_at = v, f"{j}{s_} {frames[i + 1][0]} {frames[i + 1][1]:.3f}"
+            # a hand carrying the ball may move as fast as the ball (the guide hand rides it through the lift)
+            bstep = math.dist(A["ball"], B2["ball"]) * 1.1 if A.get("ball") and B2.get("ball") else 0
+            over = v - max(a.jump, bstep)
+            if over > jump - max(a.jump, 0) and v > jump: jump, jump_at = v, f"{j}{s_} {frames[i + 1][0]} {frames[i + 1][1]:.3f} (limit there {max(a.jump, bstep):.1f})"
+            if over > 0: fails.append(f"jump {j}{s_} {frames[i + 1][1]:.3f}")
 print(f"jump (fastest elbow/wrist move vs its shoulder) {jump:.1f} units/frame at {jump_at}")
-if jump > a.jump: fails.append("jump")
 # flare: off wrist outside its shoulder after release, in head widths (head ~ 41 art units)
 HEAD_W = 41.0
 after = [J for _, _, J in frames if J["_rel"]]
@@ -148,6 +162,41 @@ if spec["lane"] > 0.45: fails.append("lane")
 if spec["flick_side"] > 0.2 or not spec["flick_wrist_above_elbow"] or spec["flick_elbow_by_ear"] > 1.0: fails.append("flick")
 if spec["release_right_elbow"] < 160 or spec["release_left_below"] < 0.5 or spec["release_left_elbow"] > 160: fails.append("release")
 if not spec["landing_hand_up"] or spec["landing_drop"] < 10: fails.append("landing")
+# ---- the Dec 3 review ----
+rev = {}
+seq = [(t, J) for _, t, J in frames]
+def series(key, i, f0, f1): return [(t, (J[key][i] if isinstance(J[key], list) else J[key])) for t, J in seq if f0 / 60 - 1e-6 <= t <= f1 / 60 + 1e-6 and J.get(key) is not None]
+def rise_start(xs):
+    for k in range(1, len(xs)):
+        if xs[k][1] < xs[k - 1][1] - 0.3: return xs[k][0]
+    return None
+pel = series("pelvis", 1, 16, 32); bal = series("ball", 1, 16, 32)
+rp, rb = rise_start(pel), rise_start(bal)
+rev["sync_lag_frames"] = round(abs(rp - rb) * 60, 1) if rp is not None and rb is not None else 99.0
+k0 = next((k for k in range(len(pel)) if pel[k][0] >= max(rp or 0, rb or 0)), 0)
+rev["sync_both_rising"] = all(pel[k][1] <= pel[k - 1][1] + 0.2 and bal[k][1] <= bal[k - 1][1] + 0.2 for k in range(k0 + 1, min(len(pel), len(bal))))
+an0 = (frames[0][2]["anL"][0], frames[0][2]["anR"][0])
+grounded = [J for _, _, J in frames if J.get("lift", 0) < 0.3]
+rev["legs_planted"] = max(max(abs(J["anL"][0] - an0[0]), abs(J["anR"][0] - an0[1])) for J in grounded)
+rev["legs_heel_by_F36"] = round(at(36).get("heel", 0), 2)
+rev["legs_max_lift"] = round(max(J.get("lift", 0) for _, _, J in frames), 1)
+iland = next((i for i in range(1, len(frames)) if frames[i - 1][2].get("lift", 0) > 0.3 and frames[i][2].get("lift", 0) <= 0.3), None)
+sink = 0
+if iland is not None:
+    for i in range(iland + 1, len(frames)):
+        if frames[i][2]["pelvis"][1] > frames[i - 1][2]["pelvis"][1] + 0.05: sink += 1
+        else: break
+rev["legs_sink_frames"] = sink
+gd = [J for _, t, J in frames if 20 / 60 - 1e-6 <= t <= 41 / 60 + 1e-6 and J.get("ball") and J.get("guideBall")]   # it peels at F42
+rev["guide_gap"] = round(max(math.dist(J["guideBall"], J["ball"]) for J in gd), 1) if gd else 99.0
+irel = next(i for i, (_, _, J) in enumerate(frames) if J["_rel"])
+fl4 = [frames[i][2] for i in range(irel, min(irel + 5, len(frames)))]
+rev["flick_frame"] = next((k for k, J in enumerate(fl4) if J.get("hpR") == "flick" and math.dist(J["tipR"], J["wrR"]) / HEAD_W <= 0.45), None)
+print("review:", "  ".join(f"{k} {v}" for k, v in rev.items()))
+if rev["sync_lag_frames"] > 2 or not rev["sync_both_rising"]: fails.append("sync")
+if rev["legs_planted"] > 0.5 or rev["legs_heel_by_F36"] < 0.6 or rev["legs_max_lift"] < 14 or rev["legs_sink_frames"] < 3: fails.append("legs")
+if rev["guide_gap"] > 4: fails.append("guide")
+if rev["flick_frame"] is None: fails.append("flick-compact")
 if flare > a.flare: fails.append("flare")
 if stall > a.stall: fails.append("stall")
 print("VERDICT", "PASS" if not fails else "FAIL " + ", ".join(fails), f"(limits: turn {a.turn} deg/frame, wobble {a.wobble}, flare {a.flare}, stall {a.stall} s)")

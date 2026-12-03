@@ -13,7 +13,8 @@ export const HANDS_BACK = {
   "ball": [
    9.768,
    -25.958
-  ]
+  ],
+  "len": 26.57
  },
  "guide": {
   "side": "L",
@@ -25,7 +26,8 @@ export const HANDS_BACK = {
   "ball": [
    22.353,
    -13.551
-  ]
+  ],
+  "len": 25.78
  },
  "release": {
   "side": "R",
@@ -37,7 +39,8 @@ export const HANDS_BACK = {
   "ball": [
    9.573,
    -43.221
-  ]
+  ],
+  "len": 27.63
  },
  "follow": {
   "side": "R",
@@ -46,6 +49,17 @@ export const HANDS_BACK = {
   "x": -8.65,
   "y": -7.115,
   "rest": -169.03,
-  "ball": null
+  "ball": null,
+  "len": 26.95
+ },
+ "flick": {
+  "side": "R",
+  "w": 19.58,
+  "h": 13.779,
+  "x": -5.802,
+  "y": -10.443,
+  "rest": -138.65,
+  "ball": null,
+  "len": 14.4
  }
 };

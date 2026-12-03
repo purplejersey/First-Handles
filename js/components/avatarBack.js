@@ -103,8 +103,11 @@ export function backAvatarMarkup({ number = "", name = "", slot = "", gear = {} 
     let img = g.replace && gear[g.replace] ? `<g data-slot="${g.replace}">${gear[g.replace]}</g>` : pieceImage(n);
     if (n === "handL" || n === "handR") img = handVariants(n.slice(-1), img);
     const scale = n === "head" ? ` scale(${HEAD_SCALE_BACK})` : "";
-    const piece = `<g data-j="${n}" transform="translate(${jx},${jy})${scale}">${slots(g.under)}${img}${slots(g.over)}</g>`;
-    return n === "upperR" ? piece + elbowDisc("L") + elbowDisc("R") : piece;   // discs between upper arms and forearms
+    const sole = n === "footL" || n === "footR" ? solePeek(n) : "";
+    const piece = `<g data-j="${n}" transform="translate(${jx},${jy})${scale}">${slots(g.under)}${sole}${img}${slots(g.over)}</g>`;
+    if (n === "upperR") return piece + elbowDisc("L") + elbowDisc("R");   // discs between upper arms and forearms
+    if (n === "handL") return wristDisc("L") + wristDisc("R") + piece;     // discs between forearms and hands
+    return piece;
   }).join("");
   return `<g class="avb"><g data-slot="ball">${slot || gear.ball || ""}</g>${parts}</g>`;
 }
@@ -119,6 +122,13 @@ function elbowDisc(side) {
     </radialGradient></defs><circle r="${r}" fill="url(#avb-el-${side})"/></g>`;
 }
 
+// The same at the wrist (forearm tapers, so a little smaller): a hand tilted back for the release
+// opened a wedge on the inside of the wrist (a 100 px see-through spot beside the head, Dec 3).
+function wristDisc(side) {
+  const { color } = BACK_JOINTS["el" + side], r = BACK_JOINTS["el" + side].r * 0.85;
+  return `<g data-j="wristDisc${side}"><circle r="${r3(r)}" fill="${color}"/></g>`;
+}
+
 // Shot hands (handsBack.js) as swappable variants inside the hand group; the painted resting
 // hand is "rest". Each variant is pre-turned so the group's single turn (forearm angle minus the
 // resting hand's art angle) lines it up with the forearm too.
@@ -128,6 +138,16 @@ function handVariants(side, restImg) {
   const vs = Object.entries(HANDS_BACK).filter(([, h]) => h.side === side).map(([name, h]) =>
     `<g data-hp="${name}" style="opacity:0" transform="rotate(${r3(base - h.rest)})"><image href="${HAND_ASSET(name)}" x="${h.x}" y="${h.y}" width="${h.w}" height="${h.h}" preserveAspectRatio="none"/></g>`);
   return `<g data-hp="rest">${restImg}</g>${vs.join("")}`;
+}
+
+// The sole's underside, seen under the heel as it peels up (drawn by code in the shoe's trim colour,
+// so team colours carry; a shoe style can bring its own via the shoes slot). Scaled 0..1 by the heel.
+function solePeek(n) {
+  const p = P[n], w = p.w * 0.66, x = p.x + (p.w - w) / 2, top = p.y + p.h - 2.2;
+  return `<g transform="translate(0,${r3(top)})"><g data-sole="${n.slice(-1)}" transform="scale(1,0)">
+      <rect x="${r3(x)}" y="0" width="${r3(w)}" height="6" rx="2.6" fill="var(--jersey-trim)"/>
+      <rect x="${r3(x + 2)}" y="2.4" width="${r3(w - 4)}" height="2.2" rx="1.1" fill="rgba(20,12,30,.45)"/>
+    </g></g>`;
 }
 
 /** Put gear markup into a slot (or clear it with ""), in that piece's art frame. */
@@ -167,6 +187,7 @@ export function applyBackTeamColors(svgRoot, colors = teamColors()) {
 // Positions come out in the art's frame (pelvis x 0, floor y 258).
 const DEG = 180 / Math.PI;
 const HAND_LEN = 24;            // wrist to fingertips, art units (shot hands and the painted hand)
+const HEEL_UP = 6;              // how far the ankle rises when the heels peel up off the forefeet
 const segAngle = (dx, dy) => Math.atan2(-dx, dy) * DEG;
 const dirOf = (a) => [-Math.sin(a / DEG), Math.cos(a / DEG)];   // unit vector of a bone at angle a
 const r2 = (n) => Math.round(n * 100) / 100;
@@ -190,6 +211,7 @@ export function restPoseBack() {
 export function backRigRefs(svgRoot) {
   const refs = {};
   svgRoot.querySelectorAll(".avb [data-j]").forEach((el) => { refs[el.dataset.j] = el; });
+  svgRoot.querySelectorAll(".avb [data-sole]").forEach((el) => { refs["sole" + el.dataset.sole] = el; });
   for (const side of ["L", "R"]) {
     refs["hp" + side] = Object.fromEntries([...(refs["hand" + side]?.querySelectorAll(":scope > [data-hp]") || [])].map((g) => [g.dataset.hp, g]));
   }
@@ -225,56 +247,111 @@ export function poseBack(refs, pose) {
   set("head", `translate(${r2(J.neck[0])},${r2(J.neck[1] + q.head.drop)}) rotate(${r2(q.tilt + q.head.tilt)}) scale(${HEAD_SCALE_BACK})`);
 
   // legs: ankles stay planted (or rise with the jump); the dip is taken up in depth, so the
-  // thigh foreshortens and the shin stays near upright; knees can spread for a squat
+  // thigh foreshortens and the shin stays near upright; knees can spread for a squat.
+  // heel (0..1): the heels peel up off planted forefeet (ankle rises, the sole's underside shows
+  // under the heel); lift: the whole body off the floor (feet in the air keep the heels up).
+  const heel = Math.max(0, Math.min(1, q.heel || 0));
   for (const s of ["L", "R"]) {
     const side = s === "L" ? -1 : 1;
     const hip = [pel[0] + (B["hip" + s][0] - B.pelvis[0]), pel[1]];
-    const an = [B["an" + s][0] + side * q.stance, B["an" + s][1] - q.lift];
+    const an = [B["an" + s][0] + side * q.stance, B["an" + s][1] - q.lift - heel * HEEL_UP];
     const restShin = sub(B["kn" + s], B["an" + s]);                  // ankle -> knee in the art
     const kn = [an[0] + restShin[0] + side * q.kneeOut, an[1] + restShin[1] * (1 - 0.12 * Math.max(0, q.drop) / 20)];
     const th = sub(kn, hip), sh = sub(an, kn);
     set("thigh" + s, boneT(hip, segAngle(...th), Math.hypot(...th) / ART["thigh" + s], P["thigh" + s].rest));
     set("shin" + s, boneT(kn, segAngle(...sh), Math.hypot(...sh) / ART["shin" + s], P["shin" + s].rest));
     set("foot" + s, `translate(${r2(an[0])},${r2(an[1])})`);
+    if (refs["sole" + s]) refs["sole" + s].setAttribute("transform", `scale(1,${r2(heel)})`);
     Object.assign(J, { ["hip" + s]: hip, ["kn" + s]: kn, ["an" + s]: an });
   }
+  Object.assign(J, { lift: q.lift, heel, drop: q.drop });
 
-  // arms: hung from the shoulders on the torso, each bone at its keyed angle and 2D length
-  for (const s of ["L", "R"]) {
-    const arm = q["arm" + s], sh = onTorso(B["sh" + s]);
-    const ua = arm.u[0], ul = arm.u[1], fa = arm.f[0], fl = arm.f[1];
-    const du = dirOf(ua), el = [sh[0] + du[0] * ART["upper" + s] * ul, sh[1] + du[1] * ART["upper" + s] * ul];
-    const df = dirOf(fa), wr = [el[0] + df[0] * ART["fore" + s] * fl, el[1] + df[1] * ART["fore" + s] * fl];
+  // arms: hung from the shoulders on the torso. The shooting arm (R) goes first: it holds the ball.
+  // The guide arm (L) can lock its hand onto the ball (armL.ik 0..1): its arm is solved so the guide
+  // drawing's own ball point lands on the ball's centre (a hand placed by angles drifted off the ball
+  // and read as a second raised arm, Dec 3); from behind that tucks it behind his head as the ball rises.
+  const armJ = (s, arm) => {
+    const sh = onTorso(B["sh" + s]);
+    const du = dirOf(arm.u[0]), el = [sh[0] + du[0] * ART["upper" + s] * arm.u[1], sh[1] + du[1] * ART["upper" + s] * arm.u[1]];
+    const df = dirOf(arm.f[0]), wr = [el[0] + df[0] * ART["fore" + s] * arm.f[1], el[1] + df[1] * ART["fore" + s] * arm.f[1]];
+    return { sh, el, wr };
+  };
+  const handAnchor = (name, wr, ha, hl) => {
+    const hv = HANDS_BACK[name];
+    if (!hv || !hv.ball) return null;
+    const r0 = -hv.rest / DEG, x0 = hv.ball[0] * Math.cos(r0) - hv.ball[1] * Math.sin(r0), y0 = (hv.ball[0] * Math.sin(r0) + hv.ball[1] * Math.cos(r0)) * hl;
+    const r1 = ha / DEG;
+    return [wr[0] + x0 * Math.cos(r1) - y0 * Math.sin(r1), wr[1] + x0 * Math.sin(r1) + y0 * Math.cos(r1)];
+  };
+  const drawArm = (s, arm, P2) => {
+    const { sh, el, wr } = P2;
+    // drawn from joint positions; a keyed negative length (a forward swing) keeps its flipped drawing
+    let ua = segAngle(...sub(el, sh)), ul = len(sh, el) / ART["upper" + s];
+    if (arm.u[1] < 0) { ua += 180; ul = -ul; }
+    let fa = segAngle(...sub(wr, el)), fl = len(el, wr) / ART["fore" + s];
+    if (P2.keyed) { ua = arm.u[0]; ul = arm.u[1]; fa = arm.f[0]; fl = arm.f[1]; }
+    // keep angles continuous with the keyed ones (no sudden turn by 360)
+    ua = arm.u[0] + (((ua - arm.u[0]) % 360) + 540) % 360 - 180; fa = arm.f[0] + (((fa - arm.f[0]) % 360) + 540) % 360 - 180;
     set("upper" + s, boneT(sh, ua, ul, P["upper" + s].rest));
     set("fore" + s, boneT(el, fa, fl, P["fore" + s].rest));
     set("elbowDisc" + s, `translate(${r2(el[0])},${r2(el[1])})`);
-    // hl: hand length on screen. A wrist flexing toward the hoop (into the screen) shows the back of
-    // the hand foreshortened with the fingertips over the wrist (Jon's flick, Dec 3), so the hand
-    // shortens along itself instead of drooping sideways.
+    set("wristDisc" + s, `translate(${r2(wr[0])},${r2(wr[1])})`);
+    // hl: hand length on screen (kept 1 for real drawings; the flick is its own drawing, Dec 3)
     const hl = arm.hl ?? 1, ha = fa + (arm.h || 0);
     set("hand" + s, `translate(${r2(wr[0])},${r2(wr[1])}) rotate(${r2(ha)}) scale(1,${r2(hl)}) rotate(${r2(-P["hand" + s].rest)})`);
-    { const d = dirOf(ha); J["tip" + s] = [wr[0] + d[0] * HAND_LEN * hl, wr[1] + d[1] * HAND_LEN * hl]; }
-    Object.assign(J, { ["sh" + s]: sh, ["el" + s]: el, ["wr" + s]: wr, ["handAng" + s]: fa + (arm.h || 0) });
-    // which hand shows: arm.hp; arm.hpFrom + arm.mix (0..1) only blend where the held ball sits
     const hp = arm.hp || "rest", from = arm.hpFrom || hp, mix = arm.mix ?? 1;
-    for (const [name, g] of Object.entries(refs["hp" + s] || {})) {
-      // hand drawings swap on one frame (replacement animation): a crossfade between two different
-      // hand shapes showed a see-through double hand mid-swap (Dec 3). Only the held ball glides.
-      g.style.opacity = name === hp ? 1 : 0;
-    }
-    // where a held ball sits: the shown hand's anchor (painted ball centre), in world space,
-    // blended with the crossfade so the ball never jumps when the hand drawing changes
-    const anchor = (name) => {
-      const hv = HANDS_BACK[name];
-      if (!hv || !hv.ball) return null;
-      // same transform as the hand drawing: turn the art's forearm to straight down, shorten, turn to the forearm
-      const r0 = -hv.rest / DEG, x0 = hv.ball[0] * Math.cos(r0) - hv.ball[1] * Math.sin(r0), y0 = (hv.ball[0] * Math.sin(r0) + hv.ball[1] * Math.cos(r0)) * hl;
-      const r1 = ha / DEG;
-      return [wr[0] + x0 * Math.cos(r1) - y0 * Math.sin(r1), wr[1] + x0 * Math.sin(r1) + y0 * Math.cos(r1)];
-    };
-    const aTo = anchor(hp), aFrom = anchor(from) || aTo;
+    const hlen = (HANDS_BACK[hp] && HANDS_BACK[hp].len) || HAND_LEN;
+    { const d = dirOf(ha); J["tip" + s] = [wr[0] + d[0] * hlen * hl, wr[1] + d[1] * hlen * hl]; }
+    Object.assign(J, { ["sh" + s]: sh, ["el" + s]: el, ["wr" + s]: wr, ["handAng" + s]: ha, ["hp" + s]: hp });
+    // hand drawings swap on one frame (replacement animation): a crossfade between two different
+    // hand shapes showed a see-through double hand mid-swap (Dec 3). Only the held ball glides.
+    for (const [name, g] of Object.entries(refs["hp" + s] || {})) g.style.opacity = name === hp ? 1 : 0;
+    // a hidden or empty hand still has a ball point: where the set hand would hold it (the ball
+    // blended toward nothing while hidden, then jumped to the set hand when it appeared, Dec 3)
+    const holdAt = (n) => handAnchor(n, wr, ha, hl) || (s === "R" ? handAnchor("set", wr, ha, hl) : null);
+    const aTo = holdAt(hp), aFrom = holdAt(from) || aTo;
     if (aTo) J["ball" + s] = hp === from ? aTo : [aFrom[0] + (aTo[0] - aFrom[0]) * mix, aFrom[1] + (aTo[1] - aFrom[1]) * mix];
     else if (aFrom) J["ball" + s] = aFrom;
+  };
+
+  drawArm("R", q.armR, { ...armJ("R", q.armR), keyed: true });
+  // the held ball: the keyed carry blended into the shooting hand's anchor (hold 0..1)
+  if (q.ball) {
+    const hb = J.ballR, w = q.hold || 0;
+    J.ball = hb && w > 0 ? [q.ball[0] + (hb[0] - q.ball[0]) * w, q.ball[1] + (hb[1] - q.ball[1]) * w] : [...q.ball];
   }
+  // guide arm, locked onto the ball's side by weight
+  const aL = q.armL, k = J.ball ? Math.max(0, Math.min(1, aL.ik || 0)) : 0;
+  const key = armJ("L", aL);
+  if (k > 0) {
+    // exact solve: forearm + guide hand are one rigid reach from the elbow to the hand's ball point
+    // (solving the wrist, then turning the hand about it, drifted off the ball, Dec 3)
+    const a1 = ART.upperL * Math.abs(aL.u[1]), b1 = ART.foreL * Math.abs(aL.f[1]);
+    const o0 = handAnchor("guide", [0, 0], aL.h || 0, 1);              // ball point from the wrist, forearm pointing down
+    const c0 = [o0[0], b1 + o0[1]];                                      // elbow -> ball point, forearm pointing down
+    const cl = Math.hypot(...c0), delta = segAngle(...c0);
+    const sh = key.sh, d0 = sub(J.ball, sh), dist = Math.hypot(...d0);
+    const d = Math.max(Math.abs(a1 - cl) + 0.5, Math.min(a1 + cl - 0.01, dist));
+    const u = [d0[0] / (dist || 1), d0[1] / (dist || 1)];
+    const ca = Math.max(-1, Math.min(1, (a1 * a1 + d * d - cl * cl) / (2 * a1 * d))), sa = Math.sqrt(1 - ca * ca);
+    // bend (+1..-1, keyed): which side of the shoulder-to-ball line the elbow sits. His elbow is outer
+    // either way, but that side changes as the ball passes above his shoulder; in 3D the elbow swings
+    // through in depth, so from behind it passes over the line (the arm reads straight for a moment)
+    // instead of jumping across (it flipped 180 deg in one frame, Dec 3)
+    const bend = Math.max(-1, Math.min(1, aL.bend ?? 1));
+    const el = [sh[0] + a1 * (u[0] * ca - u[1] * sa * bend), sh[1] + a1 * (u[1] * ca + u[0] * sa * bend)];
+    const bp = [sh[0] + u[0] * d, sh[1] + u[1] * d];             // where the ball point lands (on the ball if reachable)
+    // forearm angle and its on-screen length so that elbow -> wrist -> hand's ball point lands on bp
+    const w = sub(bp, el), wl = Math.hypot(...w);
+    const bl = Math.max(0.3 * b1, -o0[1] + Math.sqrt(Math.max(0, wl * wl - o0[0] * o0[0])));
+    const fa = segAngle(...w) - segAngle(o0[0], bl + o0[1]), df = dirOf(fa);
+    const sol = { sh, el, wr: [el[0] + df[0] * bl, el[1] + df[1] * bl] };
+    const lerp = (A, B2) => [A[0] + (B2[0] - A[0]) * k, A[1] + (B2[1] - A[1]) * k];
+    drawArm("L", aL, { sh: key.sh, el: lerp(key.el, sol.el), wr: lerp(key.wr, sol.wr) });
+  } else {
+    drawArm("L", aL, { ...key, keyed: true });
+  }
+  // where the guide hand's ball point is (QA: does the guide hand belong to the ball?)
+  J.guideBall = handAnchor("guide", J.wrL, J.handAngL, 1);
   return J;
 }
