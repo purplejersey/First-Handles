@@ -1,0 +1,43 @@
+# Back view and the shot game (plan, Dec 3)
+
+Jon: a bonus shot game between Levels 2 and 3 (like Hoop Jones), seen from behind the avatar. *"Think about the context of the game and the interchangeability... the numbers [must] not look like different styles, the balls will be interchangeable with new unlockable styles, shoes, accessories... each version or frame of a model mapped and with bounds... every frame matters."*
+
+## The key decision: one back-view puppet, not 16 painted frames
+
+The 16 painted frames (`art/source/back/sheetA.png`, `sheetB.png`) are **pose guides**, not pixels. The back view becomes a puppet cut from one clean image (`rig.png`), like the front view, and the 16 frames become pose data (joint angles traced from each frame) that the puppet moves through, with easing between them at full frame rate.
+
+Why: every swappable thing is drawn **once** and is then right in **every** frame:
+- **Jersey number and name:** drawn by code with `jerseyNumber.js` (the same block numerals as the player card and the front avatar), warped onto the back of the jersey and following its folds and squash. The painted 23 is painted out. Any number, any team colours, one style everywhere.
+- **Ball:** the code ball sprite (`ball_spin.webp`); unlockable ball styles are new sprite sheets. Painted balls are painted out of every frame.
+- **Team colours:** recolour masks for jersey, trim, shorts (as on the front).
+- **Shoes:** a swappable slot. Each shoe style needs a front and a back piece; the default shoe must match on both views.
+- **Accessories:** slots with bounds (headband over hair, wristband between forearm and hand, arm sleeve on the arm pieces, socks on the shins), each added to the bounds map before it ships.
+
+Painted frames can't do this: the number, ball and shoes would differ in every frame (they already do on these sheets: the 23 changes shape, frames 9-14 are drawn 8-10% smaller, 15-16 change scale and stance).
+
+## Back-view layers (behind the player, facing the hoop)
+
+From behind, the order changes with the pose, so each key pose carries its own layer order (and its own bounds):
+- Ball held at the waist (ready, dip): in front of him, so **hidden behind the torso**; only its sides peek past the waist.
+- Rising to the set point: passes up past the head, then sits **behind the head and hands** (further from the camera than he is).
+- After release: flies toward the hoop, behind everything, shrinking with distance (the court's real perspective).
+- Arms at the sides: in front of the jersey's armholes; raised arms (set point to follow-through): the upper arm rises past the head's sides, the shooting forearm and hand above the head.
+
+Pieces: head, hair, jersey back (torso, with the number and name layer), shorts waist, thighs (shorts legs), shins (socks), feet (shoes), upper arms, forearms, swappable hand drawings (two hands on the ball, shooting hand under the ball, guide hand on the side, release fingertips, gooseneck follow-through, relaxed open hand), wrist and elbow caps underneath.
+
+## Bounds and checks
+
+`docs/LAYER_BOUNDS.md` gets a back-view section: seams, slots and limits per key pose. The review renders all 16 key poses plus the in-betweens and runs the same checks as the front (spurs, bounds, head slot, arm limits, filler, feel), plus the shot's own: ball leaves the hand at release, ball arc reaches the rim in the court's perspective.
+
+## Art status (audit, Dec 3)
+
+1. **Build mismatch (needs fixing before cutting):** the back view reads as an older, more muscular kid: head 53% of torso width vs 82% on the front, torso about 50% wider for his height, defined shoulders and triceps. Regenerate `rig.png` to match the front build and proportions.
+2. **Hands sheet:** adult, photo-real hands (veins, older skin), not his painted style. Regenerate in his painted style at his age.
+3. **Shoes:** the back view has purple high-tops; the front has lime and purple low-tops. The default shoe must match on both views (regenerate the back with the front's shoes).
+4. **Trim colour** (gold vs lime) and the **painted number**: handled by code (recolour, `jerseyNumber.js`).
+5. **Head sheet:** finer, flame-like hair than the full-body image; the full-body head is used.
+6. **Sheets A and B:** good as pose guides (scale drift doesn't matter for tracing; poses are normalized).
+
+## The game (first sketch, to settle with Jon)
+
+"Hot Shot", a bonus round unlocked after Level 2, before Level 3: five spots around the arc on the court we already have (the camera behind him, the hoop ahead). Hold to gather, release in the meter's window (the set point to release timing); the ball arcs into the hoop in the court's perspective: swish, rim-in or miss. Ten shots per round, stars for the score, replayable (feeds "replay stars → upgrades").
