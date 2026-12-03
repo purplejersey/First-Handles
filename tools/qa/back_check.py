@@ -35,7 +35,8 @@ async def main():
         await pg.goto(a.url); await pg.wait_for_function("window.ready === true", timeout=20000)
         # the ball is not the body: hide it (it overlaps the hands by design)
         await pg.add_style_tag(content=".ballpos{display:none !important}")
-        for part, t in frames(a.fps):
+        plan = await pg.evaluate(f"playPlan({a.fps})")      # the frames the game plays
+        for part, t, _rel in plan:
             await pg.evaluate(f"renderShot('{part}', {t})")
             shots = []
             for hexc in ("000000", "ffffff"):

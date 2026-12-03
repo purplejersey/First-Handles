@@ -27,16 +27,30 @@
     ballEl.style.display = ball ? "" : "none";
   }
   window.renderShot = (part, t) => {
+    if (!parts[part].length) part = "shot";
     const r = sampleKeys(parts[part], t, restPoseBack());
     if (part === "shot" && t > RELEASE_T + 1e-6) r.ball = null;      // in flight: the game draws it
     draw(r);
   };
   window.renderKey = (part, i) => window.renderShot(part, parts[part][i].t);
   window.joints = () => J;
+  // the frames the game plays, in order: [part, t, released?]
+  window.playPlan = (fps) => {
+    const out = [];
+    if (GATHER.length) {
+      const g = GATHER[GATHER.length - 1].t;
+      for (let i = 0; i <= Math.round(g * fps); i++) out.push(["gather", i / fps, false]);
+      for (let i = 0; i < Math.round(0.3 * fps); i++) out.push(["gather", g, false]);      // waits at the set point while held
+    }
+    const end = SHOT[SHOT.length - 1].t;
+    for (let i = GATHER.length ? 1 : 0; i <= Math.round(end * fps); i++) out.push(["shot", i / fps, i / fps > RELEASE_T]);
+    return out;
+  };
   // QA: plain background (exact coverage = render over black and over white), floor line off
   window.setBg = (hex) => { s.querySelector(".bg").setAttribute("fill", "#" + hex); s.querySelector(".floor").style.display = "none"; document.body.style.background = "#" + hex; };
   window.keys = () => Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, v.map((x) => ({ t: x.t, guide: x.guide }))]));
-  window.renderShot("gather", 0);
+  window.renderKey = (part, i) => window.renderShot(part, (parts[part].length ? parts[part] : SHOT)[i].t);
+  window.renderShot("shot", 0);
   const done = q.get("jersey") ? applyBackTeamColors(s, { jersey: q.get("jersey"), trim: q.get("trim") || "#fff" }) : Promise.resolve();
   Promise.all([done, document.fonts.ready]).then(() => { window.ready = true; });
 </script>

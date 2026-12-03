@@ -20,32 +20,32 @@ const arm = (ua, ul, fa, fl, h = 0, hp = "rest") => ({ u: [ua, ul], f: [fa, fl],
 // directions written as -170 and 175 took the long way round and whipped the forearm a full turn
 // (Jon, Dec 3: "the arms seem to flap around randomly"; check: tools/qa/back_motion.py). Each arm
 // makes one clean move per phase: no waving back and forth.
-// While the ball is held in front of his belly and chest (guides 1-6) his hands are completely
-// hidden by his body from behind: hp "none" (fingers peeking past the jersey's sides made hairline
-// seams, Dec 3). They come into view above his shoulders as the ball rises to the set point.
-export const GATHER = [
-  { t: 0.00, guide: 1, pose: { drop: 0, squash: 1, armL: arm(6, 1, -55, .7, 0, "none"), armR: arm(-6, 1, -305, .7, 0, "none") }, hold: 0, ball: [0, 118] },
-  { t: 0.28, guide: 3, pose: { drop: 26, kneeOut: 13, squash: .88, armL: arm(-3, .97, -30, .55, 0, "none"), armR: arm(3, .97, -330, .55, 0, "none") }, hold: 0, ball: [0, 192] },
-  { t: 0.50, guide: 5, pose: { drop: 3, kneeOut: 2, squash: .98, armL: arm(30, .85, -100, 1.1, 0, "none"), armR: arm(-30, .85, -260, 1.1, 0, "none") }, hold: 0, ball: [0, 95] },
-  { t: 0.62, guide: 6, pose: { drop: 0, kneeOut: 0, squash: 1, armL: arm(55, .7, -115, 1.15, 0, "none"), armR: arm(-50, .7, -215, 1.15, 0, "none") }, hold: 0, ball: [0, 48] },   // forearms reach in: hands hidden behind him (a short forearm left the hand lying on the elbow)
-  { t: 0.72, guide: 7, pose: { armL: arm(62, .45, -120, 1, 0, "guide"), armR: arm(-62, .55, -176, .8, 0, "set") }, hold: .6, ball: [16, 40] },
-  { t: 0.84, guide: 8, pose: { armL: arm(70, .3, -120, 1.1, 0, "guide"), armR: arm(-100, .3, -180, .9, 0, "set") }, hold: 1, ball: [31, 25] },
-];
+//
+// One fluid motion (Jon, Dec 3: "it needs to be a fluid motion: he begins with the ball from his hip
+// ... to the point where he jumps slightly and releases at the top of his shot"; it used to load at
+// the set point and wait, like a catapult; check: back_motion stall). He starts with the ball at
+// his right hip, dips as the ball comes to the middle, rises without stopping, jumps a little and
+// releases at the top of the jump. The off hand comes off the ball and folds down close to his body
+// (it used to swing out to the side; check: back_motion flare). While the ball is in front of his
+// belly and chest his hands are hidden by his body (hp "none").
+export const GATHER = [];        // (kept for older callers: the shot is one motion now)
 
 export const SHOT = [
-  { t: 0.00, guide: 8, pose: { lift: 0, armL: arm(70, .3, -120, 1.1, 0, "guide"), armR: arm(-100, .3, -180, .9, 0, "set") }, hold: 1, ball: [31, 25] },
-  { t: 0.12, guide: 10, pose: { lift: 10, squash: 1.01, armL: arm(140, .7, -175, 1, 0, "guide"), armR: arm(-140, .7, -180, .95, 30, "release") }, hold: 1, ball: [24, 2] },
-  { t: 0.24, guide: 12, release: true, pose: { lift: 22, squash: 1.02, head: { drop: -1 }, armL: arm(140, .78, -185, .85, 0, "guide"), armR: arm(-165, .95, -180, 1, 30, "release") }, hold: 1, ball: [14, -22] },
-  { t: 0.36, guide: 13, pose: { lift: 22, squash: 1.02, head: { drop: -1 }, armL: arm(135, .8, -190, .8, 0, "guide"), armR: arm(-166, .95, -181, 1, 0, "follow") } },
-  { t: 0.50, guide: 14, pose: { lift: 8, squash: 1, head: { drop: 0 }, armL: arm(110, .85, -215, .85), armR: arm(-168, .95, -182, .95, 0, "follow") } },
-  // the shooting arm comes down toward the hoop: from behind it folds inward behind his back
-  // (covered by the jersey and head) and comes out hanging, one continuous turn, no flip, spread
-  // over the landing so it never whips (back_motion: <= 18 deg per frame)
-  { t: 0.58, pose: { lift: 2, armR: arm(-215, .45, -225, .55, 0, "follow") } },
-  { t: 0.66, pose: { lift: 0, armR: arm(-285, .3, -295, .4) } },
-  { t: 0.68, guide: 15, pose: { lift: 0, drop: 10, kneeOut: 4, squash: .96, armL: arm(35, .95, -320, .95), armR: arm(-300, .35, -310, .42) } },
-  { t: 0.76, pose: { armR: arm(-345, .65, -360, .6) } },
-  { t: 1.00, guide: 16, pose: { drop: 0, kneeOut: 0, squash: 1, stance: 2, armL: arm(23, 1, -342, 1), armR: arm(-382, 1, -378.7, 1) } },
+  { t: 0.00, guide: 1, pose: { drop: 0, squash: 1, armL: arm(20, 1, 18, 1, 0, "rest"), armR: arm(-12, 1, 30, .55, 0, "none") }, hold: 0, ball: [28, 140] },
+  { t: 0.16, pose: { drop: 10, kneeOut: 4, squash: .95, armL: arm(12, .98, -30, .75, 0, "none"), armR: arm(-5, .98, 40, .65, 0, "none") }, hold: 0, ball: [14, 145] },
+  { t: 0.30, guide: 3, pose: { drop: 18, kneeOut: 8, squash: .9, armL: arm(8, .97, -60, .9, 0, "none"), armR: arm(-8, .97, 70, .9, 0, "none") }, hold: 0, ball: [6, 128] },
+  { t: 0.44, guide: 5, pose: { drop: 6, kneeOut: 3, squash: .97, armL: arm(32, .85, -100, 1.1, 0, "none"), armR: arm(-32, .85, 100, 1.1, 0, "none") }, hold: 0, ball: [8, 86] },
+  { t: 0.54, guide: 6, pose: { drop: 0, kneeOut: 0, squash: 1, lift: 1, armL: arm(58, .55, -118, 1.1, 0, "none"), armR: arm(-58, .6, 145, 1, 0, "none") }, hold: 0, ball: [16, 50] },
+  { t: 0.64, guide: 8, pose: { lift: 4, squash: 1.01, armL: arm(70, .32, -120, 1.1, 0, "guide"), armR: arm(-100, .3, 180, .9, 0, "set") }, hold: 1, ball: [31, 25] },
+  { t: 0.74, guide: 10, pose: { lift: 10, squash: 1.02, armL: arm(130, .7, -172, 1, 0, "guide"), armR: arm(-140, .7, 180, .95, 30, "release") }, hold: 1, ball: [24, 2] },
+  { t: 0.82, guide: 12, release: true, pose: { lift: 13, squash: 1.02, head: { drop: -1 }, armL: arm(138, .78, -185, .85, 0, "guide"), armR: arm(-165, .95, 180, 1, 30, "release") }, hold: 1, ball: [14, -22] },
+  { t: 0.94, guide: 13, pose: { lift: 9, armL: arm(128, .78, -165, .8, 0, "guide"), armR: arm(-166, .95, 179, 1, 0, "follow") } },
+  // both arms come down by folding in close to his body (behind his head and back): no flare, no flip
+  { t: 1.06, guide: 14, pose: { lift: 2, squash: 1, head: { drop: 0 }, armL: arm(80, .45, -95, .7), armR: arm(-168, .95, 178, .95, 0, "follow") } },
+  { t: 1.12, guide: 15, pose: { lift: 0, drop: 8, kneeOut: 3, squash: .96, armL: arm(40, .75, -50, .8), armR: arm(-215, .45, 135, .55, 0, "follow") } },
+  { t: 1.20, pose: { armL: arm(30, .92, -10, .9), armR: arm(-285, .3, 65, .4) } },
+  { t: 1.30, pose: { drop: 3, armL: arm(24, .98, 12, .98), armR: arm(-345, .65, 0, .6) } },
+  { t: 1.60, guide: 16, pose: { drop: 0, kneeOut: 0, squash: 1, stance: 2, armL: arm(23, 1, 18, 1), armR: arm(-382, 1, -18.7, 1) } },
 ];
 export const RELEASE_T = SHOT.find((k) => k.release).t;
 

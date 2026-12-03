@@ -83,3 +83,10 @@ through the net and bounce; misses kick off the rim back toward him and away.
 
 **Previews/QA:** `tools/qa/shot_studio.html` (puppet only, hooks for checks), `tools/qa/shot_preview.html`
 (the game screen without the meter), `tools/qa/back_check.py` (playbook #28).
+
+
+### Dec 3: one fluid shot (Jon)
+The shot is one continuous motion (`SHOT` in `shotMotion.js`): ball at his right hip, dip as it comes to
+the middle, rise without stopping, small jump (13 units), release at the top (0.82 s), off hand folds down
+close to his body. **Game control changes with it:** pressing starts the shot; let go at the top of the
+jump (the release window sits around the jump's peak). Holding no longer waits at a set point.

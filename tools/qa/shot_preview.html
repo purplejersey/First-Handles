@@ -55,6 +55,7 @@
     }
   }
   window.renderScene = (phase, t) => {
+    if (phase === "gather" && !GATHER.length) phase = "shot";
     if (phase === "gather") {
       const b = drawPuppet(GATHER, t);
       held.style.display = ""; held.setAttribute("transform", `translate(${b[0]},${b[1]})`);
@@ -78,7 +79,7 @@
     info = { flightDur: flight?.dur, release: releaseWorld };
   };
   window.sceneInfo = () => info;
-  window.renderScene("gather", 0);
+  window.renderScene("shot", 0);
   const done = q.get("jersey") ? applyBackTeamColors(s, { jersey: q.get("jersey"), trim: q.get("trim") || "#fff" }) : Promise.resolve();
   Promise.all([done, document.fonts.ready]).then(() => { window.ready = true; });
 </script>
