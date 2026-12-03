@@ -104,7 +104,12 @@ export function backAvatarMarkup({ number = "", name = "", slot = "", gear = {} 
     if (n === "handL" || n === "handR") img = handVariants(n.slice(-1), img);
     const scale = n === "head" ? ` scale(${HEAD_SCALE_BACK})` : "";
     const sole = n === "footL" || n === "footR" ? solePeek(n) : "";
-    const piece = `<g data-j="${n}" transform="translate(${jx},${jy})${scale}">${slots(g.under)}${sole}${img}${slots(g.over)}</g>`;
+    const inner = `${slots(g.under)}${sole}${img}${slots(g.over)}`;
+    const piece = BONE_END[n]
+      ? `<g data-j="${n}" transform="translate(${jx},${jy})${scale}"><clipPath id="avb-crop-${n}" clipPathUnits="userSpaceOnUse"><path data-crop="${n}" d="${NO_CROP}"/></clipPath><g clip-path="url(#avb-crop-${n})">${inner}</g></g>`
+      : `<g data-j="${n}" transform="translate(${jx},${jy})${scale}">${inner}</g>`;
+    if (n === "upperL") return shoulderDisc("L") + shoulderDisc("R") + piece;   // under the upper arms
+    if (n === "thighL") return seatPanel() + piece;                                // behind the thighs
     if (n === "upperR") return piece + elbowDisc("L") + elbowDisc("R");   // discs between upper arms and forearms
     if (n === "handL") return wristDisc("L") + wristDisc("R") + piece;     // discs between forearms and hands
     return piece;
@@ -120,6 +125,21 @@ function elbowDisc(side) {
   return `<g data-j="elbowDisc${side}" transform="translate(${x},${y})"><defs><radialGradient id="avb-el-${side}" cx="0.45" cy="0.42" r="0.6">
       <stop offset="0" stop-color="${color}"/><stop offset="0.75" stop-color="${color}"/><stop offset="1" stop-color="${color}" stop-opacity="0.85"/>
     </radialGradient></defs><circle r="${r}" fill="url(#avb-el-${side})"/></g>`;
+}
+
+// The seat of the shorts, behind the thighs, riding the pelvis: in the narrower stance the two shorts
+// legs meet edge to edge, which left a hairline slit down the middle (Dec 3); shorts are one piece of
+// cloth to the inseam. Team colour in shade; only shows through that line, never below the hem.
+function seatPanel() {
+  return `<g data-j="seat"><rect x="-2.6" y="4" width="5.2" height="21" rx="2" fill="var(--jersey)"/><rect x="-2.6" y="4" width="5.2" height="21" rx="2" fill="rgba(10,6,20,.45)"/></g>`;
+}
+
+// And at the shoulder, under the upper arm, as wide as the arm: an arm pointing at or away from the
+// camera is cropped to a disc there (setBone), and the painting's soft shoulder edge left it lumpy.
+// A hanging or raised arm covers it.
+function shoulderDisc(side) {
+  const { color } = BACK_JOINTS["el" + side], r = BONE_END["upper" + side].r;
+  return `<g data-j="shoulderDisc${side}"><circle r="${r}" fill="${color}"/></g>`;
 }
 
 // The same at the wrist (forearm tapers, so a little smaller): a hand tilted back for the release
@@ -144,9 +164,11 @@ function handVariants(side, restImg) {
 // so team colours carry; a shoe style can bring its own via the shoes slot). Scaled 0..1 by the heel.
 function solePeek(n) {
   const p = P[n], w = p.w * 0.66, x = p.x + (p.w - w) / 2, top = p.y + p.h - 2.2;
+  // one crescent of outsole tucked under the heel, in shade (a lime bar with a dark stripe read as
+  // a separate bar floating under the shoe at first contact, Dec 3 review)
   return `<g transform="translate(0,${r3(top)})"><g data-sole="${n.slice(-1)}" transform="scale(1,0)">
-      <rect x="${r3(x)}" y="0" width="${r3(w)}" height="6" rx="2.6" fill="var(--jersey-trim)"/>
-      <rect x="${r3(x + 2)}" y="2.4" width="${r3(w - 4)}" height="2.2" rx="1.1" fill="rgba(20,12,30,.45)"/>
+      <rect x="${r3(x)}" y="0" width="${r3(w)}" height="5.2" rx="2.6" fill="var(--jersey-trim)"/>
+      <rect x="${r3(x)}" y="0" width="${r3(w)}" height="5.2" rx="2.6" fill="rgba(20,12,30,.42)"/>
     </g></g>`;
 }
 
@@ -180,6 +202,10 @@ export function applyBackTeamColors(svgRoot, colors = teamColors()) {
 //   drop   pelvis down (dip), lift: whole body up (jump), sway: pelvis sideways
 //   squash torso height (forward lean foreshortens the back from behind), tilt: torso turn
 //   head   { tilt, drop }   kneeOut: knees apart (squat), stance: feet apart (+ = wider)
+//   stagger: the right foot ahead of the left, toward the hoop (art units higher on screen)
+// The idle stance is narrower than the painting's and slightly staggered (Dec 3 review: "Start with
+// each ankle nearer the vertical line under its hip and put the right shooting foot slightly ahead");
+// a bend comes from depth (pelvis down, thigh shortening on screen), with little sideways knee push
 //   armL / armR { u: [angle, len], f: [angle, len], h: angle }   upper arm, forearm, hand
 //          angle: bone direction (0 = straight down, + = toward screen left, - = screen right)
 //          len: 2D length / art length (an arm reaching toward the hoop foreshortens)
@@ -204,7 +230,7 @@ export function restPoseBack() {
     const sh = B["sh" + s], el = B["el" + s], wr = B["wr" + s];
     return { u: [segAngle(...sub(el, sh)), 1], f: [segAngle(...sub(wr, el)), 1], h: 0 };
   };
-  return { drop: 0, lift: 0, sway: 0, squash: 1, tilt: 0, head: { tilt: 0, drop: 0 }, kneeOut: 0, stance: 0, armL: arm("L"), armR: arm("R") };
+  return { drop: 0, lift: 0, sway: 0, squash: 1, tilt: 0, head: { tilt: 0, drop: 0 }, kneeOut: 0, stance: -8, stagger: 3, armL: arm("L"), armR: arm("R") };
 }
 
 /** Collect the joint groups once, so posing each frame is cheap. */
@@ -212,6 +238,7 @@ export function backRigRefs(svgRoot) {
   const refs = {};
   svgRoot.querySelectorAll(".avb [data-j]").forEach((el) => { refs[el.dataset.j] = el; });
   svgRoot.querySelectorAll(".avb [data-sole]").forEach((el) => { refs["sole" + el.dataset.sole] = el; });
+  svgRoot.querySelectorAll(".avb [data-crop]").forEach((el) => { refs["crop" + el.dataset.crop] = el; });
   for (const side of ["L", "R"]) {
     refs["hp" + side] = Object.fromEntries([...(refs["hand" + side]?.querySelectorAll(":scope > [data-hp]") || [])].map((g) => [g.dataset.hp, g]));
   }
@@ -220,6 +247,38 @@ export function backRigRefs(svgRoot) {
 
 // transform for a piece hung at `p`, its bone turned to `a` and stretched to `s` along itself
 const boneT = (p, a, s, rest) => `translate(${r2(p[0])},${r2(p[1])}) rotate(${r2(a)}) scale(1,${r2(s)}) rotate(${r2(-rest)})`;
+
+// Foreshortened limbs. A bone pointing toward or away from the camera is short on screen. Squashing
+// its flat painting to that length made a wide, square-ended tab (the shoulder end and armpit filler
+// fanned around the pivot like paper turning edge-on, Dec 3 review). So an arm bone squashes only to
+// MIN_SQUASH of its length; shorter than that it is cropped to its on-screen length with a rounded
+// end as wide as the limb: the near end of a receding arm, the rest hidden behind it.
+// r: half the limb's width near that end (art units, measured across the painted shaft).
+const BONE_END = { upperL: { r: 6.5 }, upperR: { r: 6.5 }, foreL: { r: 5 }, foreR: { r: 5 } };
+const MIN_SQUASH = 0.55;
+const NO_CROP = "M-400-400H400V400H-400Z";
+function setBone(refs, n, p, a, s, rest, artLen) {
+  const k = Math.abs(s) >= MIN_SQUASH ? s : (s < 0 ? -MIN_SQUASH : MIN_SQUASH);
+  refs[n]?.setAttribute("transform", boneT(p, a, k, rest));
+  const crop = refs["crop" + n];
+  if (!crop) return;
+  if (Math.abs(s) >= MIN_SQUASH) { crop.setAttribute("d", NO_CROP); return; }
+  // in the bone frame before the squash (bone along +y from the pivot). The far end is rounded at
+  // the on-screen length (a circle on screen, so an ellipse r x r/|k| here); the near end and the
+  // sides close in on the limb as it shortens (u: 1 at MIN_SQUASH, 0 pointing straight at or away
+  // from the camera), so a limb end-on is a disc at its joint that looks the same whichever way it
+  // points (the painted shoulder end and armpit filler spun around the pivot, Dec 3)
+  const r = BONE_END[n].r, ak = Math.abs(k), L = Math.abs(s) * artLen / ak, c = Math.max(L - r / ak, 0);
+  const u = (Math.abs(s) / MIN_SQUASH) ** 2, rt = r + (60 - r) * u, w = 1.3 * r + 60 * u;
+  const pts = [];
+  for (let i = 0; i <= 16; i++) { const t = Math.PI + Math.PI * i / 16; pts.push([rt * Math.cos(t), (rt / ak) * Math.sin(t)]); }   // near end (above the pivot)
+  pts.push([w, 0], [w, c]);
+  for (let i = 0; i <= 16; i++) { const t = Math.PI * i / 16; pts.push([r * Math.cos(t), c + (r / ak) * Math.sin(t)]); }      // far end
+  pts.push([-w, c], [-w, 0]);
+  const shaft = pts;
+  const cr = Math.cos(rest * Math.PI / 180), sr = Math.sin(rest * Math.PI / 180);
+  crop.setAttribute("d", "M" + shaft.map(([x, y]) => `${r2(x * cr - y * sr)},${r2(x * sr + y * cr)}`).join("L") + "Z");
+}
 
 /**
  * Pose the back puppet. Returns the joint positions (for the ball, shadow and checks).
@@ -234,6 +293,7 @@ export function poseBack(refs, pose) {
   const pel = [B.pelvis[0] + q.sway, B.pelvis[1] + q.drop - q.lift];
   J.pelvis = pel;
   set("hips", `translate(${r2(pel[0])},${r2(pel[1])}) rotate(${r2(q.tilt * 0.4)})`);
+  set("seat", `translate(${r2(pel[0])},${r2(pel[1])}) rotate(${r2(q.tilt * 0.4)})`);
 
   // torso: turns about the pelvis and shortens with lean; shoulders and neck ride on it
   const tc = Math.cos(q.tilt / DEG), ts = Math.sin(q.tilt / DEG);
@@ -254,9 +314,9 @@ export function poseBack(refs, pose) {
   for (const s of ["L", "R"]) {
     const side = s === "L" ? -1 : 1;
     const hip = [pel[0] + (B["hip" + s][0] - B.pelvis[0]), pel[1]];
-    const an = [B["an" + s][0] + side * q.stance, B["an" + s][1] - q.lift - heel * HEEL_UP];
+    const an = [B["an" + s][0] + side * q.stance, B["an" + s][1] - q.lift - heel * HEEL_UP - (s === "R" ? q.stagger || 0 : 0)];
     const restShin = sub(B["kn" + s], B["an" + s]);                  // ankle -> knee in the art
-    const kn = [an[0] + restShin[0] + side * q.kneeOut, an[1] + restShin[1] * (1 - 0.12 * Math.max(0, q.drop) / 20)];
+    const kn = [an[0] + restShin[0] + side * q.kneeOut, an[1] + restShin[1] * (1 - 0.15 * Math.max(0, q.drop) / 20)];
     const th = sub(kn, hip), sh = sub(an, kn);
     set("thigh" + s, boneT(hip, segAngle(...th), Math.hypot(...th) / ART["thigh" + s], P["thigh" + s].rest));
     set("shin" + s, boneT(kn, segAngle(...sh), Math.hypot(...sh) / ART["shin" + s], P["shin" + s].rest));
@@ -292,9 +352,10 @@ export function poseBack(refs, pose) {
     if (P2.keyed) { ua = arm.u[0]; ul = arm.u[1]; fa = arm.f[0]; fl = arm.f[1]; }
     // keep angles continuous with the keyed ones (no sudden turn by 360)
     ua = arm.u[0] + (((ua - arm.u[0]) % 360) + 540) % 360 - 180; fa = arm.f[0] + (((fa - arm.f[0]) % 360) + 540) % 360 - 180;
-    set("upper" + s, boneT(sh, ua, ul, P["upper" + s].rest));
-    set("fore" + s, boneT(el, fa, fl, P["fore" + s].rest));
+    setBone(refs, "upper" + s, sh, ua, ul, P["upper" + s].rest, ART["upper" + s]);
+    setBone(refs, "fore" + s, el, fa, fl, P["fore" + s].rest, ART["fore" + s]);
     set("elbowDisc" + s, `translate(${r2(el[0])},${r2(el[1])})`);
+    set("shoulderDisc" + s, `translate(${r2(sh[0])},${r2(sh[1])})`);
     set("wristDisc" + s, `translate(${r2(wr[0])},${r2(wr[1])})`);
     // hl: hand length on screen (kept 1 for real drawings; the flick is its own drawing, Dec 3)
     const hl = arm.hl ?? 1, ha = fa + (arm.h || 0);

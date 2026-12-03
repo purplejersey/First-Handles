@@ -133,6 +133,33 @@ fa2 = np.where(ok, fa[sy, xx2], 0); frgb2 = frgb[sy, xx2]
 HANDS["flick"] = {"panel": 4, "wrist": rel["wrist"], "dir": rel["dir"], "side": "R", "rgba": np.dstack([frgb2, fa2 * 255]),
                   "alpha": fa2, "bc": None, "scale": rel["scale"]}
 
+# fold1, fold2: in-betweens from the last fingertip contact (release) to the flick (Dec 3 review: the
+# spread fingers became a blunt shape in one frame). The fingers fold forward toward the hoop, so from
+# behind they shorten toward the knuckle line and slip behind the knuckles; the palm folds a little.
+# Wrist fixed, nothing stretched: only the fingers foreshorten (fold1 to 55%, fold2 to 25%), and they
+# draw together a touch as they curl.
+def knuckle_y(x): return 392 - 40 * np.sqrt(np.clip(1 - ((x - 232) / 62) ** 2, 0, 1))
+def fold_variant(fing, palm, pinch):
+    rgba = rel["rgba"].astype(np.float32); al = rel["alpha"]
+    ky = knuckle_y(xx2.astype(np.float32))
+    # fingers: destination y above the knuckle line samples further out along the fingers; x pinches toward the middle
+    # digits reaching out sideways past the knuckle arc (thumb, little finger) tuck in: shortened
+    # toward the arc's ends by `pinch` (sampling outward only there, so nothing else stretches)
+    xr, xl = 294.0, 170.0
+    sx = np.where(xx2 > xr, xr + (xx2 - xr) / (1 - pinch), np.where(xx2 < xl, xl - (xl - xx2) / (1 - pinch), xx2.astype(np.float32)))
+    sy = np.where(yy2 < ky, ky - (ky - yy2) / fing, yy2)
+    # palm: squash toward the wrist (same as the flick's fold), applied after
+    py = wy0 + (sy - wy0) / palm
+    ok = (py >= 0) & (py < ph) & (sx >= 0) & (sx < pw)
+    iy = np.clip(py.astype(int), 0, ph - 1); ix = np.clip(sx.astype(int), 0, pw - 1)
+    a2 = np.where(ok, al[iy, ix], 0); c2 = rgba[iy, ix, :3]
+    # the folded finger ends sit a shade darker (turning away from the light), like the flick's knuckles
+    near = np.clip(1 - np.abs(yy2 - ky * 1.0) / 10, 0, 1) * (yy2 < ky + 4)
+    c2 = c2 * (1 - 0.10 * (1 - fing) * near[..., None])
+    return {"panel": 4, "wrist": rel["wrist"], "dir": rel["dir"], "side": "R", "rgba": np.dstack([c2, a2 * 255]), "alpha": a2, "bc": None, "scale": rel["scale"]}
+HANDS["fold1"] = fold_variant(0.55, 0.92, 0.35)
+HANDS["fold2"] = fold_variant(0.25, 0.80, 0.70)
+
 avg = float(np.mean(scales))
 for name, h in HANDS.items():
     s = h["scale"] or avg

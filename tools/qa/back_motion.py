@@ -29,11 +29,26 @@ per arm segment (upper arm, forearm, hand), measures in screen space:
                     first contact
            guide    F20-F41: the guide hand belongs to the ball (its anchor within 4 units of the ball);
                     it peels off at F42 as the shooting hand takes over
+  knees    Dec 3 review: "As the pelvis drops, both knees bulge outward while the shoes stay wide apart.
+           The outline reads as bowed legs":
+           lateral  at the deepest gather (F12-F24) and landing (F61-F75): each knee moves <= 2.5 units
+                    sideways from its rest offset over its ankle
+           depth    there the thigh's on-screen length is <= 0.8 of its rest length (the bend shown as
+                    compression: knees forward, shorts hems closer to the calves)
+           landing  pelvis travel after first contact >= 17 (forefoot first and heel settle: legs above)
+  stance   Dec 3 review: "Narrow and slightly stagger the shooting stance": at F0 and the final idle
+           pose each ankle within 11 units outside its hip; the right foot 1.5-5 units higher on
+           screen (slightly ahead, toward the hoop)
   follow   Jon, Dec 3: "The off hand needs to go up with the follow through flick of the shooting hand.
            It also doesn't need to retreat outwardly with the bent elbow. It needs to have a more
            natural flow as it comes down":
            rise     the guide wrist climbs >= 0.25 head widths from the release to its top (F45-F54)
-           up       F48-F58 (the flick hold) the guide wrist stays above eye level
+           up       F48-F54 (up with the flick) the guide wrist stays above eye level
+  separate the Dec 3 review: "both arms hold nearly the same raised silhouette"; the guide hand peels,
+           softens and settles while the shooting arm holds its finish:
+           lower    F48-F60 the guide wrist >= 0.3 head widths below the shooting wrist
+           bent     F48-F60 the guide elbow bent (<= 160 deg; the shooting arm is straight)
+           first    the guide arm starts down >= 10 frames before the shooting arm
            tuck     release to rest, while the guide elbow is raised (above half a head below the
                     shoulder): it stays within 0.35 head widths outside the shoulder (the chicken wing
                     was the elbow out past the shoulder, forearm across)
@@ -214,13 +229,31 @@ rev["guide_gap"] = round(max(math.dist(J["guideBall"], J["ball"]) for J in gd), 
 irel = next(i for i, (_, _, J) in enumerate(frames) if J["_rel"]); rel_t = frames[irel][1]
 fl4 = [frames[i][2] for i in range(irel, min(irel + 5, len(frames)))]
 rev["flick_frame"] = next((k for k, J in enumerate(fl4) if J.get("hpR") == "flick" and math.dist(J["tipR"], J["wrR"]) / HEAD_W <= 0.45), None)
+# ---- Dec 3 review: knees and stance ----
+kn = {}
+R0 = frames[0][2]
+rest_off = {k: R0["kn" + k][0] - R0["an" + k][0] for k in "LR"}
+rest_th = {k: math.dist(R0["hip" + k], R0["kn" + k]) for k in "LR"}
+def deepest(f0, f1): return max((J for _, t, J in frames if f0 / 60 - 1e-6 <= t <= f1 / 60 + 1e-6), key=lambda J: J["pelvis"][1])
+for name, (f0, f1) in (("gather", (12, 24)), ("landing", (61, 75))):
+    J = deepest(f0, f1)
+    kn[f"{name}_lateral"] = round(max(abs((J["kn" + k][0] - J["an" + k][0]) - rest_off[k]) for k in "LR"), 1)
+    kn[f"{name}_thigh"] = round(max(math.dist(J["hip" + k], J["kn" + k]) / rest_th[k] for k in "LR"), 2)
+kn["landing_travel"] = round(spec["landing_drop"], 1)
+for name, J in (("start", frames[0][2]), ("idle", frames[-1][2])):
+    kn[f"{name}_width"] = round(max(abs(J["an" + k][0] - J["hip" + k][0]) for k in "LR"), 1)
+    kn[f"{name}_stagger"] = round(J["anL"][1] - J["anR"][1], 1)
+print("knees/stance:", "  ".join(f"{k} {v}" for k, v in kn.items()))
+if kn["gather_lateral"] > 2.5 or kn["landing_lateral"] > 2.5 or kn["gather_thigh"] > 0.8 or kn["landing_thigh"] > 0.8: fails.append("knees")
+if kn["landing_travel"] < 17: fails.append("landing-travel")
+if any(kn[f"{n}_width"] > 11 or not 1.5 <= kn[f"{n}_stagger"] <= 5 for n in ("start", "idle")): fails.append("stance")
 # ---- Jon's follow-through note (Dec 3, second) ----
 fo = {}
 wl = [(t, J) for _, t, J in frames if t >= rel_t - 1e-6]
 y0 = next(J["wrL"][1] for t, J in wl)
 top_i = min((k for k, (t, J) in enumerate(wl) if t <= 54 / 60 + 1e-6), key=lambda k: wl[k][1]["wrL"][1])
 fo["rise"] = round((y0 - wl[top_i][1]["wrL"][1]) / HEAD_W, 2)
-hold = [J for t, J in wl if 48 / 60 - 1e-6 <= t <= 58 / 60 + 1e-6]
+hold = [J for t, J in wl if 48 / 60 - 1e-6 <= t <= 54 / 60 + 1e-6]
 fo["up_margin"] = round(min(J["neck"][1] - 30 - J["wrL"][1] for J in hold), 1)        # > 0 = above eye level
 fo["tuck"] = round(max([0] + [(J["shL"][0] - J["elL"][0]) / HEAD_W for t, J in wl if J["elL"][1] < J["shL"][1] + 0.5 * HEAD_W]), 2)   # raised elbow only (a hanging arm sits a little out)
 downA = [J["wrL"] for t, J in wl[top_i:]]
@@ -230,7 +263,20 @@ vx = [down[k][0] - down[k - 1][0] for k in range(1, len(down))]
 sg = [1 if v > 0.15 else -1 for v in vx if abs(v) > 0.15]
 fo["descent_turns"] = sum(1 for k in range(1, len(sg)) if sg[k] != sg[k - 1])
 fo["descent_jerk"] = round(max([0] + [math.dist((down[k + 1][0] - 2 * down[k][0] + down[k - 1][0], 0), (0, down[k + 1][1] - 2 * down[k][1] + down[k - 1][1])) for k in range(1, len(down) - 1)]), 2)
+sep = [J for t, J in wl if 48 / 60 - 1e-6 <= t <= 60 / 60 + 1e-6]
+fo["sep_lower"] = round(min((J["wrL"][1] - J["wrR"][1]) / HEAD_W for J in sep), 2)
+fo["sep_bent"] = round(max(angle3(J["shL"], J["elL"], J["wrL"]) for J in sep), 1)
+def starts_down(k, f0):        # first frame after f0 where the wrist has dropped 3 units below its lowest-y point since f0
+    best = None
+    for t, J in wl:
+        if t < f0 / 60 - 1e-6: continue
+        y = J[k][1] - J["sh" + k[-1]][1]
+        best = y if best is None else min(best, y)
+        if y > best + 3: return round(t * 60)
+    return 999
+fo["sep_first"] = starts_down("wrR", 48) - starts_down("wrL", 48)
 print("follow:", "  ".join(f"{k} {v}" for k, v in fo.items()))
+if fo["sep_lower"] < 0.3 or fo["sep_bent"] > 160 or fo["sep_first"] < 10: fails.append("separate")
 if fo["rise"] < 0.25: fails.append("follow-rise")
 if fo["up_margin"] < 0: fails.append("follow-up")
 if fo["tuck"] > 0.35: fails.append("follow-tuck")

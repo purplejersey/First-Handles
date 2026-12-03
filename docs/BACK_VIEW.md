@@ -25,6 +25,8 @@ From behind, the order changes with the pose, so each key pose carries its own l
 
 Pieces: head, hair, jersey back (torso, with the number and name layer), shorts waist, thighs (shorts legs), shins (socks), feet (shoes), upper arms, forearms, swappable hand drawings (two hands on the ball, shooting hand under the ball, guide hand on the side, release fingertips, gooseneck follow-through, relaxed open hand), wrist and elbow caps underneath.
 
+Rig rules (Dec 3 review): an arm bone pointing at or away from the camera is never squashed below 55% of its length; shorter, it is cropped to its on-screen length with rounded ends (`setBone`), so a receding limb shows as its near end and a limb end-on is a disc at its joint (gear in an arm slot is cropped with it). Discs under the joints: shoulder (under the upper arm), elbow, wrist. A seat panel behind the thighs keeps the shorts one piece in the narrow stance. The idle stance is narrower than the painting and staggered (`stance -8`, `stagger 3`: right foot ahead); bends come from depth (pelvis down, thigh shortening on screen), not sideways knees. Hand drawings for the shot: set, guide, release, fold1, fold2, flick, rest.
+
 ## Bounds and checks
 
 `docs/LAYER_BOUNDS.md` gets a back-view section: seams, slots and limits per key pose. The review renders all 16 key poses plus the in-betweens and runs the same checks as the front (spurs, bounds, head slot, arm limits, filler, feel), plus the shot's own: ball leaves the hand at release, ball arc reaches the rim in the court's perspective.
