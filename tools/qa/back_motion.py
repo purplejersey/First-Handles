@@ -3,7 +3,8 @@ especially the off hand". Samples every frame of the jump shot (60 fps) from sho
 per arm segment (upper arm, forearm, hand), measures in screen space:
   turn     the largest turn in one frame (deg/frame): a whip, e.g. an angle blended the long way round
   wobble   direction reversals of a segment's turning (a reversal counts only if it swings > 6 deg
-           each way): arms waving back and forth instead of one clean move per phase
+           each way): arms waving back and forth instead of one clean move per phase; counted up to
+           the release (<= 3) and after it (<= 2: peel, rise with the flick, lower)
   flare    (Jon, Dec 3: "the off hand still flares out a bit more than what a natural shot looks
            like") how far the off (left) wrist swings out past its shoulder after the release, in
            head widths (a guide hand comes down close to the body)
@@ -28,6 +29,17 @@ per arm segment (upper arm, forearm, hand), measures in screen space:
                     first contact
            guide    F20-F41: the guide hand belongs to the ball (its anchor within 4 units of the ball);
                     it peels off at F42 as the shooting hand takes over
+  follow   Jon, Dec 3: "The off hand needs to go up with the follow through flick of the shooting hand.
+           It also doesn't need to retreat outwardly with the bent elbow. It needs to have a more
+           natural flow as it comes down":
+           rise     the guide wrist climbs >= 0.25 head widths from the release to its top (F45-F54)
+           up       F48-F58 (the flick hold) the guide wrist stays above eye level
+           tuck     release to rest, while the guide elbow is raised (above half a head below the
+                    shoulder): it stays within 0.35 head widths outside the shoulder (the chicken wing
+                    was the elbow out past the shoulder, forearm across)
+           descent  from its top to rest the guide wrist only goes down (no climb > 0.5 a frame), turns
+                    sideways at most once, and changes speed smoothly (2nd difference <= 2.5 units; turns and
+                    smoothness measured against the shoulder, the climb on screen)
            flick    the shooting hand is the compact folded drawing within 4 frames of the release
                     (tip <= 0.45 head widths from the wrist)
 Limits from the fixed motion (Dec 3) with headroom; the failing versions are in the brief.
@@ -41,7 +53,8 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--fps", type=int, default=60)
 ap.add_argument("--url", default="http://localhost:8765/tools/qa/shot_studio.html")
 ap.add_argument("--turn", type=float, default=18.0, help="max deg per frame at 60 fps")
-ap.add_argument("--wobble", type=int, default=3, help="max direction reversals per segment over the shot")
+ap.add_argument("--wobble", type=int, default=3, help="max direction reversals per segment up to the release")
+ap.add_argument("--wobble-after", type=int, default=2, help="max direction reversals per segment after the release (peel, rise, lower)")
 ap.add_argument("--flare", type=float, default=0.6, help="max off-wrist reach outside its shoulder after release, head widths")
 ap.add_argument("--stall", type=float, default=0.08, help="max near-stop before the release, s")
 ap.add_argument("--jump", type=float, default=9.0, help="max elbow/wrist move vs its shoulder per frame, art units (or the carried ball's own speed)")
@@ -90,19 +103,28 @@ for s in ("L", "R"):
         L = lens[name]; short = [l < 0.35 * ART_LEN[name] for l in L]
         d = [0 if (short[i] or short[i + 1]) else xs[i + 1] - xs[i] for i in range(len(xs) - 1)]
         i_max = max(range(len(d)), key=lambda i: abs(d[i]))
-        # reversals: turning direction flips after a swing of > 6 deg
-        rev, run, sign = 0, 0.0, 0
-        for v in d:
-            sg = 1 if v > 0 else -1 if v < 0 else 0
-            if sg == 0: continue
-            if sign and sg != sign and abs(run) > 6:
-                rev += 1; run = 0.0
-            if sg != sign: run = 0.0
-            sign = sg; run += v
+        # reversals: turning direction flips after a swing of > 6 deg, counted per phase: up to the
+        # release (gather, lift, peel) and after it (Jon, Dec 3: the guide hand rises with the flick,
+        # then comes down: one clean move per phase, so up-then-down is not a wave)
+        # frames are flagged released from the frame after the release; d[i] is the move from frame i
+        # to i+1, so the move out of the release frame (d[irl-1]) is already follow-through
+        irl = next((i for i, (_, _, J) in enumerate(frames) if J["_rel"]), len(frames))
+        revp = []
+        for seg in (d[:irl - 1], d[irl - 1:]):
+            rev, run, sign = 0, 0.0, 0
+            for v in seg:
+                sg = 1 if v > 0 else -1 if v < 0 else 0
+                if sg == 0: continue
+                if sign and sg != sign and abs(run) > 6:
+                    rev += 1; run = 0.0
+                if sg != sign: run = 0.0
+                sign = sg; run += v
+            revp.append(rev)
+        rev = revp
         part, t, _ = frames[i_max + 1]
-        r = {"turn": round(abs(d[i_max]), 1), "at": f"{part} {t:.3f}", "wobble": rev}
+        r = {"turn": round(abs(d[i_max]), 1), "at": f"{part} {t:.3f}", "wobble": rev}   # [before, after release]
         res[f"arm{s}.{name}"] = r
-        if r["turn"] > a.turn or r["wobble"] > a.wobble: fails.append(f"arm{s}.{name}")
+        if r["turn"] > a.turn or r["wobble"][0] > a.wobble or r["wobble"][1] > a.wobble_after: fails.append(f"arm{s}.{name}")
 for k, r in res.items(): print(f"{k:12s} turn {r['turn']:6.1f} deg/frame at {r['at']:14s} wobble {r['wobble']}")
 # jump: the fastest any elbow or wrist moves relative to its shoulder in one frame (art units at 60 fps)
 jump = 0; jump_at = None
@@ -189,9 +211,30 @@ if iland is not None:
 rev["legs_sink_frames"] = sink
 gd = [J for _, t, J in frames if 20 / 60 - 1e-6 <= t <= 41 / 60 + 1e-6 and J.get("ball") and J.get("guideBall")]   # it peels at F42
 rev["guide_gap"] = round(max(math.dist(J["guideBall"], J["ball"]) for J in gd), 1) if gd else 99.0
-irel = next(i for i, (_, _, J) in enumerate(frames) if J["_rel"])
+irel = next(i for i, (_, _, J) in enumerate(frames) if J["_rel"]); rel_t = frames[irel][1]
 fl4 = [frames[i][2] for i in range(irel, min(irel + 5, len(frames)))]
 rev["flick_frame"] = next((k for k, J in enumerate(fl4) if J.get("hpR") == "flick" and math.dist(J["tipR"], J["wrR"]) / HEAD_W <= 0.45), None)
+# ---- Jon's follow-through note (Dec 3, second) ----
+fo = {}
+wl = [(t, J) for _, t, J in frames if t >= rel_t - 1e-6]
+y0 = next(J["wrL"][1] for t, J in wl)
+top_i = min((k for k, (t, J) in enumerate(wl) if t <= 54 / 60 + 1e-6), key=lambda k: wl[k][1]["wrL"][1])
+fo["rise"] = round((y0 - wl[top_i][1]["wrL"][1]) / HEAD_W, 2)
+hold = [J for t, J in wl if 48 / 60 - 1e-6 <= t <= 58 / 60 + 1e-6]
+fo["up_margin"] = round(min(J["neck"][1] - 30 - J["wrL"][1] for J in hold), 1)        # > 0 = above eye level
+fo["tuck"] = round(max([0] + [(J["shL"][0] - J["elL"][0]) / HEAD_W for t, J in wl if J["elL"][1] < J["shL"][1] + 0.5 * HEAD_W]), 2)   # raised elbow only (a hanging arm sits a little out)
+downA = [J["wrL"] for t, J in wl[top_i:]]
+fo["descent_climb"] = round(max([0] + [downA[k - 1][1] - downA[k][1] for k in range(1, len(downA))]), 2)
+down = [(J["wrL"][0] - J["shL"][0], J["wrL"][1] - J["shL"][1]) for t, J in wl[top_i:]]   # the arm's own path (the landing bounce is the legs')
+vx = [down[k][0] - down[k - 1][0] for k in range(1, len(down))]
+sg = [1 if v > 0.15 else -1 for v in vx if abs(v) > 0.15]
+fo["descent_turns"] = sum(1 for k in range(1, len(sg)) if sg[k] != sg[k - 1])
+fo["descent_jerk"] = round(max([0] + [math.dist((down[k + 1][0] - 2 * down[k][0] + down[k - 1][0], 0), (0, down[k + 1][1] - 2 * down[k][1] + down[k - 1][1])) for k in range(1, len(down) - 1)]), 2)
+print("follow:", "  ".join(f"{k} {v}" for k, v in fo.items()))
+if fo["rise"] < 0.25: fails.append("follow-rise")
+if fo["up_margin"] < 0: fails.append("follow-up")
+if fo["tuck"] > 0.35: fails.append("follow-tuck")
+if fo["descent_climb"] > 0.5 or fo["descent_turns"] > 1 or fo["descent_jerk"] > 2.5: fails.append("follow-descent")
 print("review:", "  ".join(f"{k} {v}" for k, v in rev.items()))
 if rev["sync_lag_frames"] > 2 or not rev["sync_both_rising"]: fails.append("sync")
 if rev["legs_planted"] > 0.5 or rev["legs_heel_by_F36"] < 0.6 or rev["legs_max_lift"] < 14 or rev["legs_sink_frames"] < 3: fails.append("legs")
@@ -199,4 +242,4 @@ if rev["guide_gap"] > 4: fails.append("guide")
 if rev["flick_frame"] is None: fails.append("flick-compact")
 if flare > a.flare: fails.append("flare")
 if stall > a.stall: fails.append("stall")
-print("VERDICT", "PASS" if not fails else "FAIL " + ", ".join(fails), f"(limits: turn {a.turn} deg/frame, wobble {a.wobble}, flare {a.flare}, stall {a.stall} s)")
+print("VERDICT", "PASS" if not fails else "FAIL " + ", ".join(fails), f"(limits: turn {a.turn} deg/frame, wobble {a.wobble}/{a.wobble_after}, flare {a.flare}, stall {a.stall} s)")

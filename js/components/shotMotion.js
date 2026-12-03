@@ -69,23 +69,45 @@ export const SHOT = [
   // final push: the shooting hand takes over, the guide fingertips peel off the ball's side
   { t: F(42), pose: { lift: 10, squash: 1.01, stance: 0, armL: guide(190, .95, -135, .92, "guide", .5, -1), armR: arm(5, -.65, 180, .8, 20, "release") }, hold: 1, ball: [20, 0] },
   // release shortly before the apex, the arm still extending (an arm stopping at the release made the ball pop)
-  { t: F(45), guide: 5, release: true, pose: { lift: 15, squash: 1.02, head: { drop: -1 }, armL: guide(160, .7, -110, .8, "guide", 0, -1), armR: arm(5, -.86, 180, .93, 22, "release") }, hold: 1, ball: [16, -18] },
-  { t: F(48), guide: 6, pose: { lift: 16.5, stance: -2, armL: guide(150, .7, -100, .78, "guide", 0, -1), armR: arm(4, -.95, 180, 1, 0, "flick") } },
-  { t: F(52), pose: { lift: 15.5, armL: arm(135, .72, -90, .76), armR: arm(4, -.96, 180, 1, 0, "flick") } },
-  { t: F(56), pose: { lift: 9, stance: -1, head: { drop: 0 }, armL: arm(118, .7, -75, .76), armR: arm(4, -.96, 180, 1, 0, "flick") } },
-  { t: F(60), pose: { lift: 2.5, stance: 0, armR: arm(4, -.96, 180, 1, 0, "flick") } },
+  { t: F(45), guide: 5, release: true, pose: { lift: 15, squash: 1.02, head: { drop: -1 }, armL: guide(178, .6, -146, .6, "guide", 0, -1), armR: arm(5, -.86, 180, .93, 22, "release") }, hold: 1, ball: [16, -18] },
+  { t: F(48), guide: 6, pose: { lift: 16.5, stance: -2, armR: arm(4, -.95, 180, 1, 0, "flick") } },
+  { t: F(49), pose: { armL: guide(179, .72, -180, .98, "guide", 0, -1) } },
+  { t: F(52), pose: { lift: 15.5, armR: arm(4, -.96, 180, 1, 0, "flick") } },
+  { t: F(53), pose: { armL: guide(180, .72, -180, 1, "guide", 0, -1) } },
+  { t: F(56), pose: { lift: 9, stance: -1, head: { drop: 0 }, armL: guide(180, .72, -180, 1, "guide", 0, -1), armR: arm(4, -.96, 180, 1, 0, "flick") } },
   // forefeet first, then the heels settle as the hips keep sinking
-  { t: F(61), guide: 7, pose: { lift: 0, heel: 1, drop: 2, squash: 1, armL: arm(100, .7, -65, .8), armR: arm(4, -.96, 180, 1, 0, "flick") } },
-  { t: F(66), pose: { drop: 16, kneeOut: 7, squash: .92, heel: 0, armL: arm(72, .78, -42, .85), armR: arm(4, -.9, 172, .92, 0, "flick") } },
-  { t: F(70), pose: { drop: 13, kneeOut: 6, armR: arm(2, -.7, 165, .85, 0, "flick") } },
+  { t: F(60), pose: { armL: arm(181, 0.66, -180, 0.93, 0, "guide", 1.00), lift: 2.5, stance: 0, armR: arm(4, -.96, 180, 1, 0, "flick") } },
+  { t: F(61), guide: 7, pose: { lift: 0, heel: 1, drop: 2, squash: 1, armR: arm(4, -.96, 180, 1, 0, "flick") } },
+  { t: F(64), pose: { armL: arm(187, 0.52, -176, 0.68, 0, "guide", 1.00) } },
+  { t: F(66), pose: { armL: arm(192, 0.42, -165, 0.50, 0, "guide", 0.84), drop: 16, kneeOut: 7, squash: .92, heel: 0, armR: arm(4, -.9, 172, .92, 0, "flick") } },
   // recovery: he rises out of the landing; the shooting arm lowers a beat behind the guide arm
-  { t: F(75), pose: { drop: 9, kneeOut: 4, squash: .96, armL: arm(38, .92, -8, .95), armR: arm(0, -.4, 148, .65, 0, "flick") } },
-  { t: F(80), pose: { armR: arm(-3, -.05, 118, .52) } },
-  { t: F(85), pose: { drop: 3, kneeOut: 1, squash: .99, armL: arm(26, .98, 10, .98), armR: arm(-9, .45, 45, .6) } },
+  { t: F(67), pose: { armL: arm(195, 0.37, -158, 0.41, 0, "guide", 0.69) } },
+  { t: F(68), pose: { armL: arm(199, 0.31, -149, 0.33, 0, "guide", 0.54) } },
+  { t: F(69), pose: { armL: arm(205, 0.26, -139, 0.25, 0, "guide", 0.41) } },
+  { t: F(70), pose: { armL: arm(214, 0.20, -129, 0.18, 0, "guide", 0.30) } },
+  { t: F(71), pose: { armL: arm(228, 0.15, -117, 0.12, 0, "guide", 0.30) } },
+  { t: F(72), pose: { armL: arm(252, 0.12, -106, 0.08, 0, "guide", 0.30) } },
+  { t: F(73), pose: { armL: arm(287, 0.11, -93, 0.08, 0, "rest", 0.30) } },
+  { t: F(74), pose: { armL: arm(317, 0.14, -81, 0.08, 0, "rest", 0.30) } },
+  { t: F(75), pose: { armL: arm(336, 0.18, -69, 0.08, 0, "rest", 0.30), drop: 9, kneeOut: 4, squash: .96, armR: arm(0, -.4, 148, .65, 0, "flick") } },
+  { t: F(76), pose: { armL: arm(347, 0.24, -56, 0.08, 0, "rest", 0.30) } },
+  { t: F(77), pose: { armL: arm(355, 0.30, -45, 0.10, 0, "rest", 0.30) } },
+  { t: F(78), pose: { armL: arm(360, 0.37, -33, 0.15, 0, "rest", 0.30) } },
+  { t: F(79), pose: { armL: arm(364, 0.43, -23, 0.22, 0, "rest", 0.37) } },
+  { t: F(80), pose: { armL: arm(368, 0.50, -13, 0.31, 0, "rest", 0.51) } },
+  { t: F(84), pose: { armL: arm(377, 0.75, 14, 0.68, 0, "rest", 1.00) } },
+  { t: F(85), pose: { drop: 3, kneeOut: 1, squash: .99, armR: arm(-9, .45, 45, .6) } },
+  { t: F(88), pose: { armL: arm(382, 0.93, 18, 0.93, 0, "rest", 1.00) } },
   { t: F(90), pose: { drop: 1, armR: arm(-17, .85, -2, .85) } },
-  { t: F(96), guide: 8, pose: { drop: 0, kneeOut: 0, squash: 1, armL: arm(23, 1, 18, 1), armR: arm(-22, 1, -18.7, 1) } },
+  { t: F(92), pose: { armL: arm(383, 1.00, 18, 1.00, 0, "rest", 1.00) } },
+  { t: F(96), guide: 8, pose: { armL: arm(383, 1.00, 18, 1.00, 0, "rest", 1.00), drop: 0, kneeOut: 0, squash: 1, armR: arm(-22, 1, -18.7, 1) } },
 ];
 export const RELEASE_T = SHOT.find((k) => k.release).t;
+// keys out of time order sample garbage (an F50 key filed after F52 made the guide hand jerk out for
+// a frame, Dec 3): refuse to load instead
+for (const [name, ks] of Object.entries({ GATHER, SHOT })) ks.forEach((k, i) => {
+  if (i && k.t <= ks[i - 1].t) throw new Error(`shotMotion: ${name} key ${i} (t ${(k.t * 60).toFixed(0)}) is not after key ${i - 1}`);
+});
 
 // ---------- sampling ----------
 // Monotone cubic (Fritsch-Carlson) per number: smooth through every key, never overshoots,
