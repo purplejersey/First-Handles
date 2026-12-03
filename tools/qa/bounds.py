@@ -15,7 +15,7 @@ import asyncio, io, sys, json, colorsys
 import numpy as np
 from PIL import Image, ImageDraw
 
-CLIP = {"x": 300, "y": 110, "width": 600, "height": 720}
+CLIP = {"x": 300, "y": 20, "width": 600, "height": 810}   # room above the head (a bigger head must not grow out of view)
 DPR = 2
 
 # (name, layer, seam at pivot of, direction "past" the seam, limit units, radius units)
@@ -60,6 +60,7 @@ JS_RESTORE = r"""
 JS_PIVOTS = r"""
 () => {
   const out = {}; const rig = document.querySelector('.anim__rig');
+  const rm = rig.getScreenCTM(); out.__rig = [rm.e, rm.f, Math.hypot(rm.a, rm.b)];   // the unit size comes from the rig, never from a layer
   rig.querySelectorAll("[data-j]").forEach(e => { const m = e.getScreenCTM ? e.getScreenCTM() : null; if (m) out[e.dataset.j] = [m.e, m.f, Math.hypot(m.a, m.b)]; });
   return out;
 }
@@ -99,7 +100,7 @@ async def measure(pg, phases, two=None, debug=None):
         await pg.evaluate(f"renderAt({ph}, 0)")
         P = await pg.evaluate(JS_PIVOTS)
         names, cols, own, _ = await owners(pg)
-        scale = next(iter(P.values()))[2] * DPR      # 2x px per rig unit
+        scale = P["__rig"][2] * DPR      # 2x px per rig unit
         H, W = own.shape
         yy, xx = np.mgrid[:H, :W]
         # derived lines
@@ -174,7 +175,7 @@ async def head_slot(pg, phases):
     for ph in phases:
         await pg.evaluate(f"renderAt({ph}, 0)")
         P = await pg.evaluate(JS_PIVOTS)
-        scale = next(iter(P.values()))[2] * DPR
+        scale = P["__rig"][2] * DPR
         H = await _alpha(pg, ["head", "hair"]) > 0.5
         T = await _alpha(pg, ["torso"]) > 0.5
         F = await _alpha(pg, ["head", "hair", "torso", "pitL", "pitR", "upperL", "upperR"]) > 0.5
