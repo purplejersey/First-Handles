@@ -135,22 +135,46 @@ export function getTotals() {
 }
 
 // ---------- bonus games (best score + stars, never go down) ----------
+// Saved per bonus: { tier (last picked), tiers: { <tier id>: { best, stars, plays } } }. A save
+// from before tiers ({ best, stars, plays }) is the first tier's.
 export function getBonus(id) {
-  return (state.bonus && state.bonus[id]) || { best: 0, stars: 0, plays: 0 };
+  const b = (state.bonus && state.bonus[id]) || {};
+  const tiers = b.tiers || (b.plays ? { [firstTier(id)]: { best: b.best, stars: b.stars, plays: b.plays } } : {});
+  const all = Object.values(tiers);
+  return {
+    tier: b.tier || firstTier(id), tiers,
+    best: Math.max(0, ...all.map((t) => t.best || 0)), stars: all.reduce((n, t) => n + (t.stars || 0), 0), plays: all.reduce((n, t) => n + (t.plays || 0), 0),
+  };
+}
+const firstTier = (id) => BONUS.find((b) => b.id === id)?.tiers?.[0]?.id || "rookie";
+export function getBonusTier(id, tier) { return getBonus(id).tiers[tier] || { best: 0, stars: 0, plays: 0 }; }
+export function isBonusTierUnlocked(id, tier) {
+  const t = bonusById(id)?.tiers?.find((x) => x.id === tier);
+  if (!t) return false;
+  if (!t.unlock || isDevMode()) return true;
+  return getBonusTier(id, t.unlock.tier).stars >= t.unlock.stars;
+}
+export function setBonusTier(id, tier) {
+  state.bonus ||= {};
+  const b = getBonus(id);
+  state.bonus[id] = { tier, tiers: b.tiers };
+  save();
 }
 export function isBonusUnlocked(bonus) {
   if (isDevMode()) return true;
   const level = getLevel(bonus.after);
   return Boolean(level && isLevelComplete(level));
 }
-/** Saves a finished round; returns { best, stars, plays, newBest }. */
-export function saveBonusRound(id, score, stars) {
+/** Saves a finished round at a tier; returns { best, stars, plays, newBest, unlocked: [tier ids] }. */
+export function saveBonusRound(id, score, stars, tier = firstTier(id)) {
   state.bonus ||= {};
-  const prev = getBonus(id);
+  const tiersOf = bonusById(id)?.tiers || [];
+  const lockedBefore = tiersOf.filter((t) => !isBonusTierUnlocked(id, t.id)).map((t) => t.id);
+  const b = getBonus(id), prev = getBonusTier(id, tier);
   const next = { best: Math.max(prev.best, score), stars: Math.max(prev.stars, stars), plays: prev.plays + 1 };
-  state.bonus[id] = next;
+  state.bonus[id] = { tier, tiers: { ...b.tiers, [tier]: next } };
   save();
-  return { ...next, newBest: score > prev.best };
+  return { ...next, newBest: score > prev.best, unlocked: lockedBefore.filter((t) => isBonusTierUnlocked(id, t)) };
 }
 export const bonusById = (id) => BONUS.find((b) => b.id === id) || null;
 

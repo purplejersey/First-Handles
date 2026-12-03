@@ -119,17 +119,26 @@ export const groupOf = (level) => levelGroups().find((g) => g.levels.includes(le
 // that level is done). Hot Shot (Dec 3, Jon: "a Hoop Jones style with 10 shots from 5 spots"):
 // hold to shoot, let go at the top of the jump. Tuning lives here:
 //   spots: the order of the ten shots (shotScene.js SPOTS ids), two from each, nearest first
-//   window: half the green zone on the meter per spot (meter 0..1 = press to the release frame);
-//           a release within 45% of it is a swish
-//   target: where the perfect release sits on the meter (0.86 = just before the top of the jump)
-//   stars: makes needed for 1, 2, 3 stars
+//   stars: makes needed for 1, 2, 3 stars (every tier)
+//   tiers (Dec 3, Jon: "it needs to be a bit harder... add difficulty"), each:
+//     window: half the green zone on the meter per spot (meter 0..1 = press to the release frame;
+//             0.01 = 7.5 ms either side); a release within 45% of it is a swish
+//     target: where the perfect release sits on the meter (0.86 = just before the top of the jump)
+//     offset: the zone moved per spot (Pro: he reads the meter instead of shooting on rhythm)
+//     roam: the zone moves to a random height up to this far each shot (All-Star)
+//     unlock: the tier before it with this many stars (Developer mode opens all)
 export const BONUS = [
   {
     id: "hot-shot", after: "2", name: "Hot Shot", game: "shot",
     spots: ["ftc", "ftc", "lel", "lel", "rel", "rel", "l3", "l3", "r3", "r3"],
-    window: { ftc: 0.1, lel: 0.09, rel: 0.09, l3: 0.08, r3: 0.08 },
-    target: 0.86,
     stars: [3, 6, 8],
+    tiers: [
+      { id: "rookie", name: "Rookie", window: { ftc: 0.085, lel: 0.078, rel: 0.078, l3: 0.07, r3: 0.07 }, target: 0.86 },
+      { id: "pro", name: "Pro", window: { ftc: 0.06, lel: 0.055, rel: 0.055, l3: 0.05, r3: 0.05 }, target: 0.86,
+        offset: { ftc: 0, lel: -0.06, rel: 0.04, l3: -0.08, r3: 0.05 }, unlock: { tier: "rookie", stars: 2 } },
+      { id: "allstar", name: "All-Star", window: { ftc: 0.045, lel: 0.042, rel: 0.042, l3: 0.038, r3: 0.038 }, target: 0.84,
+        roam: 0.12, unlock: { tier: "pro", stars: 2 } },
+    ],
   },
 ];
 

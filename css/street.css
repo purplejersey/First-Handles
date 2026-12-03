@@ -1015,6 +1015,18 @@ html:has(.drill) { scrollbar-gutter: stable; }
 .shot__best { margin: 2px 0 0; font: 800 .9rem/1.2 system-ui, sans-serif; color: var(--make); }
 .shot__goal { margin: 6px 0 0; font: 600 .82rem/1.3 system-ui, sans-serif; color: var(--muted); }
 
+/* difficulty: three slanted chips; picked = team colours; locked = dim with what opens it */
+.shot__tier { font: inherit; color: var(--chalk); background: var(--glass); border: 0; clip-path: var(--slant-sm); cursor: pointer; transition: background .15s, opacity .15s; }
+.shot__tier-name { font-family: var(--display); font-style: italic; text-transform: uppercase; font-size: 1.05rem; line-height: 1; letter-spacing: .02em; }
+.shot__tier-stars { font-size: .72rem; letter-spacing: .1em; color: rgba(255, 255, 255, .3); line-height: 1; }
+.shot__tier-stars .is-on { color: var(--make); }
+.shot__tier-lock { font: 700 .66rem/1 system-ui, sans-serif; color: var(--muted); }
+.shot__tier.is-picked { background: var(--primary); box-shadow: inset 0 -3px 0 var(--secondary); }
+.shot__tier.is-locked { opacity: .5; cursor: default; }
+.shot__tier:focus-visible { outline: 3px solid var(--secondary); outline-offset: 2px; }
+.shot__tiers.is-locked-in .shot__tier:not(.is-picked) { opacity: .35; cursor: default; }
+.shot__unlocked { color: var(--go); font-weight: 800; }
+
 /* the Training tile for a bonus game: gold badge */
 .tile--bonus .ball { background: radial-gradient(circle at 35% 30%, #ffe08a, var(--make, #FFC93C) 55%, #c88a12); color: #2a1a04; }
 

@@ -11,7 +11,7 @@ import { createShotStage, RELEASE_T, SHOT_END } from "../components/shotStage.js
 import { isMake } from "../components/shotScene.js";
 import { createSfx } from "../sfx.js";
 import { setTrack, restartMusic, preloadDrillMusic } from "../music.js";
-import { bonusById, getBonus, getProfile, isBonusUnlocked, saveBonusRound, getLevel } from "../progress.js";
+import { bonusById, getBonus, getBonusTier, getProfile, isBonusUnlocked, isBonusTierUnlocked, saveBonusRound, setBonusTier } from "../progress.js";
 import { teamColors } from "../components/recolor.js";
 import { escapeHtml, go, wireNav } from "../ui.js";
 
@@ -20,9 +20,15 @@ const MISS_TEXT = { short: "Front rim", long: "Back iron", left: "Rim out", righ
 const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
-/** The meter reading at let-go (0..1) -> the shot's result and a word for the timing. */
-export function judgeRelease(p, spot, game) {
-  const hw = game.window[spot] ?? 0.09, d = (p - game.target) / hw;
+/** Where the green zone sits for a shot: the tier's target, moved per spot (Pro) or at random (All-Star). */
+export function zoneFor(tier, spot) {
+  const roam = tier.roam ? (Math.random() * 2 - 1) * tier.roam : 0;
+  return { target: tier.target + (tier.offset?.[spot] || 0) + roam, hw: tier.window[spot] ?? 0.08 };
+}
+
+/** The meter reading at let-go (0..1) and the shot's zone -> the shot's result and a word for the timing. */
+export function judgeRelease(p, spot, zone) {
+  const hw = zone.hw, d = (p - zone.target) / hw;
   if (Math.abs(d) <= 0.45) return { result: "swish", timing: "Perfect" };
   if (Math.abs(d) <= 1) return { result: d < 0 || spot === "ftc" ? "rimin" : pick(["bank", "rimin"]), timing: "Good" };
   const early = d < 0;
@@ -38,6 +44,7 @@ export function judgeRelease(p, spot, game) {
 export function renderShotGame(root, id = "hot-shot") {
   const game = bonusById(id);
   if (!game || !isBonusUnlocked(game)) { go("#/levels"); return; }
+  let tier = game.tiers.find((t) => t.id === getBonus(game.id).tier && isBonusTierUnlocked(game.id, t.id)) || game.tiers[0];
   const profile = getProfile() || {};
   const N = game.spots.length;
 
@@ -61,6 +68,7 @@ export function renderShotGame(root, id = "hot-shot") {
         <div class="shot__flash" aria-live="polite"></div>
         <div class="shot__results" hidden></div>
       </div>
+      <div class="shot__tiers" role="radiogroup" aria-label="Difficulty"></div>
         <p class="shot__hint" id="shot-hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10m0-.5V4.5a1.5 1.5 0 0 1 3 0V10m0-1a1.5 1.5 0 0 1 3 0v4.5a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7L3.6 13a1.6 1.6 0 0 1 2.5-2l2.9 2.6"/></svg><span>Hold to shoot. Let go at the top.</span></p>
     </section>`;
   wireNav(root);
@@ -77,12 +85,13 @@ export function renderShotGame(root, id = "hot-shot") {
   const pips = [...root.querySelectorAll(".shot__pips li")];
   const spotEl = root.querySelector(".shot__spot");
   const results = root.querySelector(".shot__results");
+  const tiersEl = root.querySelector(".shot__tiers");
 
   const stage = createShotStage(svg, { spot: game.spots[0], number: profile.number ?? "", name: profile.name ?? "", colors: teamColors() });
   const sfx = createSfx();
   preloadDrillMusic();
 
-  let idx = 0, makes = 0, streak = 0, quickTaps = 0;
+  let idx = 0, makes = 0, streak = 0, quickTaps = 0, zoneNow = zoneFor(tier, game.spots[0]);
   let phase = "ready", t0 = 0, judged = null, flight = null, evIdx = 0, contactT = null, raf = 0, musicOn = false, releasedSound = false;
 
   // ---- meter: sits right of the player, from his knees to above his head (follows resizes) ----
@@ -94,9 +103,36 @@ export function renderShotGame(root, id = "hot-shot") {
     meter.style.left = `${x}px`; meter.style.top = `${yTop}px`; meter.style.height = `${yBot - yTop}px`;
   }
   function setZone() {
-    const spot = game.spots[idx], hw = game.window[spot] ?? 0.09;
-    zone.style.bottom = `${(game.target - hw) * 100}%`; zone.style.height = `${hw * 200}%`;
-    perfect.style.bottom = `${(game.target - hw * 0.45) * 100}%`; perfect.style.height = `${hw * 90}%`;
+    zoneNow = zoneFor(tier, game.spots[idx]);
+    const { target, hw } = zoneNow;
+    zone.style.bottom = `${(target - hw) * 100}%`; zone.style.height = `${hw * 200}%`;
+    perfect.style.bottom = `${(target - hw * 0.45) * 100}%`; perfect.style.height = `${hw * 90}%`;
+  }
+
+  // ---- difficulty: picked before the first shot of a round; locked tiers show what opens them ----
+  function renderTiers() {
+    const canPick = phase === "ready" && idx === 0;
+    tiersEl.innerHTML = game.tiers.map((t) => {
+      const open = isBonusTierUnlocked(game.id, t.id), st = getBonusTier(game.id, t.id).stars;
+      const need = t.unlock ? game.tiers.find((x) => x.id === t.unlock.tier)?.name : "";
+      const stars = open ? `<span class="shot__tier-stars" aria-label="${st} of 3 stars">${[1, 2, 3].map((i) => `<i class="${i <= st ? "is-on" : ""}">\u2605</i>`).join("")}</span>`
+        : `<span class="shot__tier-lock">${t.unlock.stars}\u2605 on ${escapeHtml(need)}</span>`;
+      return `<button type="button" role="radio" class="shot__tier${t.id === tier.id ? " is-picked" : ""}${open ? "" : " is-locked"}" data-tier="${t.id}"
+        aria-checked="${t.id === tier.id}" ${open && canPick ? "" : 'aria-disabled="true"'}>
+        <span class="shot__tier-name">${escapeHtml(t.name)}</span>${stars}</button>`;
+    }).join("");
+    tiersEl.classList.toggle("is-locked-in", !canPick);
+  }
+  tiersEl.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-tier]");
+    if (!b || b.getAttribute("aria-disabled") === "true") return;
+    pickTier(b.dataset.tier);
+  });
+  function pickTier(tid) {
+    const t = game.tiers.find((x) => x.id === tid);
+    if (!t || !isBonusTierUnlocked(game.id, tid)) return;
+    tier = t; setBonusTier(game.id, tid);
+    reset();
   }
   function setMeter(p) { fill.style.height = `${Math.min(1, p) * 100}%`; }
 
@@ -106,6 +142,7 @@ export function renderShotGame(root, id = "hot-shot") {
     pips.forEach((li, i) => li.classList.toggle("is-current", i === idx));
     setZone(); setMeter(0); mark.hidden = true; timingEl.textContent = "";
     section.dataset.phase = phase = "ready";
+    renderTiers();
     stage.render(-1);
     requestAnimationFrame(placeMeter);
   }
@@ -124,6 +161,7 @@ export function renderShotGame(root, id = "hot-shot") {
     if (phase === "flight" && contactT != null) { next(); return; }       // tap to skip ahead
     if (phase !== "ready") return;
     section.dataset.phase = phase = "aim";
+    renderTiers();
     t0 = performance.now(); judged = null; flight = null; evIdx = 0; contactT = null; releasedSound = false;
     flash.className = "shot__flash"; flash.innerHTML = "";
     sfx.play("tick");
@@ -137,7 +175,7 @@ export function renderShotGame(root, id = "hot-shot") {
   }
   function judge(p) {
     const spot = game.spots[idx];
-    judged = { ...judgeRelease(p, spot, game), p };
+    judged = { ...judgeRelease(p, spot, zoneNow), p };
     stage.setResult(judged.result);
     mark.style.bottom = `${p * 100}%`; mark.hidden = false;
     // the timing word shows with the result (under the call); the meter keeps just the release mark
@@ -206,7 +244,9 @@ export function renderShotGame(root, id = "hot-shot") {
   function finish() {
     section.dataset.phase = phase = "done";
     const stars = game.stars.filter((n) => makes >= n).length;
-    const saved = saveBonusRound(game.id, makes, stars);
+    const saved = saveBonusRound(game.id, makes, stars, tier.id);
+    renderTiers();
+    const opened = saved.unlocked.map((tid) => game.tiers.find((t) => t.id === tid)).filter(Boolean)[0];
     sfx.play("fanfare", stars);
     restartMusic();
     const starRow = [1, 2, 3].map((i) => `<span class="${i <= stars ? "is-on" : ""}">★</span>`).join("");
@@ -215,16 +255,18 @@ export function renderShotGame(root, id = "hot-shot") {
         <p class="shot__stars" aria-label="${stars} of 3 stars">${starRow}</p>
         <h2 id="shot-final" class="shot__final"><b>${makes}</b><span>/${N}</span></h2>
         <p class="shot__best">${saved.newBest && saved.plays > 1 ? "New best!" : `Best ${saved.best}/${N}`}</p>
-        <p class="shot__goal">${stars < 3 ? `Make ${game.stars[stars]} for ${stars + 1} star${stars ? "s" : ""}` : "Perfect round of stars"}</p>
+        <p class="shot__goal">${opened ? `<b class="shot__unlocked">${escapeHtml(opened.name)} unlocked!</b>` : stars < 3 ? `Make ${game.stars[stars]} for ${stars + 1} star${stars ? "s" : ""}` : `Three stars on ${escapeHtml(tier.name)}`}</p>
         <div class="shot__actions">
-          <button class="btn btn-huge" data-act="again">Shoot again</button>
+          ${opened ? `<button class="btn btn-huge" data-act="tier" data-tier="${opened.id}">Play ${escapeHtml(opened.name)}</button>` : ""}
+          <button class="btn ${opened ? "btn-quiet" : "btn-huge"}" data-act="again">Shoot again</button>
           <button class="btn btn-quiet" data-go="#/levels">Back to training</button>
         </div>
       </div>`;
     results.hidden = false;
     wireNav(results);
     results.querySelector('[data-act="again"]').addEventListener("click", reset);
-    results.querySelector('[data-act="again"]').focus({ preventScroll: true });
+    results.querySelector('[data-act="tier"]')?.addEventListener("click", (e) => pickTier(e.currentTarget.dataset.tier));
+    results.querySelector(".btn-huge").focus({ preventScroll: true });
   }
 
   function reset() {
@@ -258,7 +300,7 @@ export function renderShotGame(root, id = "hot-shot") {
   showSpot();
 
   // QA hooks (tools/test/shot_game.py)
-  window.__shotGame = { state: () => ({ phase, idx, makes, judged, spot: stage.spot.id }), press, release, judge: (p) => { press(); judge(p); }, next };
+  window.__shotGame = { state: () => ({ phase, idx, makes, judged, spot: stage.spot.id, tier: tier.id, zone: zoneNow }), press, release, judge: (p) => { press(); judge(p); }, next, pickTier };
 
   return () => {
     cancelAnimationFrame(raf);
