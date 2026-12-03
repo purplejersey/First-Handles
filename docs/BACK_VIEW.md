@@ -29,7 +29,16 @@ Pieces: head, hair, jersey back (torso, with the number and name layer), shorts 
 
 `docs/LAYER_BOUNDS.md` gets a back-view section: seams, slots and limits per key pose. The review renders all 16 key poses plus the in-betweens and runs the same checks as the front (spurs, bounds, head slot, arm limits, filler, feel), plus the shot's own: ball leaves the hand at release, ball arc reaches the rim in the court's perspective.
 
-## Art status (audit, Dec 3)
+## Art status (Dec 3, after the regeneration)
+
+**Accepted:** `art/source/back/rig_v2.png` (1079×1683, the 1-px dark line at the top trimmed off) and `hands_v2.png`.
+- Build: slim arms, no muscle definition; lime trim, plain jersey back (no number), lime-and-purple shoes like the front. Head is 75% of the jersey's width (front 89%): fixed in the rig, where the back body is scaled to the front puppet's measurements and the head to the head slot (61.2 units ±10%).
+- Edges clean at 2× zoom (hair strands, fingers, laces, trim); no compression blocks.
+- Skin tone matches the front painting (median 249,168,128 back vs 249,166,126 front; hands sheet 250,167,123).
+- Hands: a child's hands, smooth, same tone; a little smoother than his painted body (fine at game size).
+- Joints (rig_v2 pixels; L/R = screen side, so L is his left): shoulders ≈ (378,430) / (668,430), elbows ≈ (270,690) / (772,690), wrists ≈ (222,835) / (820,835), hips ≈ (440,900) / (605,900), knees ≈ (348,1240) / (694,1240), ankles ≈ (325,1495) / (728,1495), neck ≈ (535,320). To be refined from the outline while cutting.
+
+## Art status (audit, Dec 3, first version)
 
 1. **Build mismatch (needs fixing before cutting):** the back view reads as an older, more muscular kid: head 53% of torso width vs 82% on the front, torso about 50% wider for his height, defined shoulders and triceps. Regenerate `rig.png` to match the front build and proportions.
 2. **Hands sheet:** adult, photo-real hands (veins, older skin), not his painted style. Regenerate in his painted style at his age.
