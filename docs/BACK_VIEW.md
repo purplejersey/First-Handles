@@ -54,3 +54,32 @@ Decided: hold to gather, release in the timing window (Hoop Jones style); 10 sho
 ### First sketch
 
 "Hot Shot", a bonus round unlocked after Level 2, before Level 3: five spots around the arc on the court we already have (the camera behind him, the hoop ahead). Hold to gather, release in the meter's window (the set point to release timing); the ball arcs into the hoop in the court's perspective: swish, rim-in or miss. Ten shots per round, stars for the score, replayable (feeds "replay stars → upgrades").
+
+
+## Built (Dec 3, milestones 1-2, local)
+
+**Puppet** (`tools/avatar/cut_back.py` → `assets/avatar/back/`, `js/components/puppetRigBack.js`; `js/components/avatarBack.js`):
+15 pieces from `rig_v2.png`, team colors by recolor masks, number + name by code, head 1.15× at the neck.
+Joints made to survive motion: shoulders are ball joints (a disc the arm's width under the strap), rounded
+elbow and wrist ends, measured elbow discs, the arm's skin continues under the jersey along its inner
+edge, strands of the jersey's outline cleaned off the limbs, nothing cut out of a limb (repainted instead).
+
+**Gear slots** (both views, same names): `GEAR_SLOTS` in `avatar.js` and `avatarBack.js`, rules in
+`docs/LAYER_BOUNDS.md` "Gear slots". Drills render pixel-identical with the empty slots.
+
+**Shot hands** (`tools/avatar/cut_hands_back.py` → `hand_*.webp`, `js/components/handsBack.js`): set, guide,
+release, follow-through, cut from `hands_v2.png` with the painted ball removed; each stores its ball
+anchor, so any ball style sits in the fingers. Hand drawings swap on one frame; the held ball glides.
+
+**Motion** (`js/components/shotMotion.js`): GATHER (plays while held: dip, ball to the set point, waits)
+and SHOT (on release: jump, release at 0.24 s, follow-through, land) keyed from the guide panels;
+monotone curves (no overshoot). The shooting arm comes down toward the hoop (a short stub), not out.
+
+**Scene** (`js/components/shotScene.js`, `tools/scene/court_scene.py --ang --d --f --hc --feet --layer`):
+game camera f 300, 10 ft behind him, 3.8 ft up (room for the arc), feet at y 290; five spots
+(lc -70°, lw -35°, top, rw 35°, rc 70°) each rendered as **back** (court) + **front** (the hoop's front
+rim and front net) so a make drops inside the net. Ball flight: real parabola, apex 12.5 ft, makes go
+through the net and bounce; misses kick off the rim back toward him and away.
+
+**Previews/QA:** `tools/qa/shot_studio.html` (puppet only, hooks for checks), `tools/qa/shot_preview.html`
+(the game screen without the meter), `tools/qa/back_check.py` (playbook #28).

@@ -17,8 +17,8 @@ const arm = (ua, ul, fa, fl, h = 0, hp = "rest") => ({ u: [ua, ul], f: [fa, fl],
 // (1 = at the hand's own anchor, so any ball style sits in his fingers) vs the keyed carry.
 
 export const GATHER = [
-  { t: 0.00, guide: 1, pose: { drop: 0, squash: 1, armL: arm(16, .93, -85, .66), armR: arm(-16, .93, 85, .66) }, hold: 0, ball: [0, 118] },
-  { t: 0.28, guide: 3, pose: { drop: 26, kneeOut: 13, squash: .88, armL: arm(4, .9, -30, .55), armR: arm(-4, .9, 30, .55) }, hold: 0, ball: [0, 192] },
+  { t: 0.00, guide: 1, pose: { drop: 0, squash: 1, armL: arm(6, 1, -55, .7), armR: arm(-6, 1, 55, .7) }, hold: 0, ball: [0, 118] },
+  { t: 0.28, guide: 3, pose: { drop: 26, kneeOut: 13, squash: .88, armL: arm(-3, .97, -30, .55), armR: arm(3, .97, 30, .55) }, hold: 0, ball: [0, 192] },
   { t: 0.50, guide: 5, pose: { drop: 3, kneeOut: 2, squash: .98, armL: arm(30, .85, -100, .75), armR: arm(-30, .85, 100, .75) }, hold: 0, ball: [0, 95] },
   { t: 0.62, guide: 6, pose: { drop: 0, kneeOut: 0, squash: 1, armL: arm(60, .8, -150, .45), armR: arm(-60, .8, 150, .45) }, hold: 0, ball: [0, 48] },
   { t: 0.72, guide: 7, pose: { armL: arm(60, .45, -125, 1, 0, "guide"), armR: arm(-55, .6, -170, .8, 0, "set") }, hold: .6, ball: [16, 40] },

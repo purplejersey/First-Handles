@@ -307,7 +307,7 @@ for sd, arm in (("L", armL), ("R", armR)):
     core = ndi.binary_opening(up | up_ext, iterations=14)
     lab, k = ndi.label(core)
     if k > 1: core = lab == (1 + int(np.argmax(ndi.sum(core, lab, range(1, k + 1)))))
-    keep = (~near) | ndi.binary_dilation(core, iterations=1)
+    keep = ndi.binary_dilation(core, iterations=1)        # whole arm: strands of the jersey's side edge ran its length (Dec 3)
     up &= keep; up_ext &= keep
     up_ext |= ball & near & ~up
     # the skin the cleanup dropped is the side of his body (armpit), seen between the arm and the
@@ -319,6 +319,16 @@ for sd, arm in (("L", armL), ("R", armR)):
     if k: pit = np.isin(lab, 1 + np.where(ndi.sum(pit, lab, range(1, k + 1)) > 40)[0])
     if pit.sum() > 40:
         save("pit" + sd, rgb, alpha * pit, J["pelvis"], 0.0)
+    # the arm's inner edge stops exactly at the jersey's side in the painting, so any small move opened
+    # a see-through sliver between them (back_check, Dec 3): continue its skin under the jersey
+    cx_line = shp[0] + (el[0] - shp[0]) * (yy1 - shp[1]) / (el[1] - shp[1])        # the arm's centre line
+    body_side = (xx1 > cx_line) if sd == "L" else (xx1 < cx_line)
+    inner_ext = ndi.binary_dilation(up, iterations=16) & ~up & body_side & fig & (tu > 0.15 * Lu) & (tu < Lu + 10)
+    # plus a narrow 6 px skin band even into the natural gap near the elbow: an arm swinging past the
+    # body (elbows out as the ball rises) crosses near-contact for a few frames, and a hairline of
+    # background there reads as a seam (back_check, Dec 3); at rest it's a sub-pixel thickening
+    inner_ext |= ndi.binary_dilation(up, iterations=6) & ~up & body_side & (tu > 0.15 * Lu) & (tu < Lu + 10)
+    up_ext = up_ext | inner_ext
     # what the jersey covers at rest never shows at rest: give it the smooth skin fill, which
     # also removes the seam line along the old strap edge (shows once the arm turns, Dec 3)
     under = up & ndi.binary_dilation(torso_vis, iterations=3)

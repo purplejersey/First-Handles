@@ -1,0 +1,84 @@
+<!doctype html>
+<!-- Shot game preview: court spot + back puppet + jump shot + ball flight, as the game screen will draw it.
+     Serve the repo root.  ?spot=lc|lw|top|rw|rc&result=make|short|long|left|right&jersey=..&trim=..&num=..&name=..
+     QA hooks: renderScene(phase, t) with phase "gather" | "shot" (t = s since release press), sceneInfo(). -->
+<html><head><meta charset="utf-8"><title>Shot preview</title>
+<style>
+  @font-face { font-family: "Anton"; src: url("../../assets/fonts/anton.woff") format("woff"); }
+  :root { --display: "Anton", Impact, sans-serif; --jersey: #4B2E83; --jersey-trim: #DFF21B; }
+  html, body { margin: 0; background: #15111f; }
+  svg { display: block; width: 100vw; height: 100vh; }
+</style></head>
+<body>
+<svg id="s" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid meet"></svg>
+<script type="module">
+  import { backAvatarMarkup, backRigRefs, poseBack, restPoseBack, applyBackTeamColors } from "../../js/components/avatarBack.js";
+  import { GATHER, SHOT, BALL_R, RELEASE_T, sampleKeys } from "../../js/components/shotMotion.js";
+  import { ballSprite, setBallFrame } from "../../js/components/ball.js";
+  import { CAM, K, BALL_R_FT, RIM, project, artToWorld, puppetTransform, courtLayer, makeFlight } from "../../js/components/shotScene.js";
+  const q = new URLSearchParams(location.search);
+  const spot = q.get("spot") || "top", result = q.get("result") || "make";
+  const s = document.getElementById("s");
+  s.innerHTML = `
+    <image href="${courtLayer(spot, "back")}" width="400" height="300" preserveAspectRatio="none"/>
+    <g class="fly far"><g class="b">${ballSprite(BALL_R_FT * 100)}</g></g>
+    <image href="${courtLayer(spot, "front")}" width="400" height="300" preserveAspectRatio="none"/>
+    <g class="fly near"><g class="b">${ballSprite(BALL_R_FT * 100)}</g></g>
+    <ellipse class="shadow" cx="200" cy="${CAM.feet + 1}" rx="44" ry="6" fill="#000" opacity=".35"/>
+    <g transform="${puppetTransform()}">${backAvatarMarkup({ number: q.get("num") ?? "23", name: q.get("name") ?? "", slot: `<g class="held">${ballSprite(BALL_R)}</g>` })}</g>`;
+  const refs = backRigRefs(s), held = s.querySelector(".held"), heldInner = held.querySelector("[data-ball-inner]");
+  const fly = { far: s.querySelector(".fly.far"), near: s.querySelector(".fly.near") };
+  const shadow = s.querySelector(".shadow");
+  let releaseWorld = null, flight = null, info = {};
+
+  function drawPuppet(keys, t) {
+    const { pose, ball, hold } = sampleKeys(keys, t, restPoseBack());
+    const J = poseBack(refs, pose);
+    let b = ball;
+    if (b && hold > 0 && J.ballR) b = [b[0] + (J.ballR[0] - b[0]) * hold, b[1] + (J.ballR[1] - b[1]) * hold];
+    const lift = pose.lift || 0;
+    shadow.setAttribute("rx", (44 - lift * 0.5).toFixed(2)); shadow.setAttribute("opacity", (0.35 - lift * 0.006).toFixed(3));
+    return b;
+  }
+  function showFlying(p) {
+    const [x, y, k] = project(p.x, p.y, p.z);
+    // beyond the front of the rim: under the hoop's front layer; nearer: over it
+    const beyond = p.z > RIM.z - RIM.r * 0.6;
+    for (const [name, g] of Object.entries(fly)) {
+      const on = (name === "far") === beyond;
+      g.style.display = on ? "" : "none";
+      if (on) {
+        g.setAttribute("transform", `translate(${x.toFixed(2)},${y.toFixed(2)}) scale(${(k / 100).toFixed(4)})`);
+        setBallFrame(g.querySelector("[data-ball-inner]"), -p.spin * 90);    // backspin
+      }
+    }
+  }
+  window.renderScene = (phase, t) => {
+    if (phase === "gather") {
+      const b = drawPuppet(GATHER, t);
+      held.style.display = ""; held.setAttribute("transform", `translate(${b[0]},${b[1]})`);
+      fly.far.style.display = fly.near.style.display = "none";
+      return;
+    }
+    const b = drawPuppet(SHOT, Math.min(t, SHOT[SHOT.length - 1].t));
+    if (t <= RELEASE_T) {
+      held.style.display = ""; held.setAttribute("transform", `translate(${b[0]},${b[1]})`);
+      fly.far.style.display = fly.near.style.display = "none";
+      releaseWorld = artToWorld(b[0], b[1]);
+      flight = null;
+    } else {
+      held.style.display = "none";
+      if (!flight) {
+        if (!releaseWorld) { const rb = drawPuppet(SHOT, RELEASE_T); releaseWorld = artToWorld(rb[0], rb[1]); drawPuppet(SHOT, Math.min(t, 1)); }
+        flight = makeFlight(releaseWorld, result);
+      }
+      showFlying(flight.at(t - RELEASE_T));
+    }
+    info = { flightDur: flight?.dur, release: releaseWorld };
+  };
+  window.sceneInfo = () => info;
+  window.renderScene("gather", 0);
+  const done = q.get("jersey") ? applyBackTeamColors(s, { jersey: q.get("jersey"), trim: q.get("trim") || "#fff" }) : Promise.resolve();
+  Promise.all([done, document.fonts.ready]).then(() => { window.ready = true; });
+</script>
+</body></html>

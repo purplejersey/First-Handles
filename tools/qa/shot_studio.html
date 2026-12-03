@@ -16,7 +16,7 @@
   import { ballSprite } from "../../js/components/ball.js";
   const q = new URLSearchParams(location.search);
   const s = document.getElementById("s");
-  s.innerHTML = `<rect x="-150" y="258" width="300" height="1" fill="#555"/>` + backAvatarMarkup({ number: q.get("num") ?? "23", name: q.get("name") ?? "", slot: `<g class="ballpos">${ballSprite(BALL_R)}</g>` });
+  s.innerHTML = `<rect class="bg" x="-150" y="-110" width="300" height="380" fill="#15111f"/><rect class="floor" x="-150" y="258" width="300" height="1" fill="#555"/>` + backAvatarMarkup({ number: q.get("num") ?? "23", name: q.get("name") ?? "", slot: `<g class="ballpos">${ballSprite(BALL_R)}</g>` });
   const refs = backRigRefs(s), ballEl = s.querySelector(".ballpos");
   let J = {};
   const parts = { gather: GATHER, shot: SHOT };
@@ -33,6 +33,8 @@
   };
   window.renderKey = (part, i) => window.renderShot(part, parts[part][i].t);
   window.joints = () => J;
+  // QA: plain background (exact coverage = render over black and over white), floor line off
+  window.setBg = (hex) => { s.querySelector(".bg").setAttribute("fill", "#" + hex); s.querySelector(".floor").style.display = "none"; document.body.style.background = "#" + hex; };
   window.keys = () => Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, v.map((x) => ({ t: x.t, guide: x.guide }))]));
   window.renderShot("gather", 0);
   const done = q.get("jersey") ? applyBackTeamColors(s, { jersey: q.get("jersey"), trim: q.get("trim") || "#fff" }) : Promise.resolve();

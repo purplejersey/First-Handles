@@ -36,6 +36,9 @@ ap.add_argument("--ang", type=float, default=0.0, help="shooter's spot angle aro
 ap.add_argument("--d", type=float, default=8.0, help="camera to player, ft")
 ap.add_argument("--f", type=float, default=0.0, help="focal length in units (0 = drill: 47 units/ft at 8 ft)")
 ap.add_argument("--feet", type=float, default=258.0, help="screen y of the player's shoes")
+ap.add_argument("--layer", default="all", choices=["all", "back", "front"],
+                help="all = one image (drills); back = court without the hoop's front rim and front net; "
+                     "front = only those, on transparent, drawn over the ball so a make drops into the hoop")
 a = ap.parse_args()
 D_PLAYER = a.d
 FEET_Y = a.feet
@@ -121,7 +124,7 @@ floor_far = YH + F * HC / Z_FENCE
 board = pts([P(-3, 9.5, Z_BOARD), P(3, 9.5, Z_BOARD), P(3, 13, Z_BOARD), P(-3, 13, Z_BOARD)])
 board_back = pts([P(-3, 9.5, Z_BOARD + .15), P(3, 9.5, Z_BOARD + .15), P(3, 13, Z_BOARD + .15), P(-3, 13, Z_BOARD + .15)])
 square = pts([P(-1, 10, Z_BOARD - .01), P(1, 10, Z_BOARD - .01), P(1, 11.5, Z_BOARD - .01), P(-1, 11.5, Z_BOARD - .01)])
-A0 = a.ang                                             # keep the split facing the camera after the turn
+A0 = math.degrees(TH)                                  # near half of the rim = the half facing the camera after the turn
 rim_back = ring(0, 10, Z_RIM, .75, 40, 180 + A0, 360 + A0)      # far half (z > rim centre)
 rim_front = ring(0, 10, Z_RIM, .75, 40, 0 + A0, 180 + A0)       # near half
 bracket = pts([P(-.35, 9.9, Z_BOARD), P(.35, 9.9, Z_BOARD), P(.2, 9.95, Z_RIM - .6), P(-.2, 9.95, Z_RIM - .6)])
@@ -134,6 +137,13 @@ def net_pt(i, row):
     yy = 10 - 1.55 * t
     ang = math.radians(360 * (i + .5 * (row % 2)) / NET_N)
     return P(r * math.cos(ang), yy, Z_RIM - r * math.sin(ang))
+def near_cam(i, row):
+    """Is this net point on the camera's side of the rim (after the court's turn)?"""
+    t = row / NET_ROWS; r = .75 + (.45 - .75) * t
+    ang = math.radians(360 * (i + .5 * (row % 2)) / NET_N)
+    x, dz = r * math.cos(ang), -r * math.sin(ang)
+    return (x * math.sin(TH) + dz * math.cos(TH)) < 0
+net_near = []
 for i in range(NET_N):
     for row in range(NET_ROWS):
         a0 = net_pt(i, row); b0 = net_pt(i, row + 1); b1 = net_pt(i - 1 + (row % 2) * 2 if False else i + (1 if row % 2 else 0), row + 1)
@@ -141,6 +151,7 @@ for i in range(NET_N):
         d = net_pt(i + (1 if row % 2 else 0), row + 1)
         net_paths.append(f"M{a0[0]*PX:.1f},{a0[1]*PX:.1f}L{c[0]*PX:.1f},{c[1]*PX:.1f}")
         net_paths.append(f"M{a0[0]*PX:.1f},{a0[1]*PX:.1f}L{d[0]*PX:.1f},{d[1]*PX:.1f}")
+        net_near += [near_cam(i, row)] * 2
 net_bottom = ring(0, 8.45, Z_RIM, .45, 24)
 
 # park pole: 6-in steel post to 8.5 ft, gooseneck arm curving up and forward to the board's back
@@ -172,6 +183,12 @@ fence_foot = 728 / PX
 bd_y = floor_far - fence_foot      # shift so the fence stands where the floor meets it
 
 u = lambda v: f"{v * PX:.1f}"
+NET_STYLE = f'stroke="#f6f4fa" stroke-opacity=".85" stroke-width="{u(.45)}" stroke-linecap="round"'
+split = a.layer != "all"
+net_far_svg = f'<g {NET_STYLE}>' + "".join(f'<path d="{d}"/>' for d, n in zip(net_paths, net_near) if not (split and n)) + "</g>"
+front_svg = ((f'<g {NET_STYLE}>' + "".join(f'<path d="{d}"/>' for d, n in zip(net_paths, net_near) if n) + "</g>") if split else "") + \
+    f'<polyline points="{pts(net_bottom)}" fill="none" stroke="#f6f4fa" stroke-opacity=".7" stroke-width="{u(.45)}"/>' + \
+    f'<polyline points="{pts(rim_front)}" fill="none" stroke="#f0602a" stroke-width="{u(F*.1/Z_RIM)}" stroke-linecap="round"/>'
 # far fence/city pans as the camera orbits the rim. Game views (--f) draw the painted backdrop
 # 1.4x wide (anchored at the fence foot) so the pan never shows an edge or a mirrored seam.
 PAN = -F * math.sin(TH) * (Z_FENCE - Z_RIM) / Z_FENCE
@@ -244,26 +261,31 @@ svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="{W*PX}" height="{H*PX}"
   <polygon points="{square}" fill="none" stroke="#f4f2f8" stroke-opacity=".95" stroke-width="{u(F*.13/Z_BOARD)}"/>
   <polyline points="{pts(rim_back)}" fill="none" stroke="#c94a1c" stroke-width="{u(F*.09/Z_RIM)}" stroke-linecap="round"/>
   <polygon points="{bracket}" fill="#b8441a"/>
-  <g stroke="#f6f4fa" stroke-opacity=".85" stroke-width="{u(.45)}" stroke-linecap="round">{''.join(f'<path d="{d}"/>' for d in net_paths)}</g>
-  <polyline points="{pts(net_bottom)}" fill="none" stroke="#f6f4fa" stroke-opacity=".7" stroke-width="{u(.45)}"/>
-  <polyline points="{pts(rim_front)}" fill="none" stroke="#f0602a" stroke-width="{u(F*.1/Z_RIM)}" stroke-linecap="round"/>
+  {net_far_svg}
+  {front_svg if a.layer == "all" else ""}
 </g>
 <!-- light pool where he stands + vignette -->
 <rect width="100%" height="100%" fill="url(#pool)"/>
 <rect width="100%" height="100%" fill="url(#vig)"/>
 </svg>"""
 
+if a.layer == "front":
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W*PX}" height="{H*PX}" viewBox="0 0 {W*PX} {H*PX}">'
+           f'<defs><filter id="hoopdof" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="1.1"/></filter></defs>'
+           f'<g filter="url(#hoopdof)">{front_svg}</g></svg>')
+
 async def render():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path="/usr/bin/google-chrome")
         pg = await b.new_page(viewport={"width": W * PX, "height": H * PX})
-        await pg.set_content(f"<html><body style='margin:0'>{svg}</body></html>")
+        await pg.set_content(f"<html><body style='margin:0;background:transparent'>{svg}</body></html>")
         await pg.wait_for_timeout(300)
         png = a.png or "/tmp/court_scene.png"
-        await pg.screenshot(path=png)
+        await pg.screenshot(path=png, omit_background=(a.layer == "front"))
         await b.close()
     from PIL import Image
-    Image.open(png).convert("RGB").save(a.out, "WEBP", quality=88, method=6)
+    im = Image.open(png)
+    (im.convert("RGBA") if a.layer == "front" else im.convert("RGB")).save(a.out, "WEBP", quality=88 if a.layer != "front" else 92, method=6)
     print(f"horizon {YH:.1f}  baseline y {YH + F*HC/Z_BASE:.1f}  FT line y {YH + F*HC/Z_FT:.1f}  fence foot {floor_far:.1f}")
     print(f"rim y {P(0,10,Z_RIM)[1]:.1f}  board {P(0,13,Z_BOARD)[1]:.1f}..{P(0,9.5,Z_BOARD)[1]:.1f}  net bottom {P(0,8.45,Z_RIM)[1]:.1f}  -> {a.out}")
 
