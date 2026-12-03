@@ -15,6 +15,7 @@
 import { PIECES_BACK as P, BACK_BODY as B, BACK_PRINT, RECOLOR_REFS_BACK, BACK_JOINTS } from "./puppetRigBack.js";
 import { jerseyNumberSVG } from "./jerseyNumber.js";
 import { recolorImage, teamColors } from "./recolor.js";
+import { HANDS_BACK } from "./handsBack.js";
 
 const ASSET = (name) => new URL(`../../assets/avatar/back/${name}.webp`, import.meta.url).href;
 
@@ -99,7 +100,8 @@ export function backAvatarMarkup({ number = "", name = "", slot = "", gear = {} 
   const parts = BACK_ORDER.filter((n) => P[n]).map((n) => {
     const [jx, jy] = B[PIVOT[n]];
     const g = GEAR_SLOTS[n] || {};
-    const img = g.replace && gear[g.replace] ? `<g data-slot="${g.replace}">${gear[g.replace]}</g>` : pieceImage(n);
+    let img = g.replace && gear[g.replace] ? `<g data-slot="${g.replace}">${gear[g.replace]}</g>` : pieceImage(n);
+    if (n === "handL" || n === "handR") img = handVariants(n.slice(-1), img);
     const scale = n === "head" ? ` scale(${HEAD_SCALE_BACK})` : "";
     const piece = `<g data-j="${n}" transform="translate(${jx},${jy})${scale}">${slots(g.under)}${img}${slots(g.over)}</g>`;
     return n === "upperR" ? piece + elbowDisc("L") + elbowDisc("R") : piece;   // discs between upper arms and forearms
@@ -115,6 +117,17 @@ function elbowDisc(side) {
   return `<g data-j="elbowDisc${side}" transform="translate(${x},${y})"><defs><radialGradient id="avb-el-${side}" cx="0.45" cy="0.42" r="0.6">
       <stop offset="0" stop-color="${color}"/><stop offset="0.75" stop-color="${color}"/><stop offset="1" stop-color="${color}" stop-opacity="0.85"/>
     </radialGradient></defs><circle r="${r}" fill="url(#avb-el-${side})"/></g>`;
+}
+
+// Shot hands (handsBack.js) as swappable variants inside the hand group; the painted resting
+// hand is "rest". Each variant is pre-turned so the group's single turn (forearm angle minus the
+// resting hand's art angle) lines it up with the forearm too.
+const HAND_ASSET = (name) => new URL(`../../assets/avatar/back/hand_${name}.webp`, import.meta.url).href;
+function handVariants(side, restImg) {
+  const base = P["hand" + side].rest;
+  const vs = Object.entries(HANDS_BACK).filter(([, h]) => h.side === side).map(([name, h]) =>
+    `<g data-hp="${name}" style="opacity:0" transform="rotate(${r3(base - h.rest)})"><image href="${HAND_ASSET(name)}" x="${h.x}" y="${h.y}" width="${h.w}" height="${h.h}" preserveAspectRatio="none"/></g>`);
+  return `<g data-hp="rest">${restImg}</g>${vs.join("")}`;
 }
 
 /** Put gear markup into a slot (or clear it with ""), in that piece's art frame. */
@@ -176,6 +189,9 @@ export function restPoseBack() {
 export function backRigRefs(svgRoot) {
   const refs = {};
   svgRoot.querySelectorAll(".avb [data-j]").forEach((el) => { refs[el.dataset.j] = el; });
+  for (const side of ["L", "R"]) {
+    refs["hp" + side] = Object.fromEntries([...(refs["hand" + side]?.querySelectorAll(":scope > [data-hp]") || [])].map((g) => [g.dataset.hp, g]));
+  }
   return refs;
 }
 
@@ -233,6 +249,24 @@ export function poseBack(refs, pose) {
     set("elbowDisc" + s, `translate(${r2(el[0])},${r2(el[1])})`);
     set("hand" + s, `translate(${r2(wr[0])},${r2(wr[1])}) rotate(${r2(fa + (arm.h || 0) - P["hand" + s].rest)})`);
     Object.assign(J, { ["sh" + s]: sh, ["el" + s]: el, ["wr" + s]: wr, ["handAng" + s]: fa + (arm.h || 0) });
+    // which hand shows: arm.hp; arm.hpFrom + arm.mix (0..1) only blend where the held ball sits
+    const hp = arm.hp || "rest", from = arm.hpFrom || hp, mix = arm.mix ?? 1;
+    for (const [name, g] of Object.entries(refs["hp" + s] || {})) {
+      // hand drawings swap on one frame (replacement animation): a crossfade between two different
+      // hand shapes showed a see-through double hand mid-swap (Dec 3). Only the held ball glides.
+      g.style.opacity = name === hp ? 1 : 0;
+    }
+    // where a held ball sits: the shown hand's anchor (painted ball centre), in world space,
+    // blended with the crossfade so the ball never jumps when the hand drawing changes
+    const anchor = (name) => {
+      const hv = HANDS_BACK[name];
+      if (!hv || !hv.ball) return null;
+      const ang = (fa + (arm.h || 0) - hv.rest) / DEG, c = Math.cos(ang), sn = Math.sin(ang);
+      return [wr[0] + hv.ball[0] * c - hv.ball[1] * sn, wr[1] + hv.ball[0] * sn + hv.ball[1] * c];
+    };
+    const aTo = anchor(hp), aFrom = anchor(from) || aTo;
+    if (aTo) J["ball" + s] = hp === from ? aTo : [aFrom[0] + (aTo[0] - aFrom[0]) * mix, aFrom[1] + (aTo[1] - aFrom[1]) * mix];
+    else if (aFrom) J["ball" + s] = aFrom;
   }
   return J;
 }

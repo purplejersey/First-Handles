@@ -9,7 +9,7 @@
   svg { display: block; width: 100vw; height: 100vh; }
 </style></head>
 <body>
-<svg id="s" viewBox="-150 -60 300 330" preserveAspectRatio="xMidYMid meet"></svg>
+<svg id="s" viewBox="-150 -110 300 380" preserveAspectRatio="xMidYMid meet"></svg>
 <script type="module">
   import { backAvatarMarkup, backRigRefs, poseBack, restPoseBack, applyBackTeamColors } from "../../js/components/avatarBack.js";
   import { GATHER, SHOT, BALL_R, RELEASE_T, sampleKeys } from "../../js/components/shotMotion.js";
@@ -20,8 +20,9 @@
   const refs = backRigRefs(s), ballEl = s.querySelector(".ballpos");
   let J = {};
   const parts = { gather: GATHER, shot: SHOT };
-  function draw({ pose, ball }) {
+  function draw({ pose, ball, hold }) {
     J = poseBack(refs, pose);
+    if (ball && hold > 0 && J.ballR) ball = [ball[0] + (J.ballR[0] - ball[0]) * hold, ball[1] + (J.ballR[1] - ball[1]) * hold];
     if (ball) ballEl.setAttribute("transform", `translate(${ball[0]},${ball[1]})`);
     ballEl.style.display = ball ? "" : "none";
   }
