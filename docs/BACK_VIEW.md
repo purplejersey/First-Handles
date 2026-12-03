@@ -47,6 +47,10 @@ Pieces: head, hair, jersey back (torso, with the number and name layer), shorts 
 5. **Head sheet:** finer, flame-like hair than the full-body image; the full-body head is used.
 6. **Sheets A and B:** good as pose guides (scale drift doesn't matter for tracing; poses are normalized).
 
-## The game (first sketch, to settle with Jon)
+## The game (Jon, Dec 3: "a Hoop Jones style with 10 shots from 5 spots")
+
+Decided: hold to gather, release in the timing window (Hoop Jones style); 10 shots, 2 from each of 5 spots around the arc.
+
+### First sketch
 
 "Hot Shot", a bonus round unlocked after Level 2, before Level 3: five spots around the arc on the court we already have (the camera behind him, the hoop ahead). Hold to gather, release in the meter's window (the set point to release timing); the ball arcs into the hoop in the court's perspective: swish, rim-in or miss. Ten shots per round, stars for the score, replayable (feeds "replay stars → upgrades").
