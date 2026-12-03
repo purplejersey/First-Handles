@@ -47,6 +47,41 @@ function piece(name) {
   return `<image href="${ASSET(name)}" x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}"${turn} preserveAspectRatio="none"/>`;
 }
 
+// Gear slots: same names as the back view (avatarBack.js GEAR_SLOTS), so each add-on ships as
+// a front + back pair and shows in drills and the shot game alike. Gear art is drawn in the
+// parent piece's own art frame (same x/y/w/h and rest turn as the piece image). Rules per slot
+// in docs/LAYER_BOUNDS.md "Gear slots". Known gap: on blended-arm drills (high catches) the
+// dribbling upper arm is drawn by upperArmMarkup, which has no slots yet.
+export const GEAR_SLOTS = {
+  hair: { over: ["headband"] },
+  torso: { under: ["undershirt"], over: ["jerseyPatch"] },              // number is drawn by code on top
+  upperL: { over: ["armSleeveUpperL", "undershirtSleeveL"] },
+  upperR: { over: ["armSleeveUpperR", "undershirtSleeveR"] },
+  foreL: { over: ["armSleeveForeL", "wristbandL"] },
+  foreR: { over: ["armSleeveForeR", "wristbandR"] },
+  thighL: { over: ["legSleeveThighL"] },                                 // art starts below the shorts hem
+  thighR: { over: ["legSleeveThighR"] },
+  shinL: { over: ["legSleeveShinL", "socksL"] },
+  shinR: { over: ["legSleeveShinR", "socksR"] },
+  footL: { replace: "shoesL" },
+  footR: { replace: "shoesR" },
+};
+const gearSlots = (ids = [], gear = {}) => ids.map((id) => `<g data-slot="${id}">${gear[id] || ""}</g>`).join("");
+
+/** A gear piece made from one image painted on the parent piece's canvas. */
+export function gearImage(href, parentPiece) {
+  const p = PIECES[parentPiece];
+  const turn = p.rest ? ` transform="rotate(${-p.rest})"` : "";
+  return `<image href="${href}" x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}"${turn} preserveAspectRatio="none"/>`;
+}
+
+/** Put gear markup into a slot (or clear it with ""). */
+export function setGear(svgRoot, id, markup) {
+  const el = svgRoot.querySelector(`.av [data-slot="${id}"]`);
+  if (el) el.innerHTML = markup;
+  return !!el;
+}
+
 const SHOULDER_CAP = 9;
 const CAP_TOP = 15;     // how far to sink the shoulder per unit of extra lean (units; set from the shoulder_drop check, Dec 2)
 const APPROVED_LEAN = 0.17;   // squash of the approved "low" stance (hinge .16 + bob)
@@ -174,8 +209,12 @@ const NUM = { x: 1.5, y: -34 };   // chest center, relative to the pelvis
  *            (the ball goes here so the dribbling hand sits on top of it).
  * opts.blendArm: preserve the shoulder cap and underpaint the elbow on high catches.
  */
-export function avatarMarkup({ number = "", dribbleSide = "L", slot = "", blendArm = false, handPoses = false, twoHands = false } = {}) {
-  const j = (key) => `<g data-j="${key}">${piece(key)}</g>`;
+export function avatarMarkup({ number = "", dribbleSide = "L", slot = "", blendArm = false, handPoses = false, twoHands = false, gear = {} } = {}) {
+  const j = (key) => {
+    const g = GEAR_SLOTS[key] || {};
+    const img = g.replace && gear[g.replace] ? `<g data-slot="${g.replace}">${gear[g.replace]}</g>` : piece(key);
+    return `<g data-j="${key}">${gearSlots(g.under, gear)}${img}${gearSlots(g.over, gear)}</g>`;
+  };
   const free = dribbleSide === "L" ? "R" : "L";
   const upper = (side) => blendArm && (side === dribbleSide || twoHands) ? upperArmMarkup(side) : j("upper" + side);
   // twoHands: both hands handle the ball, so both are drawn in front of it
@@ -190,7 +229,7 @@ export function avatarMarkup({ number = "", dribbleSide = "L", slot = "", blendA
       ${j("shinL")}${j("shinR")}
       ${j("footL")}${j("footR")}
       ${PIECES.hips ? j("hips") : ""}
-      <g data-j="torso">${piece("torso")}${numberMarkup(number)}</g>
+      <g data-j="torso">${gearSlots(GEAR_SLOTS.torso.under, gear)}${piece("torso")}${gearSlots(GEAR_SLOTS.torso.over, gear)}${numberMarkup(number)}</g>
       ${blendArm ? upperArmFrontMarkup(dribbleSide) : ""}${blendArm && twoHands ? upperArmFrontMarkup(free) : ""}
       ${twoHands ? "" : freeArm}
       ${slot}

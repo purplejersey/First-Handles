@@ -34,6 +34,34 @@ export const BACK_ORDER = [
   "hips", "torso",
 ];
 
+// Gear slots: an empty layer for every future add-on, inside the piece it moves with, so it
+// poses for free. Gear art is drawn in that piece's own art frame (same x/y/w/h as the piece
+// image), e.g. paint a headband over head.webp's canvas. "under" draws before the piece's
+// image, "over" after it, in the order listed; "replace" swaps the piece image itself.
+// Rules per slot (hem lines, edges, bounds) live in docs/BACK_VIEW.md "Gear slots".
+export const GEAR_SLOTS = {
+  head: { over: ["headband"] },
+  torso: { under: ["undershirt"], over: ["print", "jerseyPatch"] },   // print = name + number
+  upperL: { over: ["armSleeveUpperL", "undershirtSleeveL"] },          // the jersey strap covers the tops
+  upperR: { over: ["armSleeveUpperR", "undershirtSleeveR"] },
+  foreL: { over: ["armSleeveForeL", "wristbandL"] },
+  foreR: { over: ["armSleeveForeR", "wristbandR"] },
+  thighL: { over: ["legSleeveThighL"] },                                // art starts below the shorts hem
+  thighR: { over: ["legSleeveThighR"] },
+  shinL: { over: ["legSleeveShinL", "socksL"] },                        // socks over the sleeve at the ankle
+  shinR: { over: ["legSleeveShinR", "socksR"] },
+  footL: { replace: "shoesL" },                                          // a shoe style swaps the foot art
+  footR: { replace: "shoesR" },
+};
+// Whole-figure slots: "ball" is behind the body (further from the camera than he is).
+// The back body came out slightly bigger than the front's (jersey +17%), so the head is scaled
+// up around the neck joint to keep the front puppet's head-to-body look. Gear in the head
+// slot scales with it. Posing must keep this scale (see poseBack).
+export let HEAD_SCALE_BACK = 1.15;
+export function setHeadScaleForQA(k) { HEAD_SCALE_BACK = k; }
+export const FIGURE_SLOTS = ["ball"];
+export const PIECES_BACK_FOR_QA = P;
+
 const r3 = (n) => Math.round(n * 1000) / 1000;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
@@ -64,13 +92,30 @@ function numberMarkup(number) {
  * the caller places it with a transform.
  * opts.slot: markup drawn behind the whole body (the ball).
  */
-export function backAvatarMarkup({ number = "", name = "", slot = "" } = {}) {
+export function backAvatarMarkup({ number = "", name = "", slot = "", gear = {} } = {}) {
+  const fill = (id) => (id === "print" ? `${nameMarkup(name)}${numberMarkup(number)}` : gear[id] || "");
+  const slots = (ids = []) => ids.map((id) => `<g data-slot="${id}">${fill(id)}</g>`).join("");
   const parts = BACK_ORDER.map((n) => {
     const [jx, jy] = B[PIVOT[n]];
-    const extra = n === "torso" ? `${nameMarkup(name)}${numberMarkup(number)}` : "";
-    return `<g data-j="${n}" transform="translate(${jx},${jy})">${pieceImage(n)}${extra}</g>`;
+    const g = GEAR_SLOTS[n] || {};
+    const img = g.replace && gear[g.replace] ? `<g data-slot="${g.replace}">${gear[g.replace]}</g>` : pieceImage(n);
+    const scale = n === "head" ? ` scale(${HEAD_SCALE_BACK})` : "";
+    return `<g data-j="${n}" transform="translate(${jx},${jy})${scale}">${slots(g.under)}${img}${slots(g.over)}</g>`;
   }).join("");
-  return `<g class="avb">${slot}${parts}</g>`;
+  return `<g class="avb"><g data-slot="ball">${slot || gear.ball || ""}</g>${parts}</g>`;
+}
+
+/** Put gear markup into a slot (or clear it with ""), in that piece's art frame. */
+export function setBackGear(svgRoot, id, markup) {
+  const el = svgRoot.querySelector(`.avb [data-slot="${id}"]`);
+  if (el) el.innerHTML = markup;
+  return !!el;
+}
+
+/** A gear piece made from one image painted on the parent piece's canvas. */
+export function gearImage(href, parentPiece) {
+  const p = P[parentPiece];
+  return `<image href="${href}" x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" preserveAspectRatio="none"/>`;
 }
 
 /** Paint the jersey, shorts, shoes and trim in the team colors. Cached per color pair. */

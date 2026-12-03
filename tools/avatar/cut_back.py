@@ -65,8 +65,9 @@ pale = (mn > 150) & (mx - mn < 70)
 deep = fig & ~ndi.binary_erosion(fig, iterations=11)
 yy0 = np.arange(img.shape[0])[:, None]
 HAIR_Y = 170                       # top of the head, above the ears
-edge = edge | (deep & (yy0 < HAIR_Y))         # hair rim only: white socks, nails and laces are real white
-hairdeep = deep & (yy0 < HAIR_Y)
+halo = deep & ((yy0 < HAIR_Y) | (pale & (yy0 < 300)))   # hair rim + pale halo on the ears; socks, nails, laces are real white
+edge = edge | halo
+hairdeep = halo
 inner = ndi.binary_erosion(fig, iterations=5)
 _, (iy0, ix0) = ndi.distance_transform_edt(~inner, return_indices=True)
 F = img[iy0, ix0]
@@ -88,7 +89,8 @@ band = fig & ~inner
 mix = np.clip(alpha, 0, 1)[..., None]
 rgb[band] = (img[band] * 0.35 + F[band] * 0.65)
 rgb[edge] = np.where(mix[edge] < 0.85, F[edge], rgb[edge])
-rgb[hairdeep] = img[hairdeep] * 0.45 + F[hairdeep] * 0.55   # pale tips read as hair, not halo
+solid_h = hairdeep & (alpha >= 0.85)              # half-covered rim pixels keep the un-mixed colour
+rgb[solid_h] = img[solid_h] * 0.45 + F[solid_h] * 0.55   # pale tips read as hair, not halo
 
 FLOOR_PX = int(np.where(fig.any(1))[0].max())
 CX = J["pelvis"][0]
@@ -143,7 +145,7 @@ pieces, FILL = {}, {}
 REFS = {}
 def save(name, colors, a, pivot, rest=0.0, recolor=False, fill=None):
     a = np.clip(a, 0, 1)
-    if name[:4] in ("uppe", "fore", "hand"):
+    if name[:4] in ("uppe", "fore", "hand", "head"):   # head: collar pixels would peek out once the head is scaled
         # arms aren't recoloured: drop strap / shorts-stripe pixels they picked up (lime, its
         # olive shadow line, purple); the jersey and shorts pieces draw that trim themselves
         c = colors.astype(np.float32); r_, g_, b_ = c[..., 0], c[..., 1], c[..., 2]

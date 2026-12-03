@@ -11,15 +11,27 @@
 <body>
 <svg id="s" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid meet"></svg>
 <script type="module">
-  import { backAvatarMarkup, applyBackTeamColors } from "../../js/components/avatarBack.js";
+  import { backAvatarMarkup, applyBackTeamColors, PIECES_BACK_FOR_QA as P, setHeadScaleForQA } from "../../js/components/avatarBack.js";
   const q = new URLSearchParams(location.search);
   const root = document.documentElement.style;
   if (q.get("jersey")) root.setProperty("--jersey", q.get("jersey"));
   if (q.get("trim")) root.setProperty("--jersey-trim", q.get("trim"));
-  const court = new URL("../../assets/scene/court.webp", import.meta.url).href;
+  // Throwaway test gear (plain shapes, NOT art) to prove slots sit and move with their pieces.
+  function demoGear() {
+    const band = (piece, y0, y1, color) => { const p = P[piece]; return `<rect x="${p.x}" y="${y0}" width="${p.w}" height="${y1 - y0}" fill="${color}" opacity="0.85"/>`; };
+    return {
+      headband: `<path d="M-18,-22 Q0,-27 18,-22 L18,-17 Q0,-22 -18,-17 Z" fill="#E8E8E8"/>`,
+      wristbandL: band("foreL", 17, 21, "#E8E8E8"), wristbandR: band("foreR", 17, 21, "#E8E8E8"),
+      socksL: band("shinL", 30, 41, "#2B2B2B"), socksR: band("shinR", 30, 41, "#2B2B2B"),
+    };
+  }
+  if (q.get("head")) setHeadScaleForQA(+q.get("head"));
+  const court = q.get("court") || new URL("../../assets/scene/court.webp", import.meta.url).href;
+  // game camera: puppet scale and feet line (court_scene.py --f/--d/--feet)
+  const k = +(q.get("k") || 1), feet = +(q.get("feet") || 258);
   const s = document.getElementById("s");
   s.innerHTML = `${q.has("nocourt") ? "" : `<image href="${court}" width="400" height="300" preserveAspectRatio="none"/>`}
-    <g transform="translate(200,0)">${backAvatarMarkup({ number: q.get("num") ?? "7", name: q.get("name") ?? "Jon" })}</g>`;
+    <g transform="translate(200,${feet - 258 * k}) scale(${k})">${backAvatarMarkup({ number: q.get("num") ?? "7", name: q.get("name") ?? "Jon", gear: q.has("demogear") ? demoGear() : {} })}</g>`;
   const done = q.get("jersey") ? applyBackTeamColors(s, { jersey: q.get("jersey"), trim: q.get("trim") || "#FFFFFF" }) : Promise.resolve();
   Promise.all([done, document.fonts.ready]).then(() => { window.__ready = true; });
 </script>

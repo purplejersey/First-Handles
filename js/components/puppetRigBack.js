@@ -3,7 +3,7 @@
 // each piece's size (w, h), top-left (x, y) relative to its pivot joint, and rest angle.
 
 export const PIECES_BACK = {
-  head: { w: 36.735, h: 57.97, x: -20.925, y: -47.585, rest: 0.0 },
+  head: { w: 36.735, h: 57.815, x: -20.925, y: -47.585, rest: 0.0 },
   torso: { w: 56.42, h: 84.785, x: -27.9, y: -91.45, rest: 0.0 },
   hips: { w: 64.325, h: 32.395, x: -31.93, y: -19.685, rest: 0.0 },
   thighL: { w: 36.425, h: 63.86, x: -23.405, y: -7.285, rest: 14.83 },

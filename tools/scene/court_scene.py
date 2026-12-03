@@ -31,9 +31,16 @@ ap.add_argument("--s", type=float, default=20.0, help="player to rim centre, ft"
 ap.add_argument("--fence", type=float, default=14.0, help="fence distance behind the baseline, ft")
 ap.add_argument("--hx", type=float, default=0.0, help="court/hoop shift to screen right, ft (Jon: keep it centred behind him)")
 ap.add_argument("--png", default="")
+# shot game (Dec 3): camera behind the shooter, facing the hoop, from any spot around the arc
+ap.add_argument("--ang", type=float, default=0.0, help="shooter's spot angle around the rim, deg (0 = straight on, + = his right)")
+ap.add_argument("--d", type=float, default=8.0, help="camera to player, ft")
+ap.add_argument("--f", type=float, default=0.0, help="focal length in units (0 = drill: 47 units/ft at 8 ft)")
+ap.add_argument("--feet", type=float, default=258.0, help="screen y of the player's shoes")
 a = ap.parse_args()
+D_PLAYER = a.d
+FEET_Y = a.feet
 
-F = UNITS_PER_FT * D_PLAYER
+F = a.f or UNITS_PER_FT * 8.0
 HC = a.hc
 YH = FEET_Y - F * HC / D_PLAYER          # horizon
 Z_RIM = D_PLAYER + a.s                    # rim centre
@@ -44,7 +51,13 @@ Z_POLE = Z_BASE + 1.5                     # park pole planted just behind the ba
 Z_FENCE = Z_BASE + a.fence
 
 HX = a.hx
+TH = -math.radians(a.ang)                 # + = right wing: from there the baseline and pole are on his right
 def P(x, y, z):
+    # the court turns about the rim (the camera orbits it), so the hoop stays straight ahead
+    if TH:
+        dz = z - Z_RIM
+        x, z = x * math.cos(TH) - dz * math.sin(TH), Z_RIM + x * math.sin(TH) + dz * math.cos(TH)
+    z = max(z, 0.3)                         # points behind the camera: far off screen anyway
     return (W / 2 + F * (x + HX) / z, YH + F * (HC - y) / z)
 
 def pts(seq):
@@ -108,8 +121,9 @@ floor_far = YH + F * HC / Z_FENCE
 board = pts([P(-3, 9.5, Z_BOARD), P(3, 9.5, Z_BOARD), P(3, 13, Z_BOARD), P(-3, 13, Z_BOARD)])
 board_back = pts([P(-3, 9.5, Z_BOARD + .15), P(3, 9.5, Z_BOARD + .15), P(3, 13, Z_BOARD + .15), P(-3, 13, Z_BOARD + .15)])
 square = pts([P(-1, 10, Z_BOARD - .01), P(1, 10, Z_BOARD - .01), P(1, 11.5, Z_BOARD - .01), P(-1, 11.5, Z_BOARD - .01)])
-rim_back = ring(0, 10, Z_RIM, .75, 40, 180, 360)      # far half (z > rim centre)
-rim_front = ring(0, 10, Z_RIM, .75, 40, 0, 180)       # near half
+A0 = a.ang                                             # keep the split facing the camera after the turn
+rim_back = ring(0, 10, Z_RIM, .75, 40, 180 + A0, 360 + A0)      # far half (z > rim centre)
+rim_front = ring(0, 10, Z_RIM, .75, 40, 0 + A0, 180 + A0)       # near half
 bracket = pts([P(-.35, 9.9, Z_BOARD), P(.35, 9.9, Z_BOARD), P(.2, 9.95, Z_RIM - .6), P(-.2, 9.95, Z_RIM - .6)])
 # net: 12 strings top ring (r .75, 10 ft) -> bottom ring (r .45, 8.45 ft), diamond weave
 NET_N, NET_ROWS = 12, 4
@@ -158,6 +172,16 @@ fence_foot = 728 / PX
 bd_y = floor_far - fence_foot      # shift so the fence stands where the floor meets it
 
 u = lambda v: f"{v * PX:.1f}"
+# far fence/city pans as the camera orbits the rim. Game views (--f) draw the painted backdrop
+# 1.4x wide (anchored at the fence foot) so the pan never shows an edge or a mirrored seam.
+PAN = -F * math.sin(TH) * (Z_FENCE - Z_RIM) / Z_FENCE
+if a.f:
+    BZ = 1.4
+    PAN = max(-W * (BZ - 1) / 2 + 2, min(W * (BZ - 1) / 2 - 2, PAN))
+    backdrop = (f'<image href="{bd_uri}" x="{u((W - BZ * W) / 2 + PAN)}" y="{u(floor_far - fence_foot * BZ)}" '
+                f'width="{u(BZ * W)}" height="{u(BZ * BD_H)}" preserveAspectRatio="none"/>')
+else:
+    backdrop = f'<image href="{bd_uri}" x="0" y="{u(bd_y)}" width="{W*PX}" height="{u(BD_H)}" preserveAspectRatio="none"/>'
 svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="{W*PX}" height="{H*PX}" viewBox="0 0 {W*PX} {H*PX}">
 <defs>
   <filter id="grain" x="0" y="0" width="100%" height="100%">
@@ -196,7 +220,7 @@ svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="{W*PX}" height="{H*PX}"
   </linearGradient>
 </defs>
 <rect width="100%" height="100%" fill="#1a1426"/>
-<image href="{bd_uri}" x="0" y="{u(bd_y)}" width="{W*PX}" height="{u(BD_H)}" preserveAspectRatio="none"/>
+{backdrop}
 <!-- floor -->
 <rect x="0" y="{u(floor_far)}" width="{W*PX}" height="{u(H - floor_far)}" fill="url(#asphalt)"/>
 <rect x="0" y="{u(floor_far)}" width="{W*PX}" height="{u(H - floor_far)}" fill="#000" filter="url(#blotch)"/>

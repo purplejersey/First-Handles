@@ -244,6 +244,7 @@ Review bundle: `dev/review/phone-preview.html` (portable, embedded art/modules),
 Get **Level 1** working end to end with a solid base UX. Use it with the player, learn from that, then expand.
 
 ## Locked decisions
+- **Interchangeability (Dec 3, Jon):** every piece of work must stay compatible with future add-ons and installments: shoe styles, socks, leg sleeves, undershirts, headbands, ball styles, court and hoop changes, and a long range of customizing. Applies to the drills and the shot game alike. Gear never gets painted into the body; it goes into the shared slot map (front + back pairs), with the rules in `docs/LAYER_BOUNDS.md` "Gear slots". New motion or art gets checked with gear in mind (seams where sleeves and bands end, floor contact for shoes, ball size and centre for ball styles).
 - **It's a game more than an app (Jon, Nov 24).** Direction: **NBA Street–style streetball** (Nov 25): sleek, sporty, fun.
 - **Platform:** a single static web app (HTML/CSS/JS, no backend), on GitHub Pages from `purplejersey/First-Handles`. **Live: https://purplejersey.github.io/First-Handles/** Will also be installable as an **APK**.
 - **Devices:** mainly tablet and laptop/TV; must also work on a phone. Progress saves on one device (browser storage). The drill screen fits a phone held upright without scrolling.

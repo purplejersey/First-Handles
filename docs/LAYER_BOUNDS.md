@@ -67,3 +67,30 @@ What a new head needs (photo → illustration feature, avatar locker):
 5. Run the review (`tools/qa/review.py`); `bounds` must PASS. If a limit has to grow, look at the debug picture first (`python3 tools/qa/bounds.py <drill> --debug <phase> --out x.png` paints out-of-bounds pixels white) and only raise it if what shows is meant to show.
 
 Examples ahead: a **headband** sits over the hair and head, under nothing; it must stay inside the hair/head outline. A **wristband** sits over the forearm and under the hand; it must end inside the hand at the wrist seam. **Arm sleeves** follow the upper arm and forearm with their own elbow seam. **New shoes** replace the feet layer and keep the ankle seam (the sock only in the opening).
+
+
+## Gear slots (Dec 3: front and back share one slot map)
+
+Jon (Dec 3): everything must stay compatible with future add-ons: shoe styles, socks, leg sleeves, undershirts, headbands, ball styles, court and hoop changes, and more. So the body never has gear painted in; every add-on drops into a named slot.
+
+- **Same slot names on both views** (`GEAR_SLOTS` in `js/components/avatar.js` and `js/components/avatarBack.js`). An add-on ships as a **front + back pair** and works in the drills and the shot game.
+- **Each slot lives inside the piece it moves with**, so gear poses for free. Gear art is painted on that piece's own canvas (same size and frame as the piece's webp; `gearImage(href, piece)`), then cut with the piece's own seam ramps so its edges fade exactly where the limb's do.
+- **Depth:** `under` draws before the piece, `over` after, in the listed order; `replace` swaps the piece itself (shoes).
+
+| Slot | Piece (moves with) | Depth | Rule |
+|---|---|---|---|
+| headband | hair (front) / head (back) | over | stays above the ears; never past the hair's outline |
+| undershirt | torso | under | shows only at the collar and armholes |
+| undershirtSleeveL/R | upper arm | over arm sleeve | the jersey strap covers its top |
+| armSleeveUpperL/R, armSleeveForeL/R | upper arm, forearm | over | ends inside the elbow and wrist seams (bounds #elbow, #wrist) |
+| wristbandL/R | forearm | over | ends at the wrist seam; never on the hand piece |
+| legSleeveThighL/R | thigh | over | **starts below the shorts hem** (the thigh piece carries shorts fabric) |
+| legSleeveShinL/R | shin | over | ends at the knee seam on top, the sock line below |
+| socksL/R | shin | over sleeve | covers the painted sock fully; bottom hidden under the shoe |
+| shoesL/R | foot | replace | same pivot and sole line as the default foot (floor contact) |
+| jerseyPatch | torso | over | inside the jersey, clear of the number and name |
+| ball | whole figure | behind body (back view) / ball slot (front) | any style must match the default's size and centre |
+
+Scene-level swaps (court, hoop) are not body slots: the court is one backdrop image per view, the hoop is drawn in the court's perspective, so a new court keeps the camera (floor line, hoop position) of the one it replaces.
+
+**Before any gear ships:** render it on every drill and every shot pose, run `bounds`, `spurs` and the seam checks with the gear on, and look at it zoomed on the joints. Known gap: on the blended-arm drills (high catches) the dribbling upper arm is drawn by `upperArmMarkup`, which has no slots yet. Add them there before the first arm sleeve or undershirt sleeve ships.
