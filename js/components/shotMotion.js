@@ -55,8 +55,11 @@ export const GATHER = [];        // (kept for older callers: the shot is one mot
 // compact flick drawing, forefeet first then compression (F61 -> F66). Checks: back_motion.py review,
 // shot_handoff.py.
 export const SHOT = [
-  { t: F(0), guide: 1, pose: { drop: 0, squash: 1, heel: 0, stance: -8, armL: guide(6, 1, -80, 1.1), armR: arm(-8, 1, 15, .55, 0, "none") }, hold: 0, ball: [21, 126] },
-  { t: F(8), pose: { drop: 9, kneeOut: .6, squash: 0.92, head: { drop: 1 } }, hold: 0, ball: [21, 136] },
+  // F0 is the top of a dribble (DRIBBLE below): ball at the right hip under the right hand, the off
+  // hand hanging; the off hand comes onto the ball during the gather (Dec 3: he dribbles at the line
+  // and the shot starts when the ball is back at the hip)
+  { t: F(0), guide: 1, pose: { drop: 0, squash: 1, heel: 0, stance: -8, armL: guide(11, 1, 9, 1, "rest", 0, 1), armR: arm(-28, .85, 35, .28, -35, "rest") }, hold: 0, ball: [36, 130] },
+  { t: F(8), pose: { drop: 9, kneeOut: .6, squash: 0.92, head: { drop: 1 }, armR: arm(-12, .95, 25, .5, 0, "none") }, hold: 0, ball: [21, 136] },
   { t: F(16), guide: 2, pose: { drop: 20, kneeOut: 1.5, squash: 0.84, head: { drop: 3 }, armL: guide(6, 1, -80, 1.1), armR: arm(-7, 1, 20, .6, 0, "none") }, hold: 0, ball: [21, 146] },
   // first push: four frames off the bottom, hips and ball are both already rising
   { t: F(20), pose: { drop: 15, kneeOut: 1.2, squash: 0.87, head: { drop: 2.2 }, armR: arm(-8, .98, 35, .7, 0, "none") }, hold: 0, ball: [21, 133] },
@@ -116,6 +119,29 @@ export const SHOT = [
   { t: F(96), guide: 8, pose: { armR: arm(-22, 1.00, -19, 1.00, 0, "rest", 1.00), armL: arm(23, 1.00, 18, 1.00, 0, "rest", 1.00), drop: 0, kneeOut: 0, squash: 1 } },
 ];
 export const RELEASE_T = SHOT.find((k) => k.release).t;
+
+// A casual dribble at the spot, in a loop (Dec 3, Jon: "a dribble animation like he's casually
+// dribbling at the foul line"). Its first and last keys are the shot's first frame (ball at the
+// right hip under the right hand), so the loop repeats seamlessly and the shot can start at any top
+// of the dribble. One bounce every 32 frames (~0.53 s): the hand pushes, the ball hits the floor at
+// F14 (DRIBBLE_HIT) and comes back up into the hand, the knees give a little with the push.
+export const DRIBBLE_T = F(32), DRIBBLE_HIT = F(14);
+const top = SHOT[0];
+export const DRIBBLE = [
+  { t: F(0), pose: { ...top.pose }, hold: 0, ball: [36, 130] },
+  { t: F(4), pose: { drop: 1.2, armR: arm(-26, .9, 22, .4, -22, "rest") }, hold: 0, ball: [36, 140] },
+  { t: F(8), pose: { drop: 2.5, armL: guide(12, 1, 10, 1, "rest", 0, 1), armR: arm(-24, .95, 10, .52, -10, "rest") }, hold: 0, ball: [36, 163] },
+  { t: F(11), pose: {}, hold: 0, ball: [37, 196] },
+  { t: F(13), pose: {}, hold: 0, ball: [37, 222] },
+  { t: F(14), pose: { drop: 1.5 }, hold: 0, ball: [37, 236] },
+  { t: F(15), pose: {}, hold: 0, ball: [37, 222] },
+  { t: F(17), pose: {}, hold: 0, ball: [37, 196] },
+  { t: F(21), pose: {}, hold: 0, ball: [36, 160] },
+  { t: F(22), pose: { drop: 0, armL: guide(13, 1, 12, 1, "rest", 0, 1), armR: arm(-30, .8, 44, .23, -44, "rest") }, hold: 0 },
+  { t: F(26), pose: {}, hold: 0, ball: [36, 138] },
+  { t: F(30), pose: {}, hold: 0, ball: [36, 131] },
+  { t: F(32), pose: { ...top.pose }, hold: 0, ball: [36, 130] },
+];
 // keys out of time order sample garbage (an F50 key filed after F52 made the guide hand jerk out for
 // a frame, Dec 3): refuse to load instead
 for (const [name, ks] of Object.entries({ GATHER, SHOT })) ks.forEach((k, i) => {

@@ -33,8 +33,8 @@ async def shoot(pg, p, shots_dir=None, tag=""):
     box = await pg.locator(".shot__stage").bounding_box()
     x, y = box["x"] + box["width"] * 0.5, box["y"] + box["height"] * 0.6
     await pg.mouse.move(x, y); await pg.mouse.down()
-    hold = p * 750
-    if shots_dir and hold > 300:
+    hold = p * 1000 * (await pg.evaluate("window.__shotGame.state().meterTime"))
+    if shots_dir and p >= 1:  # a mid-hold screenshot stretches the hold, so only on the deliberately late shot
         await pg.wait_for_timeout(hold * 0.6); await pg.screenshot(path=f"{shots_dir}/{tag}_aim.png"); await pg.wait_for_timeout(hold * 0.4)
     else:
         await pg.wait_for_timeout(hold)
@@ -53,13 +53,13 @@ async def main():
         # full round at phone size: a mix of releases
         pg, errs = await open_game(b, "phone")
         await pg.screenshot(path=f"{OUT}/phone_ready.png")
-        plan = [0.86, 0.86, 0.5, 0.95, 0.78, 0.86, 1.2, 0.2, 0.86, 0.86]
+        plan = [0.82, 0.82, 0.5, 0.95, 0.72, 0.82, 1.2, 0.2, 0.82, 0.82]
         seen = []
         for i, pr in enumerate(plan):
             j = await shoot(pg, pr, OUT if i in (0, 2, 6) else None, f"phone_s{i}")
             seen.append((pr, j and j["result"], j and round(j["p"], 2), j and j["timing"]))
             # next shot: wait for ready (or results)
-            await pg.wait_for_function("['ready','done'].includes(window.__shotGame.state().phase)", timeout=9000)
+            await pg.wait_for_function("['ready','done'].includes(window.__shotGame.state().phase)", timeout=12000)
             if i == 1: await pg.wait_for_timeout(250); await pg.screenshot(path=f"{OUT}/phone_spot2.png")
         await pg.wait_for_timeout(500)
         await pg.screenshot(path=f"{OUT}/phone_results.png")
@@ -79,7 +79,7 @@ async def main():
         await pg.click('.shot__tier[data-tier="pro"]'); await pg.wait_for_timeout(300)
         st3 = await pg.evaluate("window.__shotGame.state()")
         if st3["tier"] != "pro" or st3["idx"] != 0: fails.append(f"tier pick failed {st3['tier']}")
-        z = [round(st3["zone"]["target"], 3), round(st3["zone"]["hw"], 3)]
+        z = [round(st3["zone"]["target"], 3), round(st3["zone"]["green"], 3)]
         await pg.screenshot(path=f"{OUT}/phone_tiers.png")
         await shoot(pg, 0.5); locked = await pg.evaluate("document.querySelector('.shot__tiers').classList.contains('is-locked-in')")
         if not locked: fails.append("tiers not locked during a round")
@@ -95,7 +95,7 @@ async def main():
         for i in range(10):
             zz = await pg.evaluate("window.__shotGame.state().zone")
             await shoot(pg, zz["target"] if i < 7 else 0.2)
-            await pg.wait_for_function("['ready','done'].includes(window.__shotGame.state().phase)", timeout=9000)
+            await pg.wait_for_function("['ready','done'].includes(window.__shotGame.state().phase)", timeout=12000)
         await pg.wait_for_timeout(400); await pg.screenshot(path=f"{OUT}/phone_unlock.png")
         unlocked = await pg.locator('[data-act="tier"]').count()
         print("pro locked before:", pro_locked, " unlock button after:", unlocked)

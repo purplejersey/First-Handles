@@ -1,13 +1,15 @@
-// Hot Shot: the bonus shot game (Dec 3). Ten shots, two from each of five spots. Hold to shoot (he
-// starts his jump shot), let go at the top: the meter beside him fills from the press to the release
-// frame, and where he lets go decides the shot (swish, rim-in, bank, or a kind of miss). Tuning:
-// js/data/levels.js BONUS. Stage: js/components/shotStage.js. Sounds: js/sfx.js.
+// Hot Shot: the bonus shot game (Dec 3). Ten shots, two from each of five spots. He dribbles at the
+// spot; hold to shoot, let go in the green: the meter beside him fills over the tier's meterTime, and
+// where he lets go decides the shot: perfect band = swish, green = make, orange = a coin flip, outside
+// = an early or late miss. The jump shot starts at the next top of his dribble (the ball back at the
+// hip), never cutting a bounce short; the result is always decided before the ball leaves his hand.
+// Tuning: js/data/levels.js BONUS. Stage: js/components/shotStage.js. Sounds: js/sfx.js.
 //
-// Flow: ready (standing, ball at the hip) -> aim (held: the shot plays, the meter fills) -> flight
-// (let go, or the release frame passed) -> the next shot (tap to skip ahead once the ball has hit) ->
+// Flow: ready (dribbling) -> aim (held: the meter fills; the shot starts at the next top of the
+// dribble) -> judged (let go, or the meter full) -> the ball hits (tap to skip ahead) -> next shot ->
 // results after ten (stars, best, shoot again).
 
-import { createShotStage, RELEASE_T, SHOT_END, prepareShot } from "../components/shotStage.js";
+import { createShotStage, RELEASE_T, SHOT_END, prepareShot, DRIBBLE_T, DRIBBLE_HIT } from "../components/shotStage.js";
 import { isMake } from "../components/shotScene.js";
 import { createSfx } from "../sfx.js";
 import { setTrack, restartMusic, preloadDrillMusic } from "../music.js";
@@ -20,25 +22,26 @@ const MISS_TEXT = { short: "Front rim", long: "Back iron", left: "Rim out", righ
 const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
-/** Where the green zone sits for a shot: the tier's target, moved per spot (Pro) or at random (All-Star). */
-export function zoneFor(tier, spot) {
-  const roam = tier.roam ? (Math.random() * 2 - 1) * tier.roam : 0;
-  return { target: tier.target + (tier.offset?.[spot] || 0) + roam, hw: tier.window[spot] ?? 0.08 };
+/** The bands for a shot: the tier's target, moved per spot (Pro) or at random (All-Star); band
+ *  widths scaled for the spot (threes a little tighter). */
+export function zoneFor(tier, spot, game) {
+  const roam = tier.roam ? (Math.random() * 2 - 1) * tier.roam : 0, k = game?.spotScale?.[spot] ?? 1;
+  return { target: tier.target + (tier.offset?.[spot] || 0) + roam, perfect: tier.perfect * k, green: tier.green * k, orange: tier.orange * k };
 }
 
-/** The meter reading at let-go (0..1) and the shot's zone -> the shot's result and a word for the timing. */
-export function judgeRelease(p, spot, zone) {
-  const hw = zone.hw, d = (p - zone.target) / hw;
-  if (Math.abs(d) <= 0.45) return { result: "swish", timing: "Perfect" };
-  if (Math.abs(d) <= 1) return { result: d < 0 || spot === "ftc" ? "rimin" : pick(["bank", "rimin"]), timing: "Good" };
-  const early = d < 0;
-  if (early) {
-    if (Math.abs(d) <= 1.9) return { result: pick(["short", "rattle"]), timing: "A little early" };
-    return { result: p < 0.4 ? "airball" : "short", timing: p < 0.4 ? "Too early" : "Early" };
+/** The meter reading at let-go (0..1) and the shot's bands -> the result, a timing word, the band. */
+export function judgeRelease(p, spot, zone, odds = 0.5, roll = Math.random()) {
+  const d = p - zone.target, a = Math.abs(d), early = d < 0;
+  if (a <= zone.perfect) return { result: "swish", timing: "Perfect", band: "perfect" };
+  if (a <= zone.green) return { result: early || spot === "ftc" ? "rimin" : pick(["bank", "rimin"]), timing: "Good", band: "green" };
+  if (a <= zone.orange) {                                   // the orange band: a coin flip
+    if (roll < odds) return { result: early || spot === "ftc" ? "rimin" : pick(["rimin", "bank"]), timing: "Close one", band: "orange" };
+    return { result: early ? pick(["short", "rattle"]) : pick(["rattle", "left", "right"]), timing: "So close", band: "orange" };
   }
-  // late: the meter stops at the top (he lets go by the release frame at the latest)
-  if (p >= 0.999) return { result: "board", timing: "Let go at the top" };
-  return { result: pick(["long", "left", "right", "rattle"]), timing: "A little late" };
+  if (early) return { result: p < 0.35 ? "airball" : "short", timing: p < 0.35 ? "Too early" : "Early", band: "out" };
+  // late: the meter stops at the top
+  if (p >= 0.999) return { result: "board", timing: "Let go sooner", band: "out" };
+  return { result: pick(["long", "left", "right"]), timing: "Late", band: "out" };
 }
 
 // Like the drill screen: it shows up complete (player, courts, ball ready first; prepareShot).
@@ -71,7 +74,7 @@ function renderShotNow(root, id) {
       <h1><span class="topbar__kicker">Bonus game</span>${escapeHtml(game.name)}</h1>
     </header>
     <section class="shot" data-phase="ready">
-      <div class="shot__stage" tabindex="0" role="button" aria-label="Shoot: press and hold, let go at the top of the jump" aria-describedby="shot-hint">
+      <div class="shot__stage" tabindex="0" role="button" aria-label="Shoot: press and hold, let go when the meter is in the green" aria-describedby="shot-hint">
         <svg class="shot__svg" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
         <div class="shot__hud" aria-hidden="true">
           <p class="shot__score"><b>0</b><span>/${N}</span></p>
@@ -79,14 +82,14 @@ function renderShotNow(root, id) {
           <p class="shot__spot"></p>
         </div>
         <div class="shot__meter" aria-hidden="true">
-          <div class="shot__tube"><i class="shot__zone"></i><i class="shot__perfect"></i><i class="shot__fill"></i><i class="shot__mark"></i></div>
+          <div class="shot__tube"><i class="shot__orange"></i><i class="shot__zone"></i><i class="shot__perfect"></i><i class="shot__fill"></i><i class="shot__mark"></i></div>
           <span class="shot__timing"></span>
         </div>
         <div class="shot__flash" aria-live="polite"></div>
         <div class="shot__results" hidden></div>
       </div>
       <div class="shot__tiers" role="radiogroup" aria-label="Difficulty"></div>
-        <p class="shot__hint" id="shot-hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10m0-.5V4.5a1.5 1.5 0 0 1 3 0V10m0-1a1.5 1.5 0 0 1 3 0v4.5a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7L3.6 13a1.6 1.6 0 0 1 2.5-2l2.9 2.6"/></svg><span>Hold to shoot. Let go at the top.</span></p>
+        <p class="shot__hint" id="shot-hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10m0-.5V4.5a1.5 1.5 0 0 1 3 0V10m0-1a1.5 1.5 0 0 1 3 0v4.5a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7L3.6 13a1.6 1.6 0 0 1 2.5-2l2.9 2.6"/></svg><span>Hold to shoot. Let go in the green.</span></p>
     </section>`;
   wireNav(root);
 
@@ -95,6 +98,7 @@ function renderShotNow(root, id) {
   const svg = root.querySelector(".shot__svg");
   const meter = root.querySelector(".shot__meter");
   const fill = root.querySelector(".shot__fill"), zone = root.querySelector(".shot__zone"), perfect = root.querySelector(".shot__perfect"), mark = root.querySelector(".shot__mark");
+  const orange = root.querySelector(".shot__orange");
   const timingEl = root.querySelector(".shot__timing");
   const flash = root.querySelector(".shot__flash");
   const hint = root.querySelector(".shot__hint");
@@ -108,22 +112,23 @@ function renderShotNow(root, id) {
   const sfx = createSfx();
   preloadDrillMusic();
 
-  let idx = 0, makes = 0, streak = 0, quickTaps = 0, zoneNow = zoneFor(tier, game.spots[0]);
-  let phase = "ready", t0 = 0, judged = null, flight = null, evIdx = 0, contactT = null, raf = 0, musicOn = false, releasedSound = false;
+  let idx = 0, makes = 0, streak = 0, quickTaps = 0, zoneNow = zoneFor(tier, game.spots[0], game);
+  let phase = "ready", judged = null, flight = null, evIdx = 0, contactT = null, raf = 0, musicOn = false, releasedSound = false;
+  // clocks (ms): the dribble's start (its tops are every DRIBBLE_T), the press, the shot's start
+  let dribble0 = performance.now(), pressAt = 0, shotStart = null, lastPhase = 0;
 
-  // ---- meter: sits right of the player, from his knees to above his head (follows resizes) ----
+  // ---- meter: a tall tube right of the player, from his knees to above his head (follows resizes) ----
   function placeMeter() {
     const m = svg.getScreenCTM(), box = stageEl.getBoundingClientRect();
     if (!m) return;
     const pt = (x, y) => { const p = svg.createSVGPoint(); p.x = x; p.y = y; const q = p.matrixTransform(m); return [q.x - box.left, q.y - box.top]; };
-    const [x, yTop] = pt(246, 128), [, yBot] = pt(246, 262);
+    const [x, yTop] = pt(246, 62), [, yBot] = pt(246, 262);
     meter.style.left = `${x}px`; meter.style.top = `${yTop}px`; meter.style.height = `${yBot - yTop}px`;
   }
   function setZone() {
-    zoneNow = zoneFor(tier, game.spots[idx]);
-    const { target, hw } = zoneNow;
-    zone.style.bottom = `${(target - hw) * 100}%`; zone.style.height = `${hw * 200}%`;
-    perfect.style.bottom = `${(target - hw * 0.45) * 100}%`; perfect.style.height = `${hw * 90}%`;
+    zoneNow = zoneFor(tier, game.spots[idx], game);
+    const band = (el, hw) => { el.style.bottom = `${(zoneNow.target - hw) * 100}%`; el.style.height = `${hw * 200}%`; };
+    band(orange, zoneNow.orange); band(zone, zoneNow.green); band(perfect, zoneNow.perfect);
   }
 
   // ---- difficulty: picked before the first shot of a round; locked tiers show what opens them ----
@@ -160,7 +165,8 @@ function renderShotNow(root, id) {
     setZone(); setMeter(0); mark.hidden = true; timingEl.textContent = "";
     section.dataset.phase = phase = "ready";
     renderTiers();
-    stage.render(-1);
+    shotStart = null; dribble0 = performance.now(); lastPhase = 0;
+    stage.renderDribble(0);
     requestAnimationFrame(placeMeter);
   }
 
@@ -179,20 +185,21 @@ function renderShotNow(root, id) {
     if (phase !== "ready") return;
     section.dataset.phase = phase = "aim";
     renderTiers();
-    t0 = performance.now(); judged = null; flight = null; evIdx = 0; contactT = null; releasedSound = false;
+    pressAt = performance.now(); judged = null; flight = null; evIdx = 0; contactT = null; releasedSound = false;
+    // the shot starts at the next top of the dribble (the ball back at his hip)
+    const T = DRIBBLE_T * 1000;
+    shotStart = dribble0 + Math.ceil((pressAt - dribble0) / T - 1e-6) * T;
     flash.className = "shot__flash"; flash.innerHTML = "";
     sfx.play("tick");
-    loop();
   }
   function release(e) {
     if (phase !== "aim") return;
     if (e) e.preventDefault();
-    const p = Math.min(1, (performance.now() - t0) / 1000 / RELEASE_T);
-    judge(p);
+    judge(Math.min(1, (performance.now() - pressAt) / 1000 / tier.meterTime));
   }
   function judge(p) {
     const spot = game.spots[idx];
-    judged = { ...judgeRelease(p, spot, zoneNow), p };
+    judged = { ...judgeRelease(p, spot, zoneNow, game.orangeOdds ?? 0.5), p };
     stage.setResult(judged.result);
     mark.style.bottom = `${p * 100}%`; mark.hidden = false;
     // the timing word shows with the result (under the call); the meter keeps just the release mark
@@ -209,7 +216,7 @@ function renderShotNow(root, id) {
       makes++; streak++;
       scoreEl.textContent = makes; li.classList.add("is-make");
       section.classList.remove("is-scored"); void section.offsetWidth; section.classList.add("is-scored");
-      showFlash(FLASH[judged.result] || "Bucket!", "make", streak >= 3 ? `${streak} in a row` : judged.timing === "Perfect" ? "Perfect timing" : "");
+      showFlash(FLASH[judged.result] || "Bucket!", "make", streak >= 3 ? `${streak} in a row` : judged.timing === "Perfect" ? "Perfect timing" : judged.band === "orange" ? "Close one" : "");
       sfx.play("make", judged.result === "swish" ? 1 : 0.6);
     } else {
       streak = 0; li.classList.add("is-miss");
@@ -219,42 +226,49 @@ function renderShotNow(root, id) {
     li.classList.remove("is-current");
   }
 
-  function loop() {
-    cancelAnimationFrame(raf);
-    raf = requestAnimationFrame(function frame(now) {
-      const t = (now - t0) / 1000;
-      if (phase === "aim") {
-        setMeter(t / RELEASE_T);
-        if (t >= RELEASE_T) judge(1);                    // held through the release frame: late
+  // one loop for the screen's life: the dribble until the shot starts, then the shot and the flight
+  function tick(now) {
+    raf = requestAnimationFrame(tick);
+    if (phase === "done") return;
+    if (phase === "aim") {
+      const p = (now - pressAt) / 1000 / tier.meterTime;
+      setMeter(p);
+      if (p >= 1) judge(1);                              // held to the top of the meter: late
+    }
+    if (shotStart == null || now < shotStart) {
+      const r = stage.renderDribble((now - dribble0) / 1000);
+      const wrapped = r.phase < lastPhase;               // the bounce: crossed the floor-contact frame
+      if (wrapped ? (lastPhase < DRIBBLE_HIT || r.phase >= DRIBBLE_HIT) : (lastPhase < DRIBBLE_HIT && r.phase >= DRIBBLE_HIT)) sfx.play("floor", 0.42);
+      lastPhase = r.phase;
+      return;
+    }
+    const t = (now - shotStart) / 1000;
+    const r = stage.render(t);
+    if (r.released && !releasedSound) { releasedSound = true; sfx.play("release"); }
+    if (r.flight) {
+      flight = r.flight;
+      const ft = t - RELEASE_T;
+      // sounds on contact; the first contact (or, for an airball, the first bounce) shows the result
+      while (evIdx < flight.events.length && flight.events[evIdx].t <= ft) {
+        const ev = flight.events[evIdx++];
+        sfx.play(ev.type === "net" ? "swish" : ev.type, ev.strength);
+        if (contactT == null && (ev.type === "net" ? true : !flight.made)) onContact(flight.made);
       }
-      const r = stage.render(t);
-      if (r.released && !releasedSound) { releasedSound = true; sfx.play("release"); }
-      if (r.flight) {
-        flight = r.flight;
-        const ft = t - RELEASE_T;
-        // sounds on contact; the first contact (or, for an airball, the first bounce) shows the result
-        while (evIdx < flight.events.length && flight.events[evIdx].t <= ft) {
-          const ev = flight.events[evIdx++];
-          sfx.play(ev.type === "net" ? "swish" : ev.type, ev.strength);
-          if (contactT == null && (ev.type === "net" ? true : !flight.made)) onContact(flight.made);
-        }
-        // the next shot: a moment after the result shows, or when the ball has settled
-        if (contactT != null && (now - contactT > 1500 || r.shotDone)) { next(); return; }
-      }
-      if (phase === "aim" || phase === "flight") raf = requestAnimationFrame(frame);
-    });
+      // the next shot: a moment after the result shows, or when the ball has settled
+      if (contactT != null && (now - contactT > 1500 || r.shotDone)) next();
+    }
   }
 
   function next() {
-    cancelAnimationFrame(raf);
+    if (phase === "between") return;
     idx++;
     if (idx >= N) { finish(); return; }
-    if (quickTaps >= 2) hint.querySelector("span").textContent = "Keep holding until he jumps, then let go.";
+    if (quickTaps >= 2) hint.querySelector("span").textContent = "Hold a little longer. Let go in the green.";
     else if (idx >= 2) hint.classList.add("is-hidden");
-    if (game.spots[idx] !== stage.spot.id) {
-      svg.classList.add("is-moving");
-      setTimeout(() => { stage.setSpot(game.spots[idx]); showSpot(); svg.classList.remove("is-moving"); }, reduceMotion() ? 0 : 160);
-    } else { stage.setSpot(game.spots[idx]); showSpot(); }
+    // a quick fade between shots: the ball is back in his hands (and the court changes between spots)
+    section.dataset.phase = phase = "between";
+    svg.classList.add("is-moving");
+    setTimeout(() => { stage.setSpot(game.spots[idx]); showSpot(); svg.classList.remove("is-moving"); }, reduceMotion() ? 0 : 160);
     if (quickTaps >= 2) hint.classList.remove("is-hidden");
   }
 
@@ -292,7 +306,7 @@ function renderShotNow(root, id) {
     pips.forEach((li) => li.classList.remove("is-make", "is-miss", "is-current"));
     results.hidden = true; results.innerHTML = "";
     flash.className = "shot__flash"; flash.innerHTML = "";
-    hint.classList.remove("is-hidden"); hint.querySelector("span").textContent = "Hold to shoot. Let go at the top.";
+    hint.classList.remove("is-hidden"); hint.querySelector("span").textContent = "Hold to shoot. Let go in the green.";
     musicOn = false;
     stage.setSpot(game.spots[0]); showSpot();
   }
@@ -313,11 +327,12 @@ function renderShotNow(root, id) {
   stageEl.addEventListener("contextmenu", (e) => e.preventDefault());
   const onResize = () => placeMeter();
   window.addEventListener("resize", onResize);
-  stage.colorsReady.then(() => { showSpot(); });
+  stage.colorsReady.then(() => { if (phase === "ready" && idx === 0) showSpot(); });
   showSpot();
+  raf = requestAnimationFrame(tick);
 
   // QA hooks (tools/test/shot_game.py)
-  window.__shotGame = { state: () => ({ phase, idx, makes, judged, spot: stage.spot.id, tier: tier.id, zone: zoneNow }), press, release, judge: (p) => { press(); judge(p); }, next, pickTier };
+  window.__shotGame = { state: () => ({ phase, idx, makes, judged, spot: stage.spot.id, tier: tier.id, zone: zoneNow, meterTime: tier.meterTime, shotStart, pressAt }), press, release, judge: (p) => { press(); judge(p); }, next, pickTier };
 
   return () => {
     cancelAnimationFrame(raf);

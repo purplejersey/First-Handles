@@ -935,7 +935,7 @@ html:has(.drill) { scrollbar-gutter: stable; }
    Quiet HUD around the court; the one loud moment is the make stamp (SWISH! / BUCKET!).
    Fixed meanings across team colours: go green = the meter's good zone, chalk = perfect,
    make gold = scored, rim orange = a miss. */
-.shot { --make: #FFC93C; --go: #4BE08A; --chalk: #F7F3EA; --rim: #FF6A3D; --ink-dark: #160e1f; }
+.shot { --make: #FFC93C; --go: #4BE08A; --warn: #FF9F1C; --chalk: #F7F3EA; --rim: #FF6A3D; --miss: #FF3B3B; --ink-dark: #160e1f; }
 .shot__stage { background: #120d1a; box-shadow: 0 0 0 1px var(--line), 0 18px 40px rgba(0, 0, 0, .45); }
 .shot__stage:focus-visible { outline: 3px solid var(--secondary); outline-offset: 3px; }
 .shot__svg { transition: opacity .16s ease; }
@@ -948,12 +948,19 @@ html:has(.drill) { scrollbar-gutter: stable; }
 .shot__pips li { border: 2px solid rgba(255, 255, 255, .45); background: transparent; transition: background .2s, border-color .2s, transform .2s; }
 .shot__pips li.is-current { border-color: var(--chalk); box-shadow: 0 0 0 3px rgba(255, 255, 255, .16); }
 .shot__pips li.is-make { background: var(--make); border-color: var(--make); box-shadow: 0 0 8px color-mix(in srgb, var(--make) 70%, transparent); }
-.shot__pips li.is-miss { border-color: color-mix(in srgb, var(--rim) 80%, transparent); background: color-mix(in srgb, var(--rim) 25%, transparent); transform: scale(.8); }
+/* a miss: a red X (Dec 3, Jon) */
+.shot__pips li.is-miss { position: relative; border-color: transparent; background: transparent; }
+.shot__pips li.is-miss::before, .shot__pips li.is-miss::after {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 15px; height: 3.5px; border-radius: 2px;
+  background: var(--miss); box-shadow: 0 0 0 1px rgba(10, 6, 16, .6); transform: translate(-50%, -50%) rotate(45deg);
+}
+.shot__pips li.is-miss::after { transform: translate(-50%, -50%) rotate(-45deg); }
 .shot__spot { font: 700 .82rem/1 system-ui, sans-serif; color: var(--chalk); opacity: .85; }
 
 /* the meter: a slim tube beside him that fills as he rises; green = good, chalk band = perfect */
 .shot__tube { border-radius: 999px; background: rgba(12, 8, 20, .62); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .38), 0 2px 10px rgba(0, 0, 0, .4); overflow: visible; }
-.shot__zone { background: color-mix(in srgb, var(--go) 82%, transparent); border-radius: 3px; }
+.shot__orange { background: color-mix(in srgb, var(--warn) 85%, transparent); border-radius: 3px; }
+.shot__zone { background: color-mix(in srgb, var(--go) 90%, transparent); border-radius: 3px; }
 .shot__perfect { background: var(--chalk); border-radius: 2px; left: 2px !important; right: 2px !important; box-shadow: 0 0 8px rgba(255, 255, 255, .7); }
 .shot__fill { border-radius: 999px; background: linear-gradient(0deg, color-mix(in srgb, var(--secondary) 55%, transparent), rgba(255, 255, 255, .5)); }
 .shot__mark { background: var(--chalk); border-radius: 3px; box-shadow: 0 0 0 2px var(--ink-dark); }

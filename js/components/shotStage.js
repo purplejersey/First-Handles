@@ -6,7 +6,9 @@
 //   stage.setSpot(id)            new spot: court layers swap, puppet back to standing
 //   stage.setResult(r)           the shot's result (shotScene.js MAKES / MISSES); may come any time
 //                                before the release frame; until then the ball follows a make's path
-//   stage.render(t)              t: seconds since the shot started (press); < 0 = standing
+//   stage.render(t)              t: seconds since the shot started; < 0 = standing
+//   stage.renderDribble(t)       the dribble loop at t seconds (any t; it repeats every DRIBBLE_T);
+//                                its tops (t = k * DRIBBLE_T) are the shot's first frame
 //                                returns { released, flight, shotDone }
 //   stage.ballScreen()           the visible ball [x, y, r] in the 400x300 frame
 //
@@ -15,7 +17,7 @@
 
 import { backAvatarMarkup, backRigRefs, poseBack, restPoseBack, applyBackTeamColors, prepareBackPlayer } from "./avatarBack.js";
 import { decodeImage, teamColors } from "./recolor.js";
-import { SHOT, BALL_R, RELEASE_T, sampleKeys } from "./shotMotion.js";
+import { SHOT, BALL_R, RELEASE_T, sampleKeys, DRIBBLE, DRIBBLE_T, DRIBBLE_HIT } from "./shotMotion.js";
 import { ballSprite, setBallFrame } from "./ball.js";
 import { CAM, K, BALL_R_FT, project, artToWorld, puppetTransform, courtLayer, makeFlight, spotById, rimFor, SPOTS } from "./shotScene.js";
 
@@ -34,7 +36,7 @@ export function prepareShot(colors = teamColors()) {
 }
 
 export const SHOT_END = SHOT[SHOT.length - 1].t;
-export { RELEASE_T };
+export { RELEASE_T, DRIBBLE_T, DRIBBLE_HIT };
 
 export function createShotStage(svg, { spot = "ftc", number = "", name = "", colors = null } = {}) {
   svg.setAttribute("viewBox", "0 0 400 300");
@@ -44,15 +46,16 @@ export function createShotStage(svg, { spot = "ftc", number = "", name = "", col
     <image class="court-front" width="400" height="300" preserveAspectRatio="none"/>
     <g class="fly near"><g class="b">${ballSprite(BALL_R_FT * 100)}</g></g>
     <ellipse class="shadow" cx="200" cy="${CAM.feet + 1}" rx="44" ry="6" fill="#000" opacity=".35"/>
+    <ellipse class="ball-shadow" cx="0" cy="${CAM.feet - 1}" rx="9" ry="2.2" fill="#000" opacity="0" style="display:none"/>
     <g class="puppet" transform="${puppetTransform()}">${backAvatarMarkup({ number, name, slot: `<g class="held">${ballSprite(BALL_R)}</g>` })}</g>`;
   const refs = backRigRefs(svg), held = svg.querySelector(".held");
   const fly = { far: svg.querySelector(".fly.far"), near: svg.querySelector(".fly.near") };
-  const shadow = svg.querySelector(".shadow");
+  const shadow = svg.querySelector(".shadow"), ballShadow = svg.querySelector(".ball-shadow");
   const courtBack = svg.querySelector(".court-back"), courtFront = svg.querySelector(".court-front");
   let SP, RIM, result = null, flight = null, preFlight = null, releaseWorld = null;
 
-  function drawPuppet(t) {
-    const { pose, ball, hold } = sampleKeys(SHOT, Math.max(0, Math.min(t, SHOT_END)), restPoseBack());
+  function drawPuppet(t, keys = SHOT) {
+    const { pose, ball, hold } = keys === SHOT ? sampleKeys(SHOT, Math.max(0, Math.min(t, SHOT_END)), restPoseBack()) : sampleKeys(keys, t, restPoseBack());
     const J = poseBack(refs, { ...pose, ball, hold });
     const lift = pose.lift || 0;
     shadow.setAttribute("rx", (44 - lift * 0.5).toFixed(2));
@@ -89,7 +92,21 @@ export function createShotStage(svg, { spot = "ftc", number = "", name = "", col
       // last 4 frames before the release), the real flight starts at the release point
       flight = null;
     },
+    renderDribble(t) {
+      const tt = ((t % DRIBBLE_T) + DRIBBLE_T) % DRIBBLE_T;
+      const b = drawPuppet(tt, DRIBBLE);
+      held.style.display = ""; held.setAttribute("transform", `translate(${b[0]},${b[1]})`);
+      hideFlying();
+      // the ball's shadow on the court: small and faint up at his hip, full at the bounce
+      const x = CAM.w / 2 + b[0] * K, h = Math.max(0, (258 - 19 - 2) - b[1]) / 110;
+      ballShadow.style.display = "";
+      ballShadow.setAttribute("cx", x.toFixed(2));
+      ballShadow.setAttribute("rx", (BALL_R * K * (0.95 - 0.35 * h)).toFixed(2));
+      ballShadow.setAttribute("opacity", (0.42 - 0.3 * h).toFixed(3));
+      return { phase: tt };
+    },
     render(t) {
+      ballShadow.style.display = "none";
       if (t < 0) {                                      // standing, ball at the hip
         const b = drawPuppet(0);
         held.style.display = ""; held.setAttribute("transform", `translate(${b[0]},${b[1]})`);
