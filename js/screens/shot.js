@@ -332,7 +332,7 @@ function renderShotNow(root, id) {
   raf = requestAnimationFrame(tick);
 
   // QA hooks (tools/test/shot_game.py)
-  window.__shotGame = { state: () => ({ phase, idx, makes, judged, spot: stage.spot.id, tier: tier.id, zone: zoneNow, meterTime: tier.meterTime, shotStart, pressAt }), press, release, judge: (p) => { press(); judge(p); }, next, pickTier };
+  window.__shotGame = { state: () => ({ phase, idx, makes, judged, spot: stage.spot.id, tier: tier.id, zone: zoneNow, meterTime: tier.meterTime, shotStart, pressAt }), press, release, judge: (p) => { press(); judge(p); }, next, pickTier, stage };
 
   return () => {
     cancelAnimationFrame(raf);
