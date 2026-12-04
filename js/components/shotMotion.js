@@ -58,16 +58,16 @@ export const SHOT = [
   // F0 is the top of a dribble (DRIBBLE below): ball at the right hip under the right hand, the off
   // hand hanging; the off hand comes onto the ball during the gather (Dec 3: he dribbles at the line
   // and the shot starts when the ball is back at the hip)
-  { t: F(0), guide: 1, pose: { drop: 0, squash: 1, heel: 0, stance: -8, armL: guide(11, 1, 9, 1, "rest", 0, 1), armR: arm(-28.00, 0.850, 50.16, 0.688, 129.84, "follow") }, hold: 0, ball: [37.00, 133.00] },
-  { t: F(2), pose: { drop: 0.942, squash: 0.991, kneeOut: 0.06, heel: 0.014, head: { drop: 0.094 }, armL: { ...guide(10.727, 1, 4.133, 1.005, "rest", 0.055, 1) }, armR: arm(-25.86, 0.863, 60.07, 0.682, 119.93, "follow") }, hold: 0, ball: [34.5, 133.25] },   // the contact hand rides the ball in to the gather
-  { t: F(4), pose: { drop: 3.263, squash: 0.97, kneeOut: 0.21, heel: 0.047, head: { drop: 0.333 }, armL: { ...guide(10.062, 1, -7.688, 1.019, "rest", 0.188, 1) }, armR: arm(-20.95, 0.892, 81.51, 0.724, 98.49, "follow") }, hold: 0, ball: [29, 133.92] },   // the contact hand rides the ball in to the gather
-  { t: F(6), pose: { drop: 6.202, squash: 0.944, kneeOut: 0.405, heel: 0.088, head: { drop: 0.656 }, armL: { ...guide(9.242, 1, -22.289, 1.035, "rest", 0.352, 1) }, armR: arm(-15.58, 0.925, 100.92, 0.833, 79.08, "follow") }, hold: 0, ball: [23.5, 134.88] },   // the contact hand rides the ball in to the gather
-  { t: F(8), pose: { drop: 9, kneeOut: .6, squash: 0.92, head: { drop: 1 }, armR: arm(-12, .95, 106, .74, 74, "none") }, hold: 0, ball: [21, 136] },   // the hidden hand keeps the dribble top's turn (180) until the set hand shows at F36 at 180 too
-  { t: F(16), guide: 2, pose: { drop: 20, kneeOut: 1.5, squash: 0.84, head: { drop: 3 }, armL: guide(6, 1, -80, 1.1), armR: arm(-7, 1, 20, .6, 160, "none") }, hold: 0, ball: [21, 146] },
+  { t: F(0), guide: 1, pose: { drop: 0, squash: 1, heel: 0, stance: -8, armL: guide(11, 1, 9, 1, "rest", 0, 1), armR: arm(-9.0, 0.86, 2.31, 0.288, 8.29, "dribble", 0.72) }, hold: 0, ball: [30.5, 147.0] },
+  { t: F(2), pose: { drop: 0.942, squash: 0.991, kneeOut: 0.06, heel: 0.014, head: { drop: 0.094 }, armL: { ...guide(10.727, 1, 4.133, 1.005, "rest", 0.055, 1) }, armR: arm(-9.75, 0.882, 4.76, 0.126, 5.84, "dribble", 0.72) }, hold: 0, ball: [31.17, 145.561] },   // the contact hand rides the ball in to the gather
+  { t: F(4), pose: { drop: 3.263, squash: 0.97, kneeOut: 0.21, heel: 0.047, head: { drop: 0.333 }, armL: { ...guide(10.062, 1, -7.688, 1.019, "rest", 0.188, 1) }, armR: arm(-10.5, 0.905, 7.21, 0.526, 13.36, "none", 1) }, hold: 0, ball: [25.75, 141.5] },   // the contact hand rides the ball in to the gather
+  { t: F(6), pose: { drop: 6.202, squash: 0.944, kneeOut: 0.405, heel: 0.088, head: { drop: 0.656 }, armL: { ...guide(9.242, 1, -22.289, 1.035, "rest", 0.352, 1) }, armR: arm(-11.25, 0.927, 20.11, 0.56, 10.42, "none", 1) }, hold: 0, ball: [22.391, 137.611] },   // the contact hand rides the ball in to the gather
+  { t: F(8), pose: { drop: 9, kneeOut: .6, squash: 0.92, head: { drop: 1 }, armR: arm(-12.0, 0.95, 34.16, 0.522, 6.33, "none", 1) }, hold: 0, ball: [21, 136] },   // the hidden hand keeps the dribble top's turn (180) until the set hand shows at F36 at 180 too
+  { t: F(16), guide: 2, pose: { drop: 20, kneeOut: 1.5, squash: 0.84, head: { drop: 3 }, armL: guide(6, 1, -80, 1.1), armR: arm(-7, 1, 20, .6, 60.35, "none") }, hold: 0, ball: [21, 146] },
   // first push: four frames off the bottom, hips and ball are both already rising
-  { t: F(20), pose: { drop: 15, kneeOut: 1.2, squash: 0.87, head: { drop: 2.2 }, armR: arm(-8, .98, 35, .7, 145, "none") }, hold: 0, ball: [21, 133] },
-  { t: F(26), guide: 3, pose: { drop: 8, kneeOut: 0.8, squash: 0.94, head: { drop: 1 }, armL: guide(20, .85, -110, 1.05), armR: arm(-11, .8, 95, .85, 85, "none") }, hold: 0, ball: [20, 102] },
-  { t: F(32), pose: { drop: 2, kneeOut: 0.2, squash: 1, head: { drop: 0 }, heel: .5, armL: guide(60, .62, -130, 1, "none", 1, .25), armR: arm(-8, .25, 160, .6, 20, "none") }, hold: .3, ball: [17, 62] },
+  { t: F(20), pose: { drop: 15, kneeOut: 1.2, squash: 0.87, head: { drop: 2.2 }, armR: arm(-8, .98, 35, .7, 65.28, "none") }, hold: 0, ball: [21, 133] },
+  { t: F(26), guide: 3, pose: { drop: 8, kneeOut: 0.8, squash: 0.94, head: { drop: 1 }, armL: guide(20, .85, -110, 1.05), armR: arm(-11, .8, 95, .85, 35.18, "none") }, hold: 0, ball: [20, 102] },
+  { t: F(32), pose: { drop: 2, kneeOut: 0.2, squash: 1, head: { drop: 0 }, heel: .5, armL: guide(60, .62, -130, 1, "none", 1, .25), armR: arm(-8, .25, 160, .6, 0.07, "none") }, hold: .3, ball: [17, 62] },
   { t: F(34), pose: { armL: guide(80, .7, -138, 1, "none", 1, -.2) } },
   { t: F(36), guide: 4, pose: { drop: 0, kneeOut: 0, heel: 1, lift: 0, armL: guide(100, .8, -145, 1, "guide", 1, -.6), armR: arm(5, -.3, 180, .55, 0, "set") }, hold: 1, ball: [18, 24] },
   { t: F(39), pose: { lift: 3, armL: guide(105, .95, -147, 1, "guide", 1, -1), armR: arm(5, -.45, 180, .65, 10, "set") }, hold: 1, ball: [19, 14] },
@@ -128,40 +128,40 @@ export const RELEASE_T = SHOT.find((k) => k.release).t;
 // right hip under the right hand), so the loop repeats seamlessly and the shot can start at any top
 // of the dribble. One bounce every 32 frames (~0.53 s): the hand pushes, the ball hits the floor at
 // F14 (DRIBBLE_HIT) and comes back up into the hand, the knees give a little with the push.
-// generated by tools/qa/dribble_keys.py: release v 8.75/frame, floor at F15, rebound 10.96, catch y 168.0 at 8.75/frame
-export const DRIBBLE_T = F(30), DRIBBLE_HIT = F(15);
+// generated by tools/qa/dribble_keys.py: one hand drawing (dribble) within 10 deg of the forearm; push F0-F6, floor F15, catch F24; release 6.00/frame
+export const DRIBBLE_T = F(30), DRIBBLE_HIT = F(15), DRIBBLE_FLOOR = 250.0;   // the bounce: ball bottom (art y; the soles are at 258, so this is ahead of his feet)
 export const DRIBBLE = [
-  { t: F(0), pose: { drop: 0.00, squash: 1, heel: 0, stance: -8, armL: guide(11, 1, 9, 1, "rest", 0, 1), armR: arm(-28.00, 0.850, 50.16, 0.688, 129.84, "follow") }, hold: 0, ball: [37.00, 133.00] },
-  { t: F(1), pose: { drop: 0.07, armR: arm(-27.56, 0.856, 49.68, 0.659, 131.82, "follow") }, hold: 0, ball: [37.14, 133.55] },
-  { t: F(2), pose: { drop: 0.24, armR: arm(-26.41, 0.870, 50.03, 0.639, 132.97, "follow") }, hold: 0, ball: [37.28, 135.19] },
-  { t: F(3), pose: { drop: 0.47, armR: arm(-24.85, 0.889, 51.41, 0.665, -81.41, "release") }, hold: 0, ball: [37.42, 137.92], snap: 1 },
-  { t: F(4), pose: { drop: 0.73, armR: arm(-23.15, 0.911, 51.96, 0.683, -78.53, "release") }, hold: 0, ball: [37.54, 141.75] },
-  { t: F(5), pose: { drop: 0.96, armR: arm(-21.59, 0.930, 49.42, 0.641, -68.42, "release") }, hold: 0, ball: [37.65, 146.67] },
-  { t: F(6), pose: { drop: 1.13, armR: arm(-20.44, 0.944, 39.88, 0.559, -51.32, "release") }, hold: 0, ball: [37.76, 152.69] },
-  { t: F(7), pose: { drop: 1.20, armR: arm(-20.00, 0.950, 27.22, 0.559, -35.22, "release") }, hold: 0, ball: [37.84, 159.80] },
-  { t: F(8), pose: { drop: 1.30, armR: arm(-19.87, 0.950, 19.07, 0.580, -28.37, "release") }, hold: 0, ball: [37.91, 168.00] },
-  { t: F(9), pose: { drop: 1.50, armR: arm(-19.63, 0.950, 14.26, 0.590, -25.96, "release") }, hold: 0, ball: [37.96, 176.91] },
-  { t: F(10), pose: { drop: 1.60, armL: guide(12, 1, 10, 1, "rest", 0, 1), armR: arm(-19.50, 0.950, 12.61, 0.592, -25.61, "release") }, hold: 0, ball: [37.99, 186.13] },
-  { t: F(11), pose: { drop: 1.56, armR: arm(-19.58, 0.950, 12.90, 0.605, -25.23, "release") }, hold: 0, ball: [38.00, 195.67] },
-  { t: F(12), pose: { drop: 1.46, armR: arm(-19.80, 0.949, 13.58, 0.641, -24.25, "release") }, hold: 0, ball: [37.99, 205.53] },
-  { t: F(13), pose: { drop: 1.34, armR: arm(-20.09, 0.948, 14.43, 0.690, -22.93, "release") }, hold: 0, ball: [37.96, 215.70] },
-  { t: F(14), pose: { drop: 1.24, armR: arm(-20.41, 0.947, 15.25, 0.746, -21.58, "release") }, hold: 0, ball: [37.91, 226.19] },
-  { t: F(15), pose: { drop: 1.20, armR: arm(-20.70, 0.946, 15.95, 0.799, -20.61, "release") }, hold: 0, ball: [37.84, 237.00] },
-  { t: F(16), pose: { drop: 1.16, armR: arm(-20.92, 0.945, 16.39, 0.845, -20.39, "release") }, hold: 0, ball: [37.76, 226.19] },
-  { t: F(17), pose: { drop: 1.06, armR: arm(-21.00, 0.944, 16.50, 0.879, -20.65, "release") }, hold: 0, ball: [37.65, 215.70] },
-  { t: F(18), pose: { drop: 0.92, armR: arm(-21.05, 0.943, 16.44, 0.898, -20.96, "release") }, hold: 0, ball: [37.54, 205.53] },
-  { t: F(19), pose: { drop: 0.78, armR: arm(-21.18, 0.942, 16.44, 0.907, -21.44, "release") }, hold: 0, ball: [37.42, 195.67] },
-  { t: F(20), pose: { drop: 0.64, armR: arm(-21.32, 0.941, 16.50, 0.916, -21.98, "release") }, hold: 0, ball: [37.28, 186.13] },
-  { t: F(21), pose: { drop: 0.54, armL: guide(13, 1, 12, 1, "rest", 0, 1), armR: arm(-21.45, 0.940, 16.57, 0.923, -22.42, "release") }, hold: 0, ball: [37.14, 176.91] },
-  { t: F(22), pose: { drop: 0.50, armR: arm(-21.50, 0.940, 16.60, 0.926, -22.60, "release") }, hold: 0, ball: [37.00, 168.00] },
-  { t: F(23), pose: { drop: 0.48, armR: arm(-21.78, 0.936, 26.93, 0.845, -35.42, "release") }, hold: 0, ball: [37.00, 159.80] },
-  { t: F(24), pose: { drop: 0.42, armR: arm(-22.52, 0.926, 38.29, 0.852, -52.74, "release") }, hold: 0, ball: [37.00, 152.69] },
-  { t: F(25), pose: { drop: 0.34, armR: arm(-23.56, 0.912, 45.37, 0.874, -66.93, "release") }, hold: 0, ball: [37.00, 146.67] },
-  { t: F(26), pose: { drop: 0.25, armR: arm(-24.75, 0.895, 48.85, 0.863, -76.35, "release") }, hold: 0, ball: [37.00, 141.75] },
-  { t: F(27), pose: { drop: 0.16, armR: arm(-25.94, 0.878, 50.48, 0.822, -80.48, "release") }, hold: 0, ball: [37.00, 137.92] },
-  { t: F(28), pose: { drop: 0.08, armR: arm(-26.98, 0.864, 51.27, 0.785, 124.73, "follow") }, hold: 0, ball: [37.00, 135.19], snap: 1 },
-  { t: F(29), pose: { drop: 0.02, armR: arm(-27.72, 0.854, 50.95, 0.730, 127.05, "follow") }, hold: 0, ball: [37.00, 133.55] },
-  { t: F(30), pose: { drop: 0.00, squash: 1, heel: 0, stance: -8, armL: guide(11, 1, 9, 1, "rest", 0, 1), armR: arm(-28.00, 0.850, 50.16, 0.688, 129.84, "follow") }, hold: 0, ball: [37.00, 133.00] },
+  { t: F(0), pose: { drop: 0.0, squash: 1, heel: 0, stance: -8, armL: guide(11, 1, 9, 1, "rest", 0, 1), armR: arm(-9.0, 0.86, 2.31, 0.288, 8.29, "dribble", 0.72) }, hold: 0, ball: [30.5, 147.0] },
+  { t: F(1), pose: { drop: 0.074, armR: arm(-8.89, 0.863, 2.97, 0.279, 6.99, "dribble", 0.741) }, hold: 0, ball: [30.5, 147.5] },
+  { t: F(2), pose: { drop: 0.259, armR: arm(-8.61, 0.87, 3.93, 0.282, 4.87, "dribble", 0.779) }, hold: 0, ball: [30.5, 149.0] },
+  { t: F(3), pose: { drop: 0.5, armR: arm(-8.25, 0.88, 5.39, 0.339, 1.88, "dribble", 0.8) }, hold: 0, ball: [30.5, 151.5] },
+  { t: F(4), pose: { drop: 0.741, armR: arm(-7.89, 0.89, 5.95, 0.406, -0.21, "dribble", 0.852) }, hold: 0, ball: [30.5, 155.0] },
+  { t: F(5), pose: { drop: 0.926, armR: arm(-7.61, 0.897, 6.51, 0.474, -2.34, "dribble", 0.948) }, hold: 0, ball: [30.5, 159.5] },
+  { t: F(6), pose: { drop: 1.0, armR: arm(-7.5, 0.9, 5.45, 0.64, -2.0, "dribble", 1.0) }, hold: 0, ball: [30.5, 165.0] },
+  { t: F(7), pose: { drop: 1.047, armR: arm(-7.57, 0.9, 4.39, 0.74, -3.09, "dribble", 0.992) }, hold: 0, ball: [31.021, 171.148] },
+  { t: F(8), pose: { drop: 1.15, armR: arm(-7.76, 0.9, 4.06, 0.809, -5.5, "dribble", 0.975) }, hold: 0, ball: [31.526, 177.593] },
+  { t: F(9), pose: { drop: 1.253, armR: arm(-8.0, 0.9, 4.13, 0.85, -7.91, "dribble", 0.958) }, hold: 0, ball: [32.0, 184.333] },
+  { t: F(10), pose: { drop: 1.3, armL: guide(12, 1, 10, 1, "rest", 0, 1), armR: arm(-8.24, 0.9, 4.45, 0.864, -9.0, "dribble", 0.95) }, hold: 0, ball: [32.428, 191.37] },
+  { t: F(11), pose: { drop: 1.248, armR: arm(-8.43, 0.9, 4.69, 0.861, -8.83, "dribble", 0.949) }, hold: 0, ball: [32.798, 198.704] },
+  { t: F(12), pose: { drop: 1.124, armR: arm(-8.5, 0.9, 4.58, 0.847, -8.41, "dribble", 0.946) }, hold: 0, ball: [33.098, 206.333] },
+  { t: F(13), pose: { drop: 0.976, armR: arm(-8.52, 0.9, 4.24, 0.826, -7.82, "dribble", 0.942) }, hold: 0, ball: [33.319, 214.259] },
+  { t: F(14), pose: { drop: 0.852, armR: arm(-8.57, 0.899, 3.86, 0.8, -7.18, "dribble", 0.938) }, hold: 0, ball: [33.454, 222.481] },
+  { t: F(15), pose: { drop: 0.8, armR: arm(-8.66, 0.897, 3.46, 0.769, -6.59, "dribble", 0.934) }, hold: 0, ball: [33.5, 231.0] },
+  { t: F(16), pose: { drop: 0.783, armR: arm(-8.76, 0.895, 3.07, 0.737, -6.17, "dribble", 0.931) }, hold: 0, ball: [33.454, 222.481] },
+  { t: F(17), pose: { drop: 0.737, armR: arm(-8.88, 0.892, 2.71, 0.711, -6.0, "dribble", 0.93) }, hold: 0, ball: [33.319, 214.259] },
+  { t: F(18), pose: { drop: 0.67, armR: arm(-9.0, 0.89, 2.43, 0.691, -4.59, "dribble", 0.941) }, hold: 0, ball: [33.098, 206.333] },
+  { t: F(19), pose: { drop: 0.591, armR: arm(-9.12, 0.888, 2.3, 0.68, -1.5, "dribble", 0.965) }, hold: 0, ball: [32.798, 198.704] },
+  { t: F(20), pose: { drop: 0.509, armR: arm(-9.24, 0.885, 2.36, 0.682, 1.59, "dribble", 0.989) }, hold: 0, ball: [32.428, 191.37] },
+  { t: F(21), pose: { drop: 0.43, armL: guide(13, 1, 12, 1, "rest", 0, 1), armR: arm(-9.34, 0.883, 2.51, 0.689, 3.0, "dribble", 1.0) }, hold: 0, ball: [32.0, 184.333] },
+  { t: F(22), pose: { drop: 0.363, armR: arm(-9.43, 0.881, 2.64, 0.695, 3.26, "dribble", 1.0) }, hold: 0, ball: [31.526, 177.593] },
+  { t: F(23), pose: { drop: 0.317, armR: arm(-9.48, 0.88, 2.72, 0.699, 3.74, "dribble", 1.0) }, hold: 0, ball: [31.021, 171.148] },
+  { t: F(24), pose: { drop: 0.3, armR: arm(-9.5, 0.88, 2.74, 0.701, 4.82, "dribble", 1.0) }, hold: 0, ball: [30.5, 165.0] },
+  { t: F(25), pose: { drop: 0.278, armR: arm(-9.46, 0.879, 3.78, 0.517, 3.97, "dribble", 0.961) }, hold: 0, ball: [30.5, 159.5] },
+  { t: F(26), pose: { drop: 0.222, armR: arm(-9.37, 0.875, 4.19, 0.414, 4.19, "dribble", 0.889) }, hold: 0, ball: [30.5, 155.0] },
+  { t: F(27), pose: { drop: 0.15, armR: arm(-9.25, 0.87, 3.9, 0.319, 5.09, "dribble", 0.85) }, hold: 0, ball: [30.5, 151.5] },
+  { t: F(28), pose: { drop: 0.078, armR: arm(-9.13, 0.865, 2.53, 0.26, 7.19, "dribble", 0.816) }, hold: 0, ball: [30.5, 149.0] },
+  { t: F(29), pose: { drop: 0.022, armR: arm(-9.04, 0.861, 2.51, 0.271, 7.72, "dribble", 0.754) }, hold: 0, ball: [30.5, 147.5] },
+  { t: F(30), pose: { drop: 0.0, squash: 1, heel: 0, stance: -8, armL: guide(11, 1, 9, 1, "rest", 0, 1), armR: arm(-9.0, 0.86, 2.31, 0.288, 8.29, "dribble", 0.72) }, hold: 0, ball: [30.5, 147.0] },
 ];
 // keys out of time order sample garbage (an F50 key filed after F52 made the guide hand jerk out for
 // a frame, Dec 3): refuse to load instead

@@ -18,16 +18,38 @@ player on its own."
             (width >= 0.5 of the ball's diameter: Jon's six-pose sheet measures 0.36-0.54 by a rough
             skin cut that misses fingers over the ball; the old cap hand was 0.38) and the finger pads
             drape onto its upper surface
-            (the hand's lowest point between 0.1 and 1.25 radii below the ball's top)
+            (the hand's lowest point between 0.03 and 1.25 radii below the ball's top; was 0.1 for the
+            six-pose sheet's draped fingers, Jon's review asks for the pads at the crown)
   release   the first frame the ball is free on the way down: a small, clear gap (1.5-8 units) that
             keeps growing the next frame
-  open      on every free frame with the hand near the ball (within 2.5 radii): the fingertips read
-            as at least two separate shapes (a fist or a blunt stub reads as one)
+  open      on every free frame with the hand near the ball (within 2.5 radii) the fingers are out,
+            not a fist: they reach >= 18 units from the wrist (the old cap hand: 10.7). Since Jon's
+            review the middle fingers are grouped into one soft shape, so fingertips aren't counted
   receive   the rising ball meets the hand from below; then for at least 3 frames the hand travels up
             with it (wrist rising every frame, still in contact)
   turnover  no pause: never two frames in a row where both the wrist and the ball move < 0.2 units
             (across the loop seam too)
-  size      the hand stays the same size: wrist to fingertip reach within 15% of 26 units, no squash
+  size      the hand drawing keeps its scale: its width just past the wrist stays within 15% across
+            the loop (the reach may shorten: perspective hides the far fingertips, Jon's review)
+Dec 3, Jon's review of dribble_six_pose.mp4 (frames 0.72-1.24 s): "the wrist pinches inward and the
+hand turns outward over the ball. The outline briefly reads as a zigzag. Then the fingers spring back
+into the same splayed shape. This repeats every bounce." Cause: hand drawings hung at the wrist far
+off their own painted forearm axis (h -80 then +125 across a drawing swap).
+  wrist     the hand never turns more than 20 deg off the forearm (its painting's own forearm axis
+            stays on the forearm), and the outline at the wrist is continuous: both edges move
+            <= 2.5 units a frame and the wrist width changes <= 25% a frame (no pinch, no zigzag)
+  pop       the hand's shape, lined up at the wrist, overlaps the previous frame's by >= 75%
+  twitch    no one-frame spike in the hand's on-screen angle or the forearm's: the change from one
+            frame to the next never jumps by more than 4 deg against its neighbours (a near end-on
+            forearm swung 3 -> -11 -> 0 deg at F28 and took the hand with it; the shape checks, lined
+            up on the forearm, could not see it)
+  touch     first and last contact: the pads at the crown (lowest hand point 0.05-0.6 radii
+            below the ball's top), no sideways snap (ball <= 1 unit, wrist <= 2 units a frame
+            sideways around both)
+  travel    the hand covers much less height than the ball: wrist height range <= 0.35 of the ball's
+  framing   the bounce lands ahead of the right foot and just outside it (contact point above the
+            sole line, outside the right ankle); at hip-height contact part of the ball (10-50%) is
+            behind the shorts, the rest showing; one layer order (ball, arm, shorts) in the markup
 
 usage: python3 tools/qa/dribble_check.py [--out /tmp/dribble_check]   (repo served on 8765)
 """
@@ -39,7 +61,7 @@ from playwright.async_api import async_playwright
 
 ap = argparse.ArgumentParser(); ap.add_argument("--out", default="/tmp/dribble_check"); a = ap.parse_args()
 os.makedirs(a.out, exist_ok=True)
-FLOOR, BALL_R, FPS, K = 258 - 2, 19, 60, 2.0      # K: px per art unit (600 px wide view of 300 units)
+BALL_R, FPS, K = 19, 60, 2.0      # K: px per art unit (600 px wide view of 300 units)
 JOINTS = ["neck", "shL", "elL", "wrL", "shR", "elR", "wrR", "pelvis", "hipL", "hipR", "knL", "knR", "anL", "anR"]
 to_px = lambda X, Y: ((X + 150) * K, (Y + 110) * K)
 
@@ -50,13 +72,20 @@ async def main():
         await pg.goto("http://localhost:8765/tools/qa/shot_studio.html?num=23"); await pg.wait_for_function("window.ready === true")
         await pg.evaluate("setBg('000000')")
         T = await pg.evaluate("import('/js/components/shotMotion.js').then(m => m.DRIBBLE_T)")
+        FLOOR = await pg.evaluate("import('/js/components/shotMotion.js').then(m => m.DRIBBLE_FLOOR ?? 256)")   # the bounce depth (Dec 3: ahead of his feet)
         n = round(T * FPS)
 
         async def shot(hand=True, ball=True):
             await pg.evaluate(f"document.querySelector('[data-j=handR]').style.visibility = '{'visible' if hand else 'hidden'}'; document.querySelector('.ballpos').style.visibility = '{'visible' if ball else 'hidden'}'")
             return np.asarray(Image.open(io.BytesIO(await pg.screenshot())).convert("RGB")).astype(np.int16)
 
-        frames, masks = [], []
+        frames, masks, extra = [], [], []
+        async def only(names):
+            await pg.evaluate("(ns) => { document.querySelectorAll('[data-j]').forEach(e => e.style.visibility = ns.includes(e.dataset.j) ? 'visible' : 'hidden'); document.querySelector('.ballpos').style.visibility = 'hidden'; document.querySelectorAll('[data-slot=ball] ~ :not([data-j])').forEach(e => e.style.visibility = 'hidden'); }", names)
+            m = np.asarray(Image.open(io.BytesIO(await pg.screenshot())).convert("RGB")).astype(np.int16).sum(-1) > 60
+            await pg.evaluate("document.querySelectorAll('[data-j], .avb > *').forEach(e => e.style.visibility = 'visible'); document.querySelector('.ballpos').style.visibility = 'visible'")
+            return m
+        order = await pg.evaluate("(() => { const a = [...document.querySelectorAll('[data-slot=ball], [data-j=handR], [data-j=foreR], [data-j=hips], [data-j=torso]')]; return a.map(e => e.dataset.slot || e.dataset.j); })()")
         for i in range(n + 1):
             await pg.evaluate(f"renderShot('dribble', {min(i / FPS, T - 1e-9) if i == n else i / FPS})")
             j = await pg.evaluate("joints()"); frames.append(j)
@@ -69,6 +98,9 @@ async def main():
                 yy, xx = np.mgrid[0:760, 0:600]; bx, by = to_px(*j["ball"])
                 disc = (xx - bx) ** 2 + (yy - by) ** 2 <= (BALL_R * K) ** 2
                 masks.append((hand, disc))
+                arm = await only(["foreR", "handR"]); body = await only(["hips", "torso"]); handonly = await only(["handR"])
+                hl = await pg.evaluate(f"import('/js/components/shotMotion.js').then(m => import('/js/components/avatarBack.js').then(a => m.sampleKeys(m.DRIBBLE, {i}/FPS_, a.restPoseBack()).pose.armR.hl ?? 1))".replace("FPS_", str(FPS)))
+                extra.append((arm, body, handonly, hl))
                 if i in (0, 4, 8, 12, 16, 22, 26, 30):
                     vis = (full * 0.7).astype(np.uint8); vis[hand] = [255, 0, 255]
                     Image.fromarray(vis).crop((300, 280, 500, 620)).save(f"{a.out}/f{i:02d}.png")
@@ -86,6 +118,7 @@ async def main():
     hits = sum(1 for i in range(n) if bottoms[i] >= FLOOR - 3 and bottoms[i] >= bottoms[i - 1] and bottoms[i] >= bottoms[(i + 1) % n])
     below = max(bottoms) - FLOOR
     if hits != 1 or below > 0.5: fails.append("floor")
+    notes.append(f"floor: bounce depth {FLOOR} (soles at 258)")
     step = max(math.dist(frames[i][k], frames[i - 1][k]) for i in range(1, n + 1) for k in JOINTS if k in frames[i])
     bstep = max(math.dist(frames[i]["ball"], frames[i - 1]["ball"]) for i in range(1, n + 1))
     if step > 9 or bstep > 26: fails.append("steps")
@@ -98,8 +131,9 @@ async def main():
         ys, xs = np.nonzero(hand)
         if not len(xs):
             rows.append(None); continue
+        ho = extra[i][2]; hys, hxs = np.nonzero(ho)
         gap = 0.0 if (hand & disc).any() else float(ndi.distance_transform_edt(~disc)[hand].min()) / K
-        width = (xs.max() - xs.min()) / K
+        width = (hxs.max() - hxs.min()) / K if len(hxs) else 0
         low = (ys.max() - (by - r)) / K / BALL_R               # hand's lowest point below the ball's top, radii
         near = math.dist(j["wrR"], j["ball"]) <= 2.5 * BALL_R + 26
         # fingertips: the hand's far end from the wrist (the last 30% of its reach)
@@ -107,12 +141,15 @@ async def main():
         tip = np.zeros_like(hand); tip[ys[far], xs[far]] = True
         lab, k = ndi.label(tip); sizes = ndi.sum(tip, lab, range(1, k + 1)) if k else []
         tips = int(sum(1 for z in sizes if z >= 6))
-        reach = math.dist(j["wrR"], j["tipR"])
-        rows.append(dict(i=i, gap=gap, width=width, low=low, near=near, tips=tips, reach=reach))
+        U = np.stack([hxs / K - 150, hys / K - 110], 1) - np.array(j["wrR"])
+        dh = np.array([-math.sin(math.radians(j["handAngR"])), math.cos(math.radians(j["handAngR"]))]); nh = np.array([-dh[1], dh[0]])
+        al, ac = U @ dh / extra[i][3], U @ nh; sel = (al >= 1.5) & (al <= 4)        # along the hand in its own length (foreshortening divided out)
+        wristw = float(ac[sel].max() - ac[sel].min()) if sel.sum() > 3 else 0.0
+        rows.append(dict(i=i, gap=gap, width=width, low=low, near=near, tips=tips, out=float(np.hypot(*U.T).max()), wristw=wristw))
 
     contact = [r for r in rows if r and r["gap"] <= 0.7]
     free = [r for r in rows if r and r["gap"] > 0.7]
-    bad_contact = [r["i"] for r in contact if r["width"] < 0.5 * 2 * BALL_R or not (0.1 <= r["low"] <= 1.25)]
+    bad_contact = [r["i"] for r in contact if r["width"] < 0.5 * 2 * BALL_R or not (0.03 <= r["low"] <= 1.25)]
     if not contact or bad_contact: fails.append("contact")
     notes.append(f"contact: {len(contact)} frames, narrowest {min((r['width'] for r in contact), default=0):.1f} u (need {1.0 * BALL_R:.1f}), pads {min((r['low'] for r in contact), default=0):.2f}-{max((r['low'] for r in contact), default=0):.2f} r below the top; failing {bad_contact[:8]}")
 
@@ -125,9 +162,9 @@ async def main():
         ok = 1.5 <= g0 <= 8 and g1 > g0
         if not ok: fails.append("release")
         notes.append(f"release: frame {i}, gap {g0:.1f} u then {g1:.1f} u (need 1.5-8, growing)")
-    bad_open = [r["i"] for r in free if r["near"] and r["tips"] < 2]
+    bad_open = [r["i"] for r in free if r["near"] and r["out"] < 18]
     if bad_open: fails.append("open")
-    notes.append(f"open: {sum(1 for r in free if r['near'])} free frames near the ball, fewest fingertip shapes {min((r['tips'] for r in free if r['near']), default=0)}; failing {bad_open[:8]}")
+    notes.append(f"open: {sum(1 for r in free if r['near'])} free frames near the ball, shortest finger reach {min((r['out'] for r in free if r['near']), default=0):.1f} u (need 18); failing {bad_open[:8]}")
 
     # receive: free -> contact while the ball rises, then the hand rises with it for 3+ frames
     rec = [i for i in range(n) if rows[i] and rows[i - 1] and rows[i - 1]["gap"] > 0.7 and rows[i]["gap"] <= 0.7 and vy[i - 1] < 0]
@@ -142,11 +179,79 @@ async def main():
     still = [i for i in range(n) if all(max(math.dist(F[(k + 1) % n]["wrR"], F[k % n]["wrR"]), math.dist(F[(k + 1) % n]["ball"], F[k % n]["ball"])) < 0.2 for k in (i, i + 1))]
     if still: fails.append("turnover")
     notes.append(f"turnover: still pairs at {still[:6]}")
-    reaches = [r["reach"] for r in rows if r]
-    if min(reaches) < 0.85 * 26 or max(reaches) > 1.15 * 26: fails.append("size")
-    notes.append(f"size: reach {min(reaches):.1f}-{max(reaches):.1f} u (need 22.1-29.9)")
-    for s in notes: print("  " + s)
+    ww = [r["wristw"] for r in rows if r and r["wristw"] > 0]
+    if not ww or min(ww) / max(ww) < 0.85: fails.append("size")
+    notes.append(f"size: width just past the wrist {min(ww):.1f}-{max(ww):.1f} u (min/max {min(ww) / max(ww):.2f}, need >= 0.85)")
+    pass
     print(f"  per frame (i gap width low tips): " + " ".join(f"{r['i']}:{r['gap']:.0f}/{r['width']:.0f}/{r['low']:.1f}/{r['tips']}" for r in rows if r))
+    # ---- the wrist (Dec 3 review): turn off the forearm, outline continuity, shape pops ----
+    turns, edges, pops = [], [], []
+    prev = None
+    for i in range(n):
+        j = F[i]; el, wr = np.array(j["elR"]), np.array(j["wrR"])
+        fa = math.degrees(math.atan2(-(wr - el)[0], (wr - el)[1]))
+        turns.append(((j["handAngR"] - fa + 180) % 360) - 180)
+        arm, body = extra[i][0], extra[i][1]
+        ys, xs = np.nonzero(arm); U = np.stack([xs / K - 150, ys / K - 110], 1) - wr
+        ax = (wr - el) / np.linalg.norm(wr - el); nx = np.array([-ax[1], ax[0]]); sa, ta = U @ ax, U @ nx
+        sl = {}
+        for s0 in (-4.0, 0.0, 2.0):
+            sel = np.abs(sa - s0) < 0.6
+            sl[s0] = (float(ta[sel].min()), float(ta[sel].max())) if sel.sum() > 2 else None
+        # the hand in its own frame (rotated by its angle about the wrist) for shape comparison
+        hand = extra[i][2]; hy, hx = np.nonzero(hand); H = np.stack([hx / K - 150, hy / K - 110], 1) - wr
+        r = math.radians(-j["handAngR"]); Hr = H @ np.array([[math.cos(r), math.sin(r)], [-math.sin(r), math.cos(r)]])
+        grid = np.zeros((80, 80), bool); gi = np.clip(((Hr + 40) * 1).astype(int), 0, 79); grid[gi[:, 1], gi[:, 0]] = True
+        grid = ndi.binary_closing(grid, iterations=1)
+        if prev is not None:
+            ps, pg_ = prev
+            e = [abs(sl[k][q] - ps[k][q]) for k in (0.0,) for q in (0, 1) if sl[k] and ps[k]]
+            w = [abs((sl[k][1] - sl[k][0]) / max(ps[k][1] - ps[k][0], 1e-6) - 1) for k in (-4.0, 0.0, 2.0) if sl[k] and ps[k]]
+            edges.append((i, max(e or [0]), max(w or [0])))
+            pops.append((i, (grid & pg_).sum() / max((grid | pg_).sum(), 1)))
+        prev = (sl, grid)
+    def spikes(series):
+        d = [((series[(i + 1) % n] - series[i] + 180) % 360) - 180 for i in range(n)]
+        return [(i + 1) % n for i in range(n) if abs(d[i] - d[i - 1]) > 4]
+    has = [F[i]["handAngR"] for i in range(n)]
+    fas = [math.degrees(math.atan2(-(F[i]["wrR"][0] - F[i]["elR"][0]), F[i]["wrR"][1] - F[i]["elR"][1])) for i in range(n)]
+    tw = sorted(set(spikes(has) + spikes(fas)))
+    if tw: fails.append("twitch")
+    dd = lambda S: max(abs(((S[(i + 1) % n] - S[i] + 180) % 360 - 180) - ((S[i] - S[i - 1] + 180) % 360 - 180)) for i in range(n))
+    notes.append(f"twitch: largest frame-to-frame jump in turning speed: hand {dd(has):.1f} deg, forearm {dd(fas):.1f} deg (limit 4); spikes at {tw[:8]}")
+    worst_turn = max(abs(t) for t in turns)
+    bad_edge = [q for q in edges if q[1] > 2.5 or q[2] > 0.25]
+    if worst_turn > 20 or bad_edge: fails.append("wrist")
+    notes.append(f"wrist: largest turn off the forearm {worst_turn:.0f} deg (limit 20); worst edge move {max(q[1] for q in edges):.1f} u (limit 2.5), worst width change {max(q[2] for q in edges):.0%} (limit 25%); failing frames {[q[0] for q in bad_edge][:8]}")
+    bad_pop = [(q[0], round(q[1], 2)) for q in pops if q[1] < 0.75]
+    if bad_pop: fails.append("pop")
+    notes.append(f"pop: lowest frame-to-frame hand overlap {min(q[1] for q in pops):.2f} (limit 0.75); failing {bad_pop[:8]}")
+    # ---- first / last contact: pads at the crown, no sideways snap ----
+    tbad = []
+    for name, idx in (("first", rec[0] if len(rec) == 1 else None), ("last", (rel[0] - 1) % n if len(rel) == 1 else None)):
+        if idx is None: tbad.append(name); continue
+        r0 = rows[idx]; snap_b = max(abs(F[(idx + d) % n]["ball"][0] - F[(idx + d - 1) % n]["ball"][0]) for d in (0, 1))
+        snap_w = max(abs(F[(idx + d) % n]["wrR"][0] - F[(idx + d - 1) % n]["wrR"][0]) for d in (0, 1))
+        ok = r0 and r0["gap"] <= 0.7 and 0.05 <= r0["low"] <= 0.6 and snap_b <= 1.0 and snap_w <= 2.0
+        notes.append(f"touch {name} (frame {idx}): pads {r0['low']:.2f} r below the crown, sideways ball {snap_b:.1f} u, wrist {snap_w:.1f} u")
+        if not ok: tbad.append(name)
+    if tbad: fails.append("touch")
+    # ---- travel ----
+    wy = [f["wrR"][1] for f in F]; by_ = [f["ball"][1] for f in F]
+    tr = (max(wy) - min(wy)) / (max(by_) - min(by_))
+    if tr > 0.35: fails.append("travel")
+    notes.append(f"travel: wrist {max(wy) - min(wy):.1f} u vs ball {max(by_) - min(by_):.1f} u ({tr:.2f}, limit 0.35)")
+    # ---- framing: bounce ahead of / outside the right foot; ball partly behind the shorts at hip contact ----
+    hit = max(range(n), key=lambda i: F[i]["ball"][1])
+    an = F[hit]["anR"]; sole = 258
+    fb = F[hit]["ball"]
+    ahead = fb[1] + BALL_R < sole - 3; outside = fb[0] > an[0]
+    hip = min((i for i in range(n) if rows[i] and rows[i]["gap"] <= 0.7), key=lambda i: F[i]["ball"][1])
+    hidden = float((masks[hip][1] & extra[hip][1]).sum() / max(masks[hip][1].sum(), 1))
+    good_order = order.index("ball") < order.index("foreR") < order.index("handR") < order.index("hips") < order.index("torso") if all(k in order for k in ("ball", "foreR", "handR", "hips", "torso")) else False
+    if not (ahead and outside and 0.10 <= hidden <= 0.50 and good_order): fails.append("framing")
+    notes.append(f"framing: floor contact centre ({fb[0]:.1f}, {fb[1]:.1f}), ball bottom {fb[1] + BALL_R:.1f} vs sole {sole} (ahead: {ahead}), right ankle x {an[0]:.1f} (outside: {outside}); at hip contact (frame {hip}) {hidden:.0%} of the ball behind the shorts (10-50%); layer order {order}")
+    for s_ in notes: print("  " + s_)
     print("VERDICT", "PASS" if not fails else "FAIL: " + ", ".join(dict.fromkeys(fails)), f"(frames: {a.out})")
 
 

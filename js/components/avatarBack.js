@@ -15,7 +15,10 @@
 import { PIECES_BACK as P, BACK_BODY as B, BACK_PRINT, RECOLOR_REFS_BACK, BACK_JOINTS } from "./puppetRigBack.js";
 import { jerseyNumberSVG } from "./jerseyNumber.js";
 import { recolorImage, recoloredNow, decodeImage, teamColors } from "./recolor.js";
-import { HANDS_BACK } from "./handsBack.js";
+import { HANDS_BACK as HANDS_PAINTED } from "./handsBack.js";
+import { HANDS_BACK_DERIVED } from "./handsBackDerived.js";
+// painted hands plus hands derived from them (same registration), e.g. the dribble hand (Dec 3)
+const HANDS_BACK = { ...HANDS_PAINTED, ...HANDS_BACK_DERIVED };
 
 const ASSET = (name) => new URL(`../../assets/avatar/back/${name}.webp`, import.meta.url).href;
 

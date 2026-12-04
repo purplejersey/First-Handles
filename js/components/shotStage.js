@@ -17,7 +17,7 @@
 
 import { backAvatarMarkup, backRigRefs, poseBack, restPoseBack, applyBackTeamColors, prepareBackPlayer } from "./avatarBack.js";
 import { decodeImage, teamColors } from "./recolor.js";
-import { SHOT, BALL_R, RELEASE_T, sampleKeys, DRIBBLE, DRIBBLE_T, DRIBBLE_HIT } from "./shotMotion.js";
+import { SHOT, BALL_R, RELEASE_T, sampleKeys, DRIBBLE, DRIBBLE_T, DRIBBLE_HIT, DRIBBLE_FLOOR } from "./shotMotion.js";
 import { ballSprite, setBallFrame } from "./ball.js";
 import { CAM, K, BALL_R_FT, project, artToWorld, puppetTransform, courtLayer, makeFlight, spotById, rimFor, SPOTS } from "./shotScene.js";
 
@@ -98,9 +98,11 @@ export function createShotStage(svg, { spot = "ftc", number = "", name = "", col
       held.style.display = ""; held.setAttribute("transform", `translate(${b[0]},${b[1]})`);
       hideFlying();
       // the ball's shadow on the court: small and faint up at his hip, full at the bounce
-      const x = CAM.w / 2 + b[0] * K, h = Math.max(0, (258 - 19 - 2) - b[1]) / 110;
+      // (at the bounce's depth: ahead of his feet, so a touch up the court from his own shadow)
+      const x = CAM.w / 2 + b[0] * K, h = Math.max(0, (DRIBBLE_FLOOR - 19) - b[1]) / 110;
       ballShadow.style.display = "";
       ballShadow.setAttribute("cx", x.toFixed(2));
+      ballShadow.setAttribute("cy", (CAM.feet + (DRIBBLE_FLOOR - 258) * K - 1).toFixed(2));
       ballShadow.setAttribute("rx", (BALL_R * K * (0.95 - 0.35 * h)).toFixed(2));
       ballShadow.setAttribute("opacity", (0.42 - 0.3 * h).toFixed(3));
       return { phase: tt };
