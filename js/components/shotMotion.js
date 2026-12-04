@@ -58,7 +58,7 @@ export const SHOT = [
   // F0 is the top of a dribble (DRIBBLE below): ball at the right hip under the right hand, the off
   // hand hanging; the off hand comes onto the ball during the gather (Dec 3: he dribbles at the line
   // and the shot starts when the ball is back at the hip)
-  { t: F(0), guide: 1, pose: { drop: 0, squash: 1, heel: 0, stance: -8, armL: guide(11, 1, 9, 1, "rest", 0, 1), armR: arm(-28, .85, 35, .28, -35, "rest") }, hold: 0, ball: [36, 130] },
+  { t: F(0), guide: 1, pose: { drop: 0, squash: 1, heel: 0, stance: -8, armL: guide(11, 1, 9, 1, "rest", 0, 1), armR: arm(-28, .85, 30, .55, -60, "flick", .74) }, hold: 0, ball: [36, 130] },
   { t: F(8), pose: { drop: 9, kneeOut: .6, squash: 0.92, head: { drop: 1 }, armR: arm(-12, .95, 25, .5, 0, "none") }, hold: 0, ball: [21, 136] },
   { t: F(16), guide: 2, pose: { drop: 20, kneeOut: 1.5, squash: 0.84, head: { drop: 3 }, armL: guide(6, 1, -80, 1.1), armR: arm(-7, 1, 20, .6, 0, "none") }, hold: 0, ball: [21, 146] },
   // first push: four frames off the bottom, hips and ball are both already rising
@@ -129,15 +129,15 @@ export const DRIBBLE_T = F(32), DRIBBLE_HIT = F(14);
 const top = SHOT[0];
 export const DRIBBLE = [
   { t: F(0), pose: { ...top.pose }, hold: 0, ball: [36, 130] },
-  { t: F(4), pose: { drop: 1.2, armR: arm(-26, .9, 22, .4, -22, "rest") }, hold: 0, ball: [36, 140] },
-  { t: F(8), pose: { drop: 2.5, armL: guide(12, 1, 10, 1, "rest", 0, 1), armR: arm(-24, .95, 10, .52, -10, "rest") }, hold: 0, ball: [36, 163] },
+  { t: F(4), pose: { drop: 1.2, armR: arm(-26, .9, 20, .62, -50, "flick", .74) }, hold: 0, ball: [36, 140] },
+  { t: F(8), pose: { drop: 2.5, armL: guide(12, 1, 10, 1, "rest", 0, 1), armR: arm(-24, .95, 10, .72, -40, "flick", .74) }, hold: 0, ball: [36, 163] },
   { t: F(11), pose: {}, hold: 0, ball: [37, 196] },
   { t: F(13), pose: {}, hold: 0, ball: [37, 222] },
   { t: F(14), pose: { drop: 1.5 }, hold: 0, ball: [37, 236] },
   { t: F(15), pose: {}, hold: 0, ball: [37, 222] },
   { t: F(17), pose: {}, hold: 0, ball: [37, 196] },
   { t: F(21), pose: {}, hold: 0, ball: [36, 160] },
-  { t: F(22), pose: { drop: 0, armL: guide(13, 1, 12, 1, "rest", 0, 1), armR: arm(-30, .8, 44, .23, -44, "rest") }, hold: 0 },
+  { t: F(22), pose: { drop: 0, armL: guide(13, 1, 12, 1, "rest", 0, 1), armR: arm(-30, .8, 38, .5, -68, "flick", .74) }, hold: 0 },
   { t: F(26), pose: {}, hold: 0, ball: [36, 138] },
   { t: F(30), pose: {}, hold: 0, ball: [36, 131] },
   { t: F(32), pose: { ...top.pose }, hold: 0, ball: [36, 130] },

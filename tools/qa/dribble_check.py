@@ -9,12 +9,19 @@ starting shot position at the hip."
   handoff  the dribble's top is the shot's first frame: every joint and the ball within 0.5 units
   floor    the ball's bottom reaches the floor (within 3 units) once per bounce, never below it
   hand     at the top the right wrist sits over the ball (within 8 units sideways, above its centre)
+  palm     (Dec 3, Jon: "the hand looks crooked and like he's dribbling with the backside of it ...
+           a simple perspective over the ball, only a finger or two visible") from real pixels, on
+           every frame the hand is on the ball: the hand stands no taller than 0.8 of the ball's
+           radius (foreshortened, seen over the ball, not a side-on open hand), never reaches below
+           the ball's centre, and at least 70% of it sits within the ball's width
   steps    no joint moves more than 9 units between frames (60 fps); the ball only up to 26
            (it is thrown down) and only on the frames it is free
 
 usage: python3 tools/qa/dribble_check.py
 """
-import asyncio, math
+import asyncio, io, math
+import numpy as np
+from PIL import Image
 from playwright.async_api import async_playwright
 
 FLOOR, BALL_R, FPS = 258 - 2, 19, 60          # the ball meets the floor a touch above his soles (in front of him)
@@ -28,10 +35,23 @@ async def main():
         await pg.goto("http://localhost:8765/tools/qa/shot_studio.html?num=23"); await pg.wait_for_function("window.ready === true")
         T = await pg.evaluate("import('/js/components/shotMotion.js').then(m => m.DRIBBLE_T)")
         n = round(T * FPS)
-        frames = []
+        frames, palms = [], []
+        await pg.set_viewport_size({"width": 600, "height": 760})
+        async def shot(hide):
+            await pg.evaluate(f"document.querySelector('[data-j=handR]').style.visibility = '{'hidden' if hide else 'visible'}'")
+            return np.asarray(Image.open(io.BytesIO(await pg.screenshot())).convert("RGB")).astype(np.int16)
         for i in range(n + 1):
             await pg.evaluate(f"renderShot('dribble', {min(i / FPS, T - 1e-9) if i == n else i / FPS})")
-            frames.append(await pg.evaluate("joints()"))
+            j = await pg.evaluate("joints()"); frames.append(j)
+            if math.dist(j["wrR"], j["ball"]) <= BALL_R + 12:            # the hand is on the ball
+                a, b2 = await shot(False), await shot(True)
+                m = np.abs(a - b2).sum(-1) > 40; ys, xs = np.nonzero(m)
+                k = 2.0                                              # px per art unit (600 px / 300 units)
+                to = lambda X, Y: ((X + 150) * k, (Y + 110) * k)
+                bx, by = to(*j["ball"]); r = BALL_R * k
+                if len(xs):
+                    palms.append((i, (ys.max() - ys.min()) / r, (ys.max() - by) / r, float(np.mean(np.abs(xs - bx) <= r))))
+        await shot(False)
         await pg.evaluate("renderShot('shot', 0)"); shot0 = await pg.evaluate("joints()")
         await b.close()
 
@@ -50,6 +70,10 @@ async def main():
     if hits != 1 or below > 0.5: fails.append("floor")
     if dx > 8 or above <= 0: fails.append("hand")
     if step > 9 or bstep > 26: fails.append("steps")
+    worst = max(palms, key=lambda q: q[1]) if palms else None
+    bad = [q for q in palms if q[1] > 0.8 or q[2] > 0 or q[3] < 0.7]
+    if worst: print(f"palm: {len(palms)} frames on the ball, tallest hand {worst[1]:.2f} r (frame {worst[0]}), lowest {max(q[2] for q in palms):+.2f} r from centre, least over the ball {min(q[3] for q in palms):.0%}")
+    if bad or not palms: fails.append("palm"); print("   failing frames:", [(q[0], round(q[1], 2), round(q[2], 2), round(q[3], 2)) for q in bad[:8]])
     print("VERDICT", "PASS" if not fails else "FAIL: " + ", ".join(fails))
 
 

@@ -123,6 +123,8 @@ export const groupOf = (level) => levelGroups().find((g) => g.levels.includes(le
 //   tiers (Dec 3, Jon: "it needs to be a bit harder... add difficulty"; then "make it more versatile
 //   for a skill gap": a taller, faster meter with a tight perfect band, a slightly wider green band
 //   and a wider orange band where a make is a coin flip), each:
+//   Dec 3, later: Jon: "shrink the white and green ... the orange is ok but it needs to tighten up with the
+//   other two": perfect and green about 40% narrower; the orange strip kept its width and moved in.
 //     meterTime: seconds for the meter to fill (press to top); he can't hold past the top
 //     target: where the perfect release sits on the meter (0..1)
 //     perfect / green / orange: half-widths of the bands around the target (meter units, at the free-
@@ -140,10 +142,10 @@ export const BONUS = [
     orangeOdds: 0.5,
     spotScale: { ftc: 1, lel: 0.95, rel: 0.95, l3: 0.88, r3: 0.88 },
     tiers: [
-      { id: "rookie", name: "Rookie", meterTime: 0.66, target: 0.82, perfect: 0.04, green: 0.105, orange: 0.17 },
-      { id: "pro", name: "Pro", meterTime: 0.6, target: 0.82, perfect: 0.03, green: 0.08, orange: 0.125,
+      { id: "rookie", name: "Rookie", meterTime: 0.66, target: 0.82, perfect: 0.025, green: 0.065, orange: 0.13 },
+      { id: "pro", name: "Pro", meterTime: 0.6, target: 0.82, perfect: 0.018, green: 0.048, orange: 0.093,
         offset: { ftc: 0, lel: -0.06, rel: 0.04, l3: -0.08, r3: 0.05 }, unlock: { tier: "rookie", stars: 2 } },
-      { id: "allstar", name: "All-Star", meterTime: 0.54, target: 0.78, perfect: 0.025, green: 0.068, orange: 0.1,
+      { id: "allstar", name: "All-Star", meterTime: 0.54, target: 0.78, perfect: 0.015, green: 0.04, orange: 0.072,
         roam: 0.1, unlock: { tier: "pro", stars: 2 } },
     ],
   },
