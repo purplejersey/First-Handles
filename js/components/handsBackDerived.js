@@ -7,15 +7,19 @@ export const HANDS_BACK_DERIVED = {
   "side": "R",
   "w": 27.557,
   "h": 32.053,
-  "x": -7.977,
+  "x": -19.58,
   "y": -25.817,
-  "rest": -138.65,
+  "rest": 138.65,
   "ball": null,
   "len": 27.64,
   "pads": [
-   12.46,
+   -12.46,
    -22.973
   ],
-  "from": "release"
+  "thumb": [
+   5.946,
+   -14.504
+  ],
+  "from": "release (mirrored)"
  }
 };

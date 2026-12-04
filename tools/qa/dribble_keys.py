@@ -71,8 +71,14 @@ ul = lambda f: track(f, [(0, .86), (PUSH_END, .9), (12, .9), (CATCH, .88), (N, .
 # (foreshortened: the far fingertips hidden), extend through the push (fingertips leave last),
 # relaxed in flight, ready to receive, receive (open), wrap over the crown rising to the top
 VIEW_H = [(0, 8), (PUSH_END, -2), (10, -9), (17, -6), (21, 3), (CATCH, 4), (N, 8)]
-VIEW_L = [(0, .72), (3, .8), (PUSH_END, 1.0), (10, .95), (17, .93), (21, 1.0), (CATCH, 1.0), (27, .85), (N, .72)]
-h_at = lambda f: track(f, VIEW_H); hl_at = lambda f: track(f, VIEW_L)
+VIEW_L = [(0, .5), (3, .64), (PUSH_END, 1.0), (10, .95), (17, .93), (21, 1.0), (CATCH, 1.0), (27, .72), (N, .5)]   # Dec 4: laid over the ball at the top (fingers away from the camera)
+def track_lin(f, pts):
+    for (f0, v0), (f1, v1) in zip(pts, pts[1:]):
+        if f0 <= f <= f1: return lerp(v0, v1, (f - f0) / (f1 - f0) if f1 > f0 else 1)
+    return pts[-1][1]
+# the hand's length changes at an even rate through the push and the receive (an eased change bunched
+# it into two frames: a shape pop, Dec 4)
+h_at = lambda f: track(f, VIEW_H); hl_at = lambda f: track_lin(f, VIEW_L)
 contact = lambda f: f <= PUSH_END or f >= CATCH
 
 
@@ -110,6 +116,22 @@ for f in cf:
     ha = FA_REF[f] + h_at(f); o = pad_off(ha, hl_at(f))
     wr[f] = (ball_x(f) - o[0], ball_y(f) - R + OVERLAP - o[1])
 HA = {f: FA_REF[f] + h_at(f) for f in cf}
+# Dec 4: one smooth hand-angle path around the whole loop (contact used an absolute angle, flight an
+# angle relative to the forearm; they met with a kink at the release and the catch)
+def free_ha(f):
+    el = elbow(f); fa = ang(wr[f][0] - el[0], wr[f][1] - el[1]); return fa + h_at(f)
+raw = [HA[f] if f in HA else None for f in range(N)]
+# the free frames' wrists depend on the catch wrist; fill them first with the current solve
+w6_, wc_ = wr[PUSH_END], wr[CATCH]
+for f in range(N):
+    if raw[f] is None:
+        k = (f - PUSH_END) / (CATCH - PUSH_END); wr[f] = (lerp(w6_[0], wc_[0], k), lerp(w6_[1], wc_[1], k)); raw[f] = free_ha(f)
+for _ in range(3):                                                    # circular smoothing
+    raw = [(raw[(f - 2) % N] + 2 * raw[(f - 1) % N] + 3 * raw[f] + 2 * raw[(f + 1) % N] + raw[(f + 2) % N]) / 9 for f in range(N)]
+HA_ALL = {f: raw[f % N] for f in range(N + 1)}
+for f in cf:                                                          # contact wrists from the smoothed angle
+    o = pad_off(HA_ALL[f], hl_at(f)); wr[f] = (ball_x(f) - o[0], ball_y(f) - R + OVERLAP - o[1])
+HA = {f: HA_ALL[f] for f in cf}
 # free: the hand finishes the push (decelerating), relaxes a touch lower by the thigh, comes back to
 # the receiving spot (the catch wrist) and waits there for the rising ball
 w6, wc = wr[PUSH_END], wr[CATCH]; d6 = (w6[0] - wr[PUSH_END - 1][0], w6[1] - wr[PUSH_END - 1][1])
@@ -128,7 +150,7 @@ keys = []
 for f in range(N + 1):
     el = elbow(f); sh = (SH[0], SH[1] + drop(f))
     fa = ang(wr[f][0] - el[0], wr[f][1] - el[1])
-    h = (HA[f] - fa) if f in HA else h_at(f)                         # contact: the hand's absolute angle
+    h = HA_ALL[f] - fa                                                # the hand's absolute, smooth angle
     keys.append(dict(f=f, drop=round(drop(f), 3), arm=arm_of(el, sh, wr[f], h, hl_at(f)), ball=[round(ball_x(f), 3), round(ball_y(f), 3)]))
 
 # ---- the start of the jump shot: the hand rides the ball in to the gather (F2-F6), hides at F8 ----
@@ -145,10 +167,10 @@ for f in (2, 4, 6, 8):
                     # direction (between F0's and F4's) and only its length is solved, pads as close to the crown as it allows
         fa = lerp(keys[0]["arm"]["fa"], ang(lerp(elbow(0, SHOT_SH[4], -10.5, .905)[0], shot_ball(4)[0], .7) - elbow(0, SHOT_SH[4], -10.5, .905)[0],
                                             lerp(elbow(0, SHOT_SH[4], -10.5, .905)[1], shot_ball(4)[1], .7) - elbow(0, SHOT_SH[4], -10.5, .905)[1]), .5)
-        d = dirOf(fa); o = pad_off(HA_TOP, .72); tgt = (ball[0] - o[0] - el[0], ball[1] - R + OVERLAP - o[1] - el[1])
+        d = dirOf(fa); o = pad_off(HA_TOP, .5); tgt = (ball[0] - o[0] - el[0], ball[1] - R + OVERLAP - o[1] - el[1])
         fl = max(0.12, (tgt[0] * d[0] + tgt[1] * d[1]) / FO); w = (el[0] + d[0] * FO * fl, el[1] + d[1] * FO * fl)
         pad = (w[0] + o[0], w[1] + o[1]); ball = (pad[0], pad[1] + R - OVERLAP) if math.dist(pad, (ball[0], ball[1] - R + OVERLAP)) < 3 else ball
-        shot[f] = dict(arm=arm_of(el, sh, w, HA_TOP - fa, .72), ball=[round(ball[0], 3), round(ball[1], 3)])
+        shot[f] = dict(arm=arm_of(el, sh, w, HA_TOP - fa, .5), ball=[round(ball[0], 3), round(ball[1], 3)])
         print(f"shot F2: pads {math.dist(pad, (shot_ball(2)[0], shot_ball(2)[1] - R + OVERLAP)):.1f} u from the crown (ball nudged onto them if < 3)", file=sys.stderr)
     else:           # the hand has slid over the crown to the front of the ball (hidden from behind); the
                     # forearm aims at the ball as it goes in behind the hip

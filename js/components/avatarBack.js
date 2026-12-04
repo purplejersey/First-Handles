@@ -285,7 +285,7 @@ const boneT = (p, a, s, rest) => `translate(${r2(p[0])},${r2(p[1])}) rotate(${r2
 const BONE_END = { upperL: { r: 6.5 }, upperR: { r: 6.5 }, foreL: { r: 5 }, foreR: { r: 5 } };
 const MIN_SQUASH = 0.55;
 const NO_CROP = "M-400-400H400V400H-400Z";
-function setBone(refs, n, p, a, s, rest, artLen) {
+function setBone(refs, n, p, a, s, rest, artLen, blend = 0) {
   const k = Math.abs(s) >= MIN_SQUASH ? s : (s < 0 ? -MIN_SQUASH : MIN_SQUASH);
   refs[n]?.setAttribute("transform", boneT(p, a, k, rest));
   const crop = refs["crop" + n];
@@ -296,8 +296,12 @@ function setBone(refs, n, p, a, s, rest, artLen) {
   // sides close in on the limb as it shortens (u: 1 at MIN_SQUASH, 0 pointing straight at or away
   // from the camera), so a limb end-on is a disc at its joint that looks the same whichever way it
   // points (the painted shoulder end and armpit filler spun around the pivot, Dec 3)
-  const r = BONE_END[n].r, ak = Math.abs(k), L = Math.abs(s) * artLen / ak, c = Math.max(L - r / ak, 0);
-  const u = (Math.abs(s) / MIN_SQUASH) ** 2, rt = r + (60 - r) * u, w = 1.3 * r + 60 * u;
+  // blend (opt-in, pose.cropBlend, the dribble, Dec 4): the far end blends too: at MIN_SQUASH a flat
+  // cut at the on-screen length, matching the uncropped painting just above it, rounding down to r as
+  // the bone shortens further (a fixed r narrowed the wrist end the moment a forearm crossed MIN_SQUASH:
+  // a one-frame pinch). Off (0) everywhere else, so the approved jump shot is unchanged.
+  const u = (Math.abs(s) / MIN_SQUASH) ** 2, r0 = BONE_END[n].r, rt = r0 + (60 - r0) * u, w = 1.3 * r0 + 60 * u;
+  const r = r0 + (60 - r0) * u ** 4 * blend, ak = Math.abs(k), L = Math.abs(s) * artLen / ak, c = Math.max(L - r / ak, 0);
   const pts = [];
   for (let i = 0; i <= 16; i++) { const t = Math.PI + Math.PI * i / 16; pts.push([rt * Math.cos(t), (rt / ak) * Math.sin(t)]); }   // near end (above the pivot)
   pts.push([w, 0], [w, c]);
@@ -381,7 +385,7 @@ export function poseBack(refs, pose) {
     // keep angles continuous with the keyed ones (no sudden turn by 360)
     ua = arm.u[0] + (((ua - arm.u[0]) % 360) + 540) % 360 - 180; fa = arm.f[0] + (((fa - arm.f[0]) % 360) + 540) % 360 - 180;
     setBone(refs, "upper" + s, sh, ua, ul, P["upper" + s].rest, ART["upper" + s]);
-    setBone(refs, "fore" + s, el, fa, fl, P["fore" + s].rest, ART["fore" + s]);
+    setBone(refs, "fore" + s, el, fa, fl, P["fore" + s].rest, ART["fore" + s], q.cropBlend || 0);
     set("elbowDisc" + s, `translate(${r2(el[0])},${r2(el[1])})`);
     set("shoulderDisc" + s, `translate(${r2(sh[0])},${r2(sh[1])})`);
     set("wristDisc" + s, `translate(${r2(wr[0])},${r2(wr[1])})`);

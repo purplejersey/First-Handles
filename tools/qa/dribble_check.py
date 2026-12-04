@@ -37,7 +37,9 @@ into the same splayed shape. This repeats every bounce." Cause: hand drawings hu
 off their own painted forearm axis (h -80 then +125 across a drawing swap).
   wrist     the hand never turns more than 20 deg off the forearm (its painting's own forearm axis
             stays on the forearm), and the outline at the wrist is continuous: both edges move
-            <= 2.5 units a frame and the wrist width changes <= 25% a frame (no pinch, no zigzag)
+            <= 2.5 units a frame and the wrist width changes <= 25% a frame (no pinch, no zigzag);
+            edges on the outline as seen (the shorts cover the inside of the hand at the hip), width on
+            the arm's own outline at the joint just above the wrist (the old pinch: 32 -> 21 u there)
   pop       the hand's shape, lined up at the wrist, overlaps the previous frame's by >= 75%
   twitch    no one-frame spike in the hand's on-screen angle or the forearm's: the change from one
             frame to the next never jumps by more than 4 deg against its neighbours (a near end-on
@@ -47,6 +49,12 @@ off their own painted forearm axis (h -80 then +125 across a drawing swap).
             below the ball's top), no sideways snap (ball <= 1 unit, wrist <= 2 units a frame
             sideways around both)
   travel    the hand covers much less height than the ball: wrist height range <= 0.35 of the ball's
+  thumb     (Dec 4, Jon: "his hand is face thumb out ... exposing his palm") a right hand palm-down
+            seen from behind has its thumb on the INSIDE: on every frame the thumb sits on the body
+            side of the hand's axis (from the rig: the drawing's thumb point through its transform)
+  press     ("dribbling straight down with his fingertips") at the top of the press the hand is laid
+            over the ball, fingers going away from the camera: its reach on screen (wrist to pads) is
+            <= 0.6 of its reach as the ball leaves the fingertips
   framing   the bounce lands ahead of the right foot and just outside it (contact point above the
             sole line, outside the right ankle); at hip-height contact part of the ball (10-50%) is
             behind the shorts, the rest showing; one layer order (ball, arm, shorts) in the markup
@@ -192,12 +200,18 @@ async def main():
         fa = math.degrees(math.atan2(-(wr - el)[0], (wr - el)[1]))
         turns.append(((j["handAngR"] - fa + 180) % 360) - 180)
         arm, body = extra[i][0], extra[i][1]
-        ys, xs = np.nonzero(arm); U = np.stack([xs / K - 150, ys / K - 110], 1) - wr
-        ax = (wr - el) / np.linalg.norm(wr - el); nx = np.array([-ax[1], ax[0]]); sa, ta = U @ ax, U @ nx
-        sl = {}
-        for s0 in (-4.0, 0.0, 2.0):
-            sel = np.abs(sa - s0) < 0.6
-            sl[s0] = (float(ta[sel].min()), float(ta[sel].max())) if sel.sum() > 2 else None
+        ax = (wr - el) / np.linalg.norm(wr - el); nx = np.array([-ax[1], ax[0]])
+        def slices(m, at):
+            ys, xs = np.nonzero(m); U = np.stack([xs / K - 150, ys / K - 110], 1) - wr; sa, ta = U @ ax, U @ nx
+            out_ = {}
+            for s0 in at:
+                sel = np.abs(sa - s0) < 0.6
+                out_[s0] = (float(ta[sel].min()), float(ta[sel].max())) if sel.sum() > 2 else None
+            return out_
+        # edges: the outline as seen (the shorts cover the inside of the hand at the hip); width: the
+        # arm's own outline at the joint, just above the wrist (a pinch is the arm narrowing; the thumb
+        # sits at the wrist in the mirrored drawing, Dec 4)
+        sl = {**slices(arm & ~body, (0.0,)), **{("w", k): v for k, v in slices(arm, (-4.0, -2.0)).items()}}
         # the hand in its own frame (rotated by its angle about the wrist) for shape comparison
         hand = extra[i][2]; hy, hx = np.nonzero(hand); H = np.stack([hx / K - 150, hy / K - 110], 1) - wr
         r = math.radians(-j["handAngR"]); Hr = H @ np.array([[math.cos(r), math.sin(r)], [-math.sin(r), math.cos(r)]])
@@ -206,7 +220,7 @@ async def main():
         if prev is not None:
             ps, pg_ = prev
             e = [abs(sl[k][q] - ps[k][q]) for k in (0.0,) for q in (0, 1) if sl[k] and ps[k]]
-            w = [abs((sl[k][1] - sl[k][0]) / max(ps[k][1] - ps[k][0], 1e-6) - 1) for k in (-4.0, 0.0, 2.0) if sl[k] and ps[k]]
+            w = [abs((sl[k][1] - sl[k][0]) / max(ps[k][1] - ps[k][0], 1e-6) - 1) for k in (("w", -4.0), ("w", -2.0)) if sl[k] and ps[k]]
             edges.append((i, max(e or [0]), max(w or [0])))
             pops.append((i, (grid & pg_).sum() / max((grid | pg_).sum(), 1)))
         prev = (sl, grid)
@@ -251,6 +265,27 @@ async def main():
     good_order = order.index("ball") < order.index("foreR") < order.index("handR") < order.index("hips") < order.index("torso") if all(k in order for k in ("ball", "foreR", "handR", "hips", "torso")) else False
     if not (ahead and outside and 0.10 <= hidden <= 0.50 and good_order): fails.append("framing")
     notes.append(f"framing: floor contact centre ({fb[0]:.1f}, {fb[1]:.1f}), ball bottom {fb[1] + BALL_R:.1f} vs sole {sole} (ahead: {ahead}), right ankle x {an[0]:.1f} (outside: {outside}); at hip contact (frame {hip}) {hidden:.0%} of the ball behind the shorts (10-50%); layer order {order}")
+    # ---- thumb side and press foreshortening, from the rig and the drawing's own points ----
+    import re as _re, json as _json
+    hb = _json.loads(_re.search(r"HANDS_BACK_DERIVED = (\{.*\});", open("js/components/handsBackDerived.js").read(), _re.S).group(1))["dribble"]
+    def to_screen(i, pt):
+        j = F[i]; hl_ = extra[i][3]; r0 = math.radians(-hb["rest"])
+        x0, y0 = pt[0] * math.cos(r0) - pt[1] * math.sin(r0), (pt[0] * math.sin(r0) + pt[1] * math.cos(r0)) * hl_
+        r1 = math.radians(j["handAngR"]); return np.array([j["wrR"][0] + x0 * math.cos(r1) - y0 * math.sin(r1), j["wrR"][1] + x0 * math.sin(r1) + y0 * math.cos(r1)])
+    bad_thumb = []
+    for i in range(n):
+        if F[i].get("hpR") != "dribble": continue
+        wr = np.array(F[i]["wrR"]); d = np.array([-math.sin(math.radians(F[i]["handAngR"])), math.cos(math.radians(F[i]["handAngR"]))])
+        v = to_screen(i, hb["thumb"]) - wr; cross = d[0] * v[1] - d[1] * v[0]
+        if cross < 0.5: bad_thumb.append((i, round(float(cross), 1)))
+    if bad_thumb: fails.append("thumb")
+    notes.append(f"thumb: on the body side in {n - len(bad_thumb)}/{n} frames; failing {bad_thumb[:6]}")
+    top_c = min((i for i in range(n) if rows[i] and rows[i]["gap"] <= 0.7), key=lambda i: F[i]["ball"][1])
+    last_c = (rel[0] - 1) % n if len(rel) == 1 else top_c
+    reach = lambda i: float(np.linalg.norm(to_screen(i, hb["pads"]) - np.array(F[i]["wrR"])))
+    pr = reach(top_c) / max(reach(last_c), 1e-6)
+    if pr > 0.6: fails.append("press")
+    notes.append(f"press: reach at the top of the press (frame {top_c}) {reach(top_c):.1f} u = {pr:.2f} of the release's {reach(last_c):.1f} u (limit 0.6)")
     for s_ in notes: print("  " + s_)
     print("VERDICT", "PASS" if not fails else "FAIL: " + ", ".join(dict.fromkeys(fails)), f"(frames: {a.out})")
 
