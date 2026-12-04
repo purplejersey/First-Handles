@@ -10,6 +10,8 @@ import { renderLevel } from "./screens/level.js";
 import { renderDrill } from "./screens/drill.js";
 import { renderNiceWork } from "./screens/nicework.js";
 import { renderShotGame } from "./screens/shot.js";
+import { prepareDrill } from "./components/drillAnimation.js";
+import { prepareShot } from "./components/shotStage.js";
 import { initMusic } from "./music.js";
 import { showTitleScreen } from "./components/titleScreen.js";
 
@@ -64,6 +66,9 @@ function showRoute() {
     return;
   }
   cleanup = render() || null;
+  // get the next screens ready while this one is up: the player in the current colours, ball, court
+  // (a drill then opens complete, with nothing loading or changing colour once it shows)
+  (window.requestIdleCallback || ((f) => setTimeout(f, 200)))(() => { prepareDrill(); if (name === "levels" || name === "home") prepareShot(); });
   window.scrollTo(0, 0);
   const heading = app.querySelector("h1, h2");
   if (heading) { heading.setAttribute("tabindex", "-1"); heading.focus({ preventScroll: true }); }

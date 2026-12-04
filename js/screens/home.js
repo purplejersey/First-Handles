@@ -12,7 +12,7 @@ export function renderHome(root) {
       <h1 class="greeting"><small>What's up,</small> ${escapeHtml(profile.name)}!</h1>
       ${playerCard(profile, getTotals())}
       <button class="btn-settings" data-go="#/edit">${GEAR_SVG}<span>Edit player</span></button>
-      <button class="btn btn-huge btn-cta" data-go="#/levels">Play drills</button>
+      <button class="btn btn-huge btn-cta" data-go="#/levels">Train</button>
     </section>`;
   mountPlayerCard(root);
   wireNav(root);

@@ -12,7 +12,8 @@
 //   ball at the hip when paused or finished; stops when the tab is hidden.
 // - Reduced motion: static stance plus an up-and-down arrow by the ball.
 
-import { avatarMarkup, poseAvatar, rigRefs, setNumberFlip, applyTeamColors, DEFAULT_LOOK } from "./avatar.js";
+import { avatarMarkup, poseAvatar, rigRefs, setNumberFlip, applyTeamColors, DEFAULT_LOOK, preparePlayer } from "./avatar.js";
+import { decodeImage, teamColors } from "./recolor.js";
 import { motionFor } from "./motions.js";
 
 const W = 400, H = 300;
@@ -58,6 +59,18 @@ const BALL_IMG = new URL("../../assets/avatar/ball_spin.webp", import.meta.url).
 const SCENE_IMG = new URL("../../assets/scene/court.webp", import.meta.url).href;
 const BALL_FRAMES = 48, BALL_COLS = 8, FRAMES_PER_BOUNCE = 6;
 const CELL = 256;      // px per frame in the sprite (Dec 1: was 192; sharp on a 4K TV)
+
+/** Everything a drill screen draws (player in these colours, ball, court), loaded, recoloured and
+ *  decoded ahead of time. Cached per colours; `.done` once finished; never rejects. */
+const preparedDrill = new Map();
+export function prepareDrill(colors = teamColors()) {
+  const key = `${colors.jersey}|${colors.trim}`;
+  if (preparedDrill.has(key)) return preparedDrill.get(key);
+  const job = Promise.all([preparePlayer(colors), decodeImage(BALL_IMG), decodeImage(SCENE_IMG)]).then(() => { job.done = true; });
+  job.done = false;
+  preparedDrill.set(key, job);
+  return job;
+}
 
 function ballMarkup(r) {
   return `

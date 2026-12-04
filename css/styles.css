@@ -487,3 +487,6 @@ button:focus-visible, input:focus-visible {
   .shot__stage { grid-row: 1 / span 2; }
   .shot__tiers { flex-direction: column; width: 150px; }
 }
+
+/* a screen held back for a frame until everything it draws has loaded (drill.js) */
+#app.is-preparing, .is-preparing > * { visibility: hidden; }

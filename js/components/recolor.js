@@ -8,6 +8,8 @@
 // the animation itself never pays for it.
 
 const cache = new Map();
+const ready = new Map();          // key -> object URL, once a recolour has finished
+const decoded = new Map();        // url -> promise of a decoded <img> (kept, so it stays in memory)
 
 function hexToRgb(hex) {
   const h = String(hex).trim().replace("#", "");
@@ -69,9 +71,27 @@ export function recolorImage(src, mask, jerseyHex, trimHex, ref) {
       }
     }
     ctx.putImageData(data, 0, 0);
-    return new Promise((resolve) => canvas.toBlob((b) => resolve(URL.createObjectURL(b)), "image/png"));
+    return new Promise((resolve) => canvas.toBlob((b) => { const url = URL.createObjectURL(b); ready.set(key, url); resolve(url); }, "image/png"));
   });
   cache.set(key, job);
+  return job;
+}
+
+/** The finished recolour for an image + colours, or null if it isn't done yet (no waiting). */
+export function recoloredNow(src, jerseyHex, trimHex) {
+  return ready.get(`${src}|${jerseyHex}|${trimHex}`) || null;
+}
+
+/** Load and decode an image ahead of time; it stays decoded in memory, so a screen that uses the
+ *  same URL paints it in its first frame. Resolves (never rejects) when done. */
+export function decodeImage(url) {
+  if (decoded.has(url)) return decoded.get(url);
+  const img = new Image();
+  img.decoding = "async";
+  img.src = url;
+  const job = (img.decode ? img.decode() : new Promise((res, rej) => { img.onload = res; img.onerror = rej; }))
+    .then(() => img, () => img);
+  decoded.set(url, job);
   return job;
 }
 

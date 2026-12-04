@@ -5,7 +5,7 @@
 import { restartMusic, setTrack, preloadDrillMusic } from "../music.js";
 import { DRILLS, DRILL_TIPS } from "../data/levels.js";
 import { completeStep, findStep, getProfile, isDevMode, isMusicOn, isStepUnlocked } from "../progress.js";
-import { drillAnimation, mountDrillAnimation } from "../components/drillAnimation.js";
+import { drillAnimation, mountDrillAnimation, prepareDrill } from "../components/drillAnimation.js";
 import { setPendingResult } from "./nicework.js";
 import { escapeHtml, go, handLabel, wireNav } from "../ui.js";
 
@@ -57,7 +57,28 @@ function createCountdownSound() {
   };
 }
 
+// The drill screen appears complete: everything it draws is loaded, recoloured and decoded first
+// (prepareDrill, started early by the app), and it stays hidden for the frame its images take to
+// confirm. Until then the previous screen stays up. (Dec 3, Jon: "no spawning or loading that takes
+// place after we begin seeing the drill screen".)
 export function renderDrill(root, stepId) {
+  const ready = prepareDrill();
+  let cleanup = null, cancelled = false;
+  const show = () => {
+    if (cancelled) return;
+    root.classList.add("is-preparing");
+    cleanup = renderDrillNow(root, stepId) || null;
+    const imgs = [...root.querySelectorAll(".anim__svg image")];
+    const cap = new Promise((res) => setTimeout(res, 1200));          // never stuck hidden
+    Promise.race([Promise.all(imgs.map((im) => (im.decode ? im.decode().catch(() => {}) : null))), cap])
+      .then(() => { if (!cancelled) root.classList.remove("is-preparing"); });
+  };
+  if (ready.done) show();
+  else Promise.race([ready, new Promise((res) => setTimeout(res, 2500))]).then(show);
+  return () => { cancelled = true; root.classList.remove("is-preparing"); if (cleanup) cleanup(); };
+}
+
+function renderDrillNow(root, stepId) {
   const found = findStep(stepId);
   if (!found || !isStepUnlocked(stepId)) {
     go("#/levels");

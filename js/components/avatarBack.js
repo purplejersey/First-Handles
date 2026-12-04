@@ -14,7 +14,7 @@
 
 import { PIECES_BACK as P, BACK_BODY as B, BACK_PRINT, RECOLOR_REFS_BACK, BACK_JOINTS } from "./puppetRigBack.js";
 import { jerseyNumberSVG } from "./jerseyNumber.js";
-import { recolorImage, teamColors } from "./recolor.js";
+import { recolorImage, recoloredNow, decodeImage, teamColors } from "./recolor.js";
 import { HANDS_BACK } from "./handsBack.js";
 
 const ASSET = (name) => new URL(`../../assets/avatar/back/${name}.webp`, import.meta.url).href;
@@ -67,9 +67,33 @@ export const PIECES_BACK_FOR_QA = P;
 const r3 = (n) => Math.round(n * 1000) / 1000;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
+// Team-colour pieces go in with their finished recolour when ready (prepareBackPlayer), so the shot
+// screen never shows the original art and then swaps it (same rule as the front view, Dec 3).
+let markupColors = null;
+function pieceHref(name) {
+  if (RECOLOR_REFS_BACK[name] && markupColors) return recoloredNow(ASSET(name), markupColors.jersey, markupColors.trim) || ASSET(name);
+  return ASSET(name);
+}
 function pieceImage(name) {
   const p = P[name];
-  return `<image href="${ASSET(name)}" x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" preserveAspectRatio="none"/>`;
+  return `<image href="${pieceHref(name)}" x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" preserveAspectRatio="none"/>`;
+}
+
+const preparedBack = new Map();
+/** Load, recolour and decode every image the back-view player can show, for these colours, ahead
+ *  of time. Cached per colours; `.done` once finished; never rejects. */
+export function prepareBackPlayer(colors = teamColors()) {
+  const key = `${colors.jersey}|${colors.trim}`;
+  if (preparedBack.has(key)) return preparedBack.get(key);
+  const pieces = Object.keys(P).filter((n) => !n.startsWith("hand") || n === "handL" || n === "handR");
+  const job = Promise.all([
+    ...pieces.filter((n) => !RECOLOR_REFS_BACK[n]).map((n) => decodeImage(ASSET(n))),
+    ...Object.keys(HANDS_BACK).map((n) => decodeImage(HAND_ASSET(n))),
+    ...Object.keys(RECOLOR_REFS_BACK).map((n) => recolorImage(ASSET(n), ASSET(`${n}_mask`), colors.jersey, colors.trim, RECOLOR_REFS_BACK[n]).then(decodeImage, () => null)),
+  ]).then(() => { job.done = true; });
+  job.done = false;
+  preparedBack.set(key, job);
+  return job;
 }
 
 // Name across the shoulder blades: upright display font, sized to fit between the trim.
@@ -95,6 +119,7 @@ function numberMarkup(number) {
  * opts.slot: markup drawn behind the whole body (the ball).
  */
 export function backAvatarMarkup({ number = "", name = "", slot = "", gear = {} } = {}) {
+  markupColors = teamColors();
   const fill = (id) => (id === "print" ? `${nameMarkup(name)}${numberMarkup(number)}` : gear[id] || "");
   const slots = (ids = []) => ids.map((id) => `<g data-slot="${id}">${fill(id)}</g>`).join("");
   const parts = BACK_ORDER.filter((n) => P[n]).map((n) => {

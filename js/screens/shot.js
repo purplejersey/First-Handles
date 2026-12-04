@@ -7,7 +7,7 @@
 // (let go, or the release frame passed) -> the next shot (tap to skip ahead once the ball has hit) ->
 // results after ten (stars, best, shoot again).
 
-import { createShotStage, RELEASE_T, SHOT_END } from "../components/shotStage.js";
+import { createShotStage, RELEASE_T, SHOT_END, prepareShot } from "../components/shotStage.js";
 import { isMake } from "../components/shotScene.js";
 import { createSfx } from "../sfx.js";
 import { setTrack, restartMusic, preloadDrillMusic } from "../music.js";
@@ -41,7 +41,24 @@ export function judgeRelease(p, spot, zone) {
   return { result: pick(["long", "left", "right", "rattle"]), timing: "A little late" };
 }
 
+// Like the drill screen: it shows up complete (player, courts, ball ready first; prepareShot).
 export function renderShotGame(root, id = "hot-shot") {
+  const ready = prepareShot();
+  let cleanup = null, cancelled = false;
+  const show = () => {
+    if (cancelled) return;
+    root.classList.add("is-preparing");
+    cleanup = renderShotNow(root, id) || null;
+    const imgs = [...root.querySelectorAll(".shot__svg image")];
+    Promise.race([Promise.all(imgs.map((im) => (im.decode ? im.decode().catch(() => {}) : null))), new Promise((r) => setTimeout(r, 1200))])
+      .then(() => { if (!cancelled) root.classList.remove("is-preparing"); });
+  };
+  if (ready.done) show();
+  else Promise.race([ready, new Promise((r) => setTimeout(r, 2500))]).then(show);
+  return () => { cancelled = true; root.classList.remove("is-preparing"); if (cleanup) cleanup(); };
+}
+
+function renderShotNow(root, id) {
   const game = bonusById(id);
   if (!game || !isBonusUnlocked(game)) { go("#/levels"); return; }
   let tier = game.tiers.find((t) => t.id === getBonus(game.id).tier && isBonusTierUnlocked(game.id, t.id)) || game.tiers[0];

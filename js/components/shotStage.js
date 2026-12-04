@@ -13,10 +13,25 @@
 // Layers, back to front: court (everything but the rim's front and the net), ball beyond the rim,
 // rim front + net, ball nearer than the rim, his shadow, the puppet (the held ball rides in its slot).
 
-import { backAvatarMarkup, backRigRefs, poseBack, restPoseBack, applyBackTeamColors } from "./avatarBack.js";
+import { backAvatarMarkup, backRigRefs, poseBack, restPoseBack, applyBackTeamColors, prepareBackPlayer } from "./avatarBack.js";
+import { decodeImage, teamColors } from "./recolor.js";
 import { SHOT, BALL_R, RELEASE_T, sampleKeys } from "./shotMotion.js";
 import { ballSprite, setBallFrame } from "./ball.js";
-import { CAM, K, BALL_R_FT, project, artToWorld, puppetTransform, courtLayer, makeFlight, spotById, rimFor } from "./shotScene.js";
+import { CAM, K, BALL_R_FT, project, artToWorld, puppetTransform, courtLayer, makeFlight, spotById, rimFor, SPOTS } from "./shotScene.js";
+
+const BALL_SHEET = new URL("../../assets/avatar/ball_spin.webp", import.meta.url).href;
+const preparedShot = new Map();
+/** Everything the shot game draws (back-view player in these colours, all five courts, the ball),
+ *  loaded, recoloured and decoded ahead of time. Cached per colours; `.done`; never rejects. */
+export function prepareShot(colors = teamColors()) {
+  const key = `${colors.jersey}|${colors.trim}`;
+  if (preparedShot.has(key)) return preparedShot.get(key);
+  const job = Promise.all([prepareBackPlayer(colors), decodeImage(BALL_SHEET),
+    ...SPOTS.flatMap((s) => ["back", "front"].map((l) => decodeImage(courtLayer(s.id, l))))]).then(() => { job.done = true; });
+  job.done = false;
+  preparedShot.set(key, job);
+  return job;
+}
 
 export const SHOT_END = SHOT[SHOT.length - 1].t;
 export { RELEASE_T };

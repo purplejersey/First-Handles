@@ -18,7 +18,7 @@
 
 import { PIECES, ART_BODY, THUMB, RECOLOR_REFS } from "./puppetRig.js";
 import { HAND_POSES } from "./handPoses.js";
-import { recolorImage, teamColors } from "./recolor.js";
+import { recolorImage, recoloredNow, decodeImage, teamColors } from "./recolor.js";
 import { jerseyNumberSVG } from "./jerseyNumber.js";
 
 // Kept for callers that pass a look; the puppet has one look (the art).
@@ -41,10 +41,38 @@ export const BODY = {
 
 const ASSET = (name) => new URL(`../../assets/avatar/${name}.webp`, import.meta.url).href;
 
+// Pieces that take the team colours are written straight in with their finished recolour when it is
+// ready (preparePlayer below), so a new screen never shows the original art and then swaps it
+// (Dec 3: limbs popped in and changed colour as a drill opened after a colour change).
+let markupColors = null;
+function href(name) {
+  if (RECOLOR_REFS[name] && markupColors) return recoloredNow(ASSET(name), markupColors.jersey, markupColors.trim) || ASSET(name);
+  return ASSET(name);
+}
+
+/** Every image the front-view player can show (pieces, hand poses). */
+export const AVATAR_IMAGES = ["torso", "hips", "thighL", "thighR", "shinL", "shinR", "footL", "footR", "upperL", "upperR", "upperLfront", "upperRfront",
+  "foreL", "foreR", "pitL", "pitR", "head", "hair", "handL", "handR", "thumbL", "handB", "handC", "handD", "handE"].map(ASSET);
+
+const prepared = new Map();
+/** Load, recolour and decode everything the player needs for these colours, ahead of time. Cached
+ *  per colours; resolves (never rejects). `.done` is true once finished. */
+export function preparePlayer(colors = teamColors()) {
+  const key = `${colors.jersey}|${colors.trim}`;
+  if (prepared.has(key)) return prepared.get(key);
+  const job = Promise.all([
+    ...AVATAR_IMAGES.map(decodeImage),
+    ...Object.keys(RECOLOR_REFS).map((name) => recolorImage(ASSET(name), ASSET(`${name}_mask`), colors.jersey, colors.trim, RECOLOR_REFS[name]).then(decodeImage, () => null)),
+  ]).then(() => { job.done = true; });
+  job.done = false;
+  prepared.set(key, job);
+  return job;
+}
+
 function piece(name) {
   const p = PIECES[name];
   const turn = p.rest ? ` transform="rotate(${-p.rest})"` : "";
-  return `<image href="${ASSET(name)}" x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}"${turn} preserveAspectRatio="none"/>`;
+  return `<image href="${href(name)}" x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}"${turn} preserveAspectRatio="none"/>`;
 }
 
 // Gear slots: same names as the back view (avatarBack.js GEAR_SLOTS), so each add-on ships as
@@ -136,7 +164,7 @@ function upperArmFrontMarkup(side) {
 function dribbleHand(side) {
   const h = PIECES["hand" + side], t = PIECES["thumb" + side];
   if (!t) return piece("hand" + side);
-  const img = (name, p) => `<image href="${ASSET(name)}" x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" preserveAspectRatio="none"/>`;
+  const img = (name, p) => `<image href="${href(name)}" x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" preserveAspectRatio="none"/>`;
   return `<g transform="rotate(${-h.rest})">
       ${img("hand" + side, h)}
       <g data-j="thumb${side}" transform="translate(${THUMB.pivot[0]},${THUMB.pivot[1]})">${img("thumb" + side, t)}</g>
@@ -182,7 +210,7 @@ function wristCap(side, r) {
 // others come from HAND_POSES (wrist at 0,0, fingers toward +y, rest angle 0) and
 // swap in place at the wrist when a motion asks for them (arm.handPose).
 function handPoseMarkup(side) {
-  const img = (name, p) => `<image href="${ASSET("hand" + name)}" x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" preserveAspectRatio="none"/>`;
+  const img = (name, p) => `<image href="${href("hand" + name)}" x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" preserveAspectRatio="none"/>`;
   return `<g data-pose="A">${dribbleHand(side)}</g>` + Object.entries(HAND_POSES)
     .map(([name, p]) => `<g data-pose="${name}" style="display:none">${img(name, p)}</g>`).join("");
 }
@@ -190,7 +218,7 @@ function handPoseMarkup(side) {
 // places it at the mirrored wrist and angle, so it is the dribbling hand's mirror
 // image (the body was painted near symmetrical). "A" stays empty here.
 function mirroredHandPoseMarkup() {
-  const img = (name, p) => `<image href="${ASSET("hand" + name)}" x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" preserveAspectRatio="none"/>`;
+  const img = (name, p) => `<image href="${href("hand" + name)}" x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" preserveAspectRatio="none"/>`;
   return `<g data-pose="A"></g>` + Object.entries(HAND_POSES)
     .map(([name, p]) => `<g data-pose="${name}" style="display:none" transform="scale(-1,1)">${img(name, p)}</g>`).join("");
 }
@@ -210,6 +238,7 @@ const NUM = { x: 1.5, y: -34 };   // chest center, relative to the pelvis
  * opts.blendArm: preserve the shoulder cap and underpaint the elbow on high catches.
  */
 export function avatarMarkup({ number = "", dribbleSide = "L", slot = "", blendArm = false, handPoses = false, twoHands = false, gear = {} } = {}) {
+  markupColors = teamColors();
   const j = (key) => {
     const g = GEAR_SLOTS[key] || {};
     const img = g.replace && gear[g.replace] ? `<g data-slot="${g.replace}">${gear[g.replace]}</g>` : piece(key);

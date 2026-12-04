@@ -315,7 +315,7 @@ button:focus-visible, input:focus-visible, [tabindex]:focus-visible {
   position: relative; flex: none; overflow: hidden;
   width: 40px; height: 40px; border-radius: 50%;
   display: grid; place-items: center;
-  background: radial-gradient(circle at 32% 28%, rgba(255,255,255,0.35), transparent 45%), #e8792b;
+  background: radial-gradient(circle at 32% 28%, rgba(255,255,255,0.35), transparent 45%), #d4651c;   /* deep enough that the white numbers read (2.9:1 on #e8792b, Dec 3) */
   color: #fff;
 }
 .ball__seams { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: rgba(0, 0, 0, 0.35); stroke-width: 1.4; }
@@ -1021,7 +1021,10 @@ html:has(.drill) { scrollbar-gutter: stable; }
 .shot__tier-stars { font-size: .72rem; letter-spacing: .1em; color: rgba(255, 255, 255, .3); line-height: 1; }
 .shot__tier-stars .is-on { color: var(--make); }
 .shot__tier-lock { font: 700 .66rem/1 system-ui, sans-serif; color: var(--muted); }
-.shot__tier.is-picked { background: var(--primary); box-shadow: inset 0 -3px 0 var(--secondary); }
+.shot__tier.is-picked { background: var(--primary); color: var(--primary-ink); box-shadow: inset 0 -3px 0 var(--secondary); }
+/* on the team colour the stars take its ink (gold stars vanished on a gold or yellow team, Dec 3) */
+.shot__tier.is-picked .shot__tier-stars { color: color-mix(in srgb, var(--primary-ink) 35%, transparent); }
+.shot__tier.is-picked .shot__tier-stars .is-on { color: var(--primary-ink); }
 .shot__tier.is-locked { opacity: .5; cursor: default; }
 .shot__tier:focus-visible { outline: 3px solid var(--secondary); outline-offset: 2px; }
 .shot__tiers.is-locked-in .shot__tier:not(.is-picked) { opacity: .35; cursor: default; }
